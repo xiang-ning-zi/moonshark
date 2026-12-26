@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MoonShark Studio v0.7 — Pure MoonBit Zero-Upload PCAP/PCAPNG & RFC 9001 QUIC Decryptor</title>
+  <title>MoonShark Studio v0.8 — Pure MoonBit Zero-Upload PCAP/PCAPNG, QUIC &amp; TLS 1.3 Decryptor</title>
   <style>
     :root {
-      --bg: #0b1020;
-      --panel: #11182c;
-      --panel-2: #17213b;
-      --border: #253459;
+      --bg: #090e1c;
+      --panel: #10172a;
+      --panel-2: #162038;
+      --border: #243356;
+      --border-soft: rgba(148, 163, 184, 0.16);
       --text: #e6edf7;
       --muted: #8ea0c2;
       --accent: #38bdf8;
@@ -17,9 +18,9 @@
       --ok: #34d399;
       --warn: #fbbf24;
       --crit: #f87171;
-      --input-bg: #080d1a;
-      --hdr-bg: linear-gradient(135deg, #0f172a 0%, #172554 100%);
-      --svg-bg: #090e1c;
+      --input-bg: #070c18;
+      --hdr-bg: linear-gradient(135deg, #0d152a 0%, #15244d 100%);
+      --svg-bg: #080d1a;
       --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
     }
     [data-theme="light"] {
@@ -27,6 +28,7 @@
       --panel: #ffffff;
       --panel-2: #f8fafc;
       --border: #cbd5e1;
+      --border-soft: rgba(100, 116, 139, 0.2);
       --text: #0f172a;
       --muted: #475569;
       --accent: #0284c7;
@@ -47,62 +49,112 @@
       min-height: 100vh;
       display: flex;
       flex-direction: column;
+      -webkit-font-smoothing: antialiased;
     }
+
+    /* Header: clean, airy, balanced */
     header {
       background: var(--hdr-bg);
       color: #f8fafc;
       border-bottom: 1px solid var(--border);
-      padding: 12px 20px;
+      padding: 11px 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       flex-wrap: wrap;
     }
-    .brand { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
-    .brand h1 { margin: 0; font-size: 19px; letter-spacing: 0.4px; color: #fff; }
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.3px; color: #fff; font-weight: 700; }
     .pill {
       font-size: 11px;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
-      background: rgba(56, 189, 248, 0.18);
+      background: rgba(56, 189, 248, 0.16);
       color: #7dd3fc;
-      border: 1px solid rgba(56, 189, 248, 0.4);
+      border: 1px solid rgba(56, 189, 248, 0.36);
       font-weight: 600;
+      white-space: nowrap;
     }
     .pill-green {
-      background: rgba(52, 211, 153, 0.16);
+      background: rgba(52, 211, 153, 0.15);
       color: #6ee7b7;
-      border-color: rgba(52, 211, 153, 0.4);
+      border-color: rgba(52, 211, 153, 0.38);
     }
     .pill-purple {
-      background: rgba(129, 140, 248, 0.2);
+      background: rgba(129, 140, 248, 0.18);
       color: #c7d2fe;
-      border-color: rgba(129, 140, 248, 0.45);
+      border-color: rgba(129, 140, 248, 0.42);
     }
     .grade-badge {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 2px 9px;
+      padding: 2px 10px;
       border-radius: 999px;
       font-weight: 800;
       font-family: var(--mono);
       font-size: 12px;
     }
-    .grade-A { background: rgba(52, 211, 153, 0.2); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.5); }
-    .grade-B { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.5); }
-    .grade-C { background: rgba(251, 191, 36, 0.2); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.5); }
-    .grade-F { background: rgba(248, 113, 113, 0.22); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.55); }
+    .grade-A { background: rgba(52, 211, 153, 0.18); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.48); }
+    .grade-B { background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.48); }
+    .grade-C { background: rgba(251, 191, 36, 0.18); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.48); }
+    .grade-F { background: rgba(248, 113, 113, 0.2); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.52); }
+
+    /* Export dropdown menu */
+    .menu-wrap { position: relative; display: inline-block; }
+    .menu-panel {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      min-width: 196px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .menu-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .menu-item:hover { background: rgba(56, 189, 248, 0.14); color: var(--accent); }
+
+    /* Compact 2-row toolbar */
     .toolbar {
       background: var(--panel);
       border-bottom: 1px solid var(--border);
       padding: 10px 20px;
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 8px;
     }
     .row { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+    .sample-select {
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-weight: 500;
+      min-width: 270px;
+      max-width: 370px;
+      outline: none;
+      cursor: pointer;
+    }
+    .sample-select:focus { border-color: var(--accent); }
     .sample-btn, .action-btn {
       background: var(--panel-2);
       color: var(--text);
@@ -111,37 +163,52 @@
       padding: 5px 10px;
       font-size: 12px;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: all 0.14s ease;
+      white-space: nowrap;
     }
-    header .action-btn { background: rgba(255, 255, 255, 0.08); color: #f1f5f9; border-color: rgba(148, 163, 184, 0.35); }
+    header .action-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: #f1f5f9;
+      border-color: rgba(148, 163, 184, 0.32);
+    }
     .sample-btn:hover, .action-btn:hover { border-color: var(--accent); }
     .sample-btn.active {
       background: rgba(56, 189, 248, 0.18);
       border-color: var(--accent);
+      color: var(--accent);
       font-weight: 600;
     }
-    .btn-ok { border-color: rgba(52, 211, 153, 0.55) !important; color: #6ee7b7 !important; }
-    .btn-purple { border-color: rgba(129, 140, 248, 0.55) !important; color: #c7d2fe !important; }
+    .btn-ok { border-color: rgba(52, 211, 153, 0.55) !important; color: #34d399 !important; }
+    .btn-ok-fill {
+      background: rgba(52, 211, 153, 0.18) !important;
+      border-color: rgba(52, 211, 153, 0.6) !important;
+      color: #34d399 !important;
+      font-weight: 600;
+    }
+    .btn-purple { border-color: rgba(129, 140, 248, 0.55) !important; color: #a5b4fc !important; }
     .drop-zone {
-      border: 1px dashed var(--accent);
+      border: 1px dashed rgba(56, 189, 248, 0.65);
       background: rgba(56, 189, 248, 0.06);
       border-radius: 8px;
-      padding: 6px 12px;
+      padding: 5px 11px;
       font-size: 12px;
       color: var(--accent);
       cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
     }
-    .drop-zone.drag { background: rgba(56, 189, 248, 0.2); }
-    .filter-wrap { display: flex; gap: 8px; flex: 1; min-width: 280px; }
+    .drop-zone:hover, .drop-zone.drag { background: rgba(56, 189, 248, 0.16); }
+
+    .filter-wrap { display: flex; gap: 6px; flex: 1; min-width: 280px; }
     .filter-input {
       flex: 1;
       background: var(--input-bg);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 7px 12px;
+      padding: 6px 11px;
       font-family: var(--mono);
-      font-size: 13px;
+      font-size: 12.5px;
       outline: none;
     }
     .filter-input:focus { border-color: var(--accent); }
@@ -149,26 +216,67 @@
     .filter-err { color: var(--crit); font-size: 12px; font-family: var(--mono); }
     .ast-bar {
       font-family: var(--mono);
-      font-size: 11.5px;
+      font-size: 11px;
       color: var(--accent);
       background: rgba(56, 189, 248, 0.08);
       border: 1px solid rgba(56, 189, 248, 0.28);
       border-radius: 6px;
-      padding: 4px 10px;
+      padding: 3px 9px;
       display: inline-flex;
       gap: 6px;
       align-items: center;
     }
+
+    /* Keylog Hint Banner & Collapsible Drawer */
+    .keylog-cta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: rgba(129, 140, 248, 0.12);
+      border: 1px solid rgba(129, 140, 248, 0.4);
+      font-size: 12.5px;
+      color: var(--text);
+    }
+    .keylog-drawer {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .keylog-textarea {
+      width: 100%;
+      min-height: 62px;
+      resize: vertical;
+      background: var(--input-bg);
+      color: var(--ok);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      outline: none;
+    }
+    .keylog-textarea:focus { border-color: var(--ok); }
+
+    /* Stats & Tabs */
     .stats-bar {
       display: flex;
       gap: 14px;
       flex-wrap: wrap;
       font-size: 12px;
       color: var(--muted);
-      padding: 8px 20px;
+      padding: 7px 20px;
       background: var(--panel-2);
       border-bottom: 1px solid var(--border);
       align-items: center;
+      font-variant-numeric: tabular-nums;
     }
     .stats-bar strong { color: var(--text); }
     .tabs {
@@ -183,14 +291,15 @@
     }
     .tab-group { display: flex; gap: 4px; flex-wrap: wrap; }
     .tab {
-      padding: 8px 14px;
-      font-size: 13px;
+      padding: 7px 14px;
+      font-size: 12.5px;
       cursor: pointer;
       color: var(--muted);
       border: 1px solid transparent;
       border-bottom: none;
       border-radius: 8px 8px 0 0;
       user-select: none;
+      transition: color 0.12s;
     }
     .tab:hover { color: var(--text); }
     .tab.active {
@@ -200,10 +309,12 @@
       font-weight: 600;
     }
     .kbd-hint { font-size: 11px; color: var(--muted); font-family: var(--mono); padding-bottom: 6px; }
+
+    /* Main Workspace */
     main { flex: 1; padding: 14px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
     .grid-packets {
       display: grid;
-      grid-template-rows: minmax(220px, 38vh) minmax(260px, 1fr);
+      grid-template-rows: minmax(210px, 36vh) minmax(270px, 1fr);
       gap: 12px;
     }
     .card {
@@ -228,7 +339,13 @@
       flex-wrap: wrap;
     }
     .table-scroll { overflow: auto; flex: 1; }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-family: var(--mono); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
     th {
       position: sticky;
       top: 0;
@@ -238,11 +355,13 @@
       padding: 7px 10px;
       border-bottom: 1px solid var(--border);
       font-weight: 600;
+      z-index: 2;
     }
-    td { padding: 6px 10px; border-bottom: 1px solid rgba(100, 116, 139, 0.2); white-space: nowrap; }
+    td { padding: 6px 10px; border-bottom: 1px solid var(--border-soft); white-space: nowrap; }
     tr.pkt-row { cursor: pointer; }
     tr.pkt-row:hover { background: rgba(56, 189, 248, 0.08); }
     tr.pkt-row.selected { background: rgba(56, 189, 248, 0.22); }
+
     .proto-badge {
       display: inline-block;
       padding: 2px 7px;
@@ -251,8 +370,13 @@
       font-weight: 700;
     }
     .p-TLS { background: rgba(129, 140, 248, 0.22); color: #818cf8; }
+    .p-HTTPS {
+      background: rgba(16, 185, 129, 0.24);
+      color: #34d399;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+    }
     .p-HTTP { background: rgba(52, 211, 153, 0.2); color: #10b981; }
-    .p-HTTP2 { background: rgba(16, 185, 129, 0.25); color: #059669; }
+    .p-HTTP2 { background: rgba(16, 185, 129, 0.24); color: #059669; }
     .p-gRPC { background: rgba(6, 182, 212, 0.22); color: #22d3ee; }
     .p-DNS { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
     .p-DHCP { background: rgba(232, 121, 249, 0.22); color: #d946ef; }
@@ -276,11 +400,12 @@
       color: var(--crit);
       font-weight: 700;
     }
+
     .detail-split {
       display: grid;
-      grid-template-columns: 1.1fr 1fr;
+      grid-template-columns: 1.15fr 1fr;
       gap: 12px;
-      min-height: 260px;
+      min-height: 270px;
     }
     .visual-grid {
       display: grid;
@@ -291,17 +416,54 @@
     @media (max-width: 1024px) {
       .detail-split, .visual-grid { grid-template-columns: 1fr; }
     }
+
     .layer-box {
-      border-bottom: 1px solid rgba(100, 116, 139, 0.22);
+      border-bottom: 1px solid var(--border-soft);
       padding: 8px 12px;
       cursor: pointer;
     }
-    .layer-box:hover { background: rgba(56, 189, 248, 0.06); }
-    .layer-box.active-layer { background: rgba(56, 189, 248, 0.14); border-left: 3px solid var(--accent); }
-    .layer-title { font-weight: 600; font-size: 13px; display: flex; justify-content: space-between; }
+    .layer-box:hover { background: rgba(56, 189, 248, 0.05); }
+    .layer-box.active-layer { background: rgba(56, 189, 248, 0.13); border-left: 3px solid var(--accent); }
+    .layer-title { font-weight: 600; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .layer-fields { margin-top: 6px; padding-left: 12px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
-    .layer-fields div { margin: 2px 0; }
-    .layer-fields span.k { color: var(--accent); }
+    .field-row { display: flex; align-items: baseline; gap: 6px; margin: 2px 0; line-height: 1.45; }
+    .field-row span.k { color: var(--accent); }
+    .field-val { color: var(--text); word-break: break-all; }
+    .field-filter-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0 4px;
+      font-size: 11px;
+      cursor: pointer;
+      opacity: 0.55;
+      transition: all 0.12s;
+      flex-shrink: 0;
+    }
+    .field-row:hover .field-filter-btn { opacity: 1; border-color: rgba(56, 189, 248, 0.4); color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+
+    .curl-bar {
+      margin: 8px 12px 4px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: rgba(52, 211, 153, 0.09);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+    .curl-code {
+      color: var(--ok);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+
     .hex-pane {
       padding: 10px 12px;
       font-family: var(--mono);
@@ -312,6 +474,7 @@
     }
     .hb { padding: 1px 2px; border-radius: 3px; }
     .hb.hl { background: rgba(56, 189, 248, 0.38); color: #fff; font-weight: 700; }
+
     .diag-item {
       padding: 12px 14px;
       border-bottom: 1px solid var(--border);
@@ -331,10 +494,11 @@
       font-family: var(--mono);
       font-size: 11px;
     }
-    .frame-chip:hover { background: rgba(56, 189, 248, 0.3); }
+    .frame-chip:hover { background: rgba(56, 189, 248, 0.28); }
     .sev-CRITICAL { color: var(--crit); font-weight: 700; }
     .sev-WARNING { color: var(--warn); font-weight: 700; }
     .sev-INFO { color: var(--accent); font-weight: 700; }
+
     .flow-card {
       padding: 14px;
       border-bottom: 1px solid var(--border);
@@ -361,16 +525,8 @@
       white-space: pre-wrap;
       word-break: break-all;
     }
-    .turn-cli {
-      background: rgba(248, 113, 113, 0.12);
-      border-left: 3px solid #f87171;
-      color: #fecaca;
-    }
-    .turn-srv {
-      background: rgba(56, 189, 248, 0.12);
-      border-left: 3px solid #38bdf8;
-      color: #bae6fd;
-    }
+    .turn-cli { background: rgba(248, 113, 113, 0.12); border-left: 3px solid #f87171; color: #fecaca; }
+    .turn-srv { background: rgba(56, 189, 248, 0.12); border-left: 3px solid #38bdf8; color: #bae6fd; }
     .turn-meta {
       font-size: 10.5px;
       color: #94a3b8;
@@ -379,6 +535,7 @@
       justify-content: space-between;
       align-items: center;
     }
+
     .svg-wrap { padding: 12px; overflow: auto; background: var(--svg-bg); }
     .ladder-row { cursor: pointer; }
     .ladder-row:hover rect.row-bg { fill: rgba(56, 189, 248, 0.12); }
@@ -386,16 +543,9 @@
     .topo-node:hover circle { stroke-width: 3; filter: brightness(1.2); }
     .bar-row { margin-bottom: 10px; }
     .bar-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; font-family: var(--mono); }
-    .bar-track { height: 10px; background: var(--input-bg); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .bar-track { height: 9px; background: var(--input-bg); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
     .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s; }
-    .bench-box {
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      font-size: 12.5px;
-      color: var(--muted);
-    }
+    .bench-box { padding: 12px; display: flex; flex-direction: column; gap: 10px; font-size: 12.5px; color: var(--muted); }
     .bench-result {
       font-family: var(--mono);
       background: var(--svg-bg);
@@ -406,6 +556,17 @@
       font-size: 12px;
       line-height: 1.6;
       white-space: pre-wrap;
+    }
+    .diff-slot {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      flex: 1;
+      min-width: 280px;
     }
     .toast {
       position: fixed;
@@ -426,17 +587,21 @@
 <body>
   <header>
     <div class="brand">
-      <h1>🦈 MoonShark Studio v0.7</h1>
-      <span class="pill">100% Pure MoonBit Core · Zero FFI</span>
-      <span class="pill pill-green">23 Detectors · 31 Upstream Fixtures · 251 Tests</span>
-      <span class="pill pill-purple">RFC 9001 QUIC Decrypt · X.509 · Stateful HPACK · BPF · A/B Diff</span>
+      <h1>🦈 MoonShark Studio</h1>
+      <span class="pill">v0.8</span>
+      <span class="pill pill-green">Pure MoonBit · Zero-Upload Local Engine · 254 Tests</span>
     </div>
     <div class="row">
-      <button class="action-btn btn-ok" id="exportFilteredBtn" title="tshark -Y 过滤切包导出为新 .pcapng">✂ 切包 .pcapng</button>
-      <button class="action-btn btn-purple" id="exportMdBtn" title="导出并复制 Markdown 故障报告">📝 Markdown</button>
-      <button class="action-btn" id="exportCsvBtn" title="导出 RFC 4180 CSV 表格">📊 CSV</button>
-      <button class="action-btn" id="exportMermaidBtn" title="复制 Mermaid 时序图">🧜 Mermaid</button>
-      <button class="action-btn" id="downloadPcapBtn">⬇ 原包</button>
+      <button class="action-btn btn-ok" id="exportFilteredBtn" title="按当前过滤表达式切包导出为新 .pcapng">✂ 切包 .pcapng</button>
+      <div class="menu-wrap">
+        <button class="action-btn" id="exportMenuBtn">⬇ 导出 ▾</button>
+        <div class="menu-panel hidden" id="exportMenuPanel">
+          <button class="menu-item" id="exportMdBtn">📝 Markdown 故障报告</button>
+          <button class="menu-item" id="exportCsvBtn">📊 RFC 4180 CSV 表格</button>
+          <button class="menu-item" id="exportMermaidBtn">🧜 复制 Mermaid 时序图</button>
+          <button class="menu-item" id="downloadPcapBtn">📦 下载原始抓包文件</button>
+        </div>
+      </div>
       <button class="action-btn" id="themeToggleBtn" title="切换暗色/亮色主题">🌓</button>
       <a class="action-btn" style="text-decoration:none" href="https://mooncakes.io/docs/xiang-ning-zi/moonshark" target="_blank">mooncakes.io ↗</a>
       <a class="action-btn" style="text-decoration:none" href="https://github.com/xiang-ning-zi/moonshark" target="_blank">GitHub ↗</a>
@@ -444,56 +609,87 @@
   </header>
 
   <section class="toolbar">
-    <div class="row" id="sampleButtons">
-      <span style="font-size:12px;color:var(--muted)">内置 14 套实战抓包（含 RFC 9001 QUIC 解密 / X.509 / HPACK / 红蓝攻防）：</span>
+    <div class="row" style="justify-content:space-between">
+      <div class="row">
+        <select id="sampleSelect" class="sample-select" aria-label="选择内置实战抓包"></select>
+        <button class="sample-btn hero-pill active" data-sid="quic_v1_http3_decrypted">🔓 QUIC 解密</button>
+        <button class="sample-btn hero-pill" data-sid="https_tls13_keylog_demo">🔑 HTTPS Keylog</button>
+        <button class="sample-btn hero-pill" data-sid="tls_x509_hpack_ipfrag">📜 X.509+HPACK</button>
+        <button class="sample-btn hero-pill" data-sid="security_pentest_exfil">🛡 红蓝渗透</button>
+      </div>
+      <div class="row">
+        <label class="drop-zone" id="dropZone">
+          📂 打开本地 .pcap/.pcapng
+          <input type="file" id="fileInput" accept=".pcap,.pcapng,.cap" hidden />
+        </label>
+        <button class="action-btn" id="toggleKeylogBtn" title="加载 SSLKEYLOGFILE 实时解密 TLS 1.3 HTTPS">🔑 密钥解密</button>
+      </div>
     </div>
+
     <div class="row">
-      <label class="drop-zone" id="dropZone">
-        📂 拖拽或点击打开本地 .pcap / .pcapng（零上传，纯浏览器本地解析）
-        <input type="file" id="fileInput" accept=".pcap,.pcapng,.cap" hidden />
-      </label>
       <div class="filter-wrap">
         <input
           id="filterInput"
           class="filter-input"
-          placeholder='Wireshark 或 tcpdump BPF 语法：如 quic.decrypted || host 10.12.0.21 and tcp port 80'
+          placeholder='Wireshark 或 tcpdump BPF 过滤：quic.decrypted || host 10.98.4.44 and tcp port 443'
         />
-        <button class="action-btn" id="applyFilterBtn">应用过滤</button>
+        <button class="action-btn" id="applyFilterBtn">应用</button>
         <button class="action-btn" id="clearFilterBtn">清除</button>
       </div>
-    </div>
-    <div class="row" style="font-size:11.5px;color:var(--muted)">
-      <span>快捷过滤：</span>
-      <button class="sample-btn quick-f" data-q="quic.decrypted == true">🔓 QUIC 解密包</button>
-      <button class="sample-btn quick-f" data-q="udp dst port 443 or udp dst port 4789">BPF 语法示例</button>
-      <button class="sample-btn quick-f" data-q="x509 && (tls.cert.expired == true || tls.cert.self_signed == true || tls.weak == true)">X.509 / 弱TLS</button>
-      <button class="sample-btn quick-f" data-q='http2.method == "POST" || http2.status >= 500'>HPACK HTTP/2</button>
-      <button class="sample-btn quick-f" data-q="dns.high_entropy || mqtt.cleartext_pwd || ssh.legacy">安全威胁</button>
-      <button class="sample-btn quick-f" data-q="redis.is_error || pg.is_error || mysql.is_error">三大数据库报错</button>
-      <button class="sample-btn quick-f" data-q="frame.anomaly == true || tcp.flags.rst">TCP 异常</button>
+      <button class="sample-btn quick-f" data-q="quic.decrypted == true || http">🔓 解密/HTTP</button>
+      <button class="sample-btn quick-f" data-q="frame.anomaly == true || tcp.flags.rst">🚨 TCP 异常</button>
+      <button class="sample-btn quick-f" data-q="x509 && (tls.cert.expired == true || tls.cert.self_signed == true || tls.weak == true)">📜 弱证书/TLS</button>
+      <button class="sample-btn quick-f" data-q="redis.is_error || pg.is_error || mysql.is_error">🗄 数据库报错</button>
       <span id="filterErr" class="filter-err"></span>
       <span id="filterAstBadge" class="ast-bar hidden"></span>
     </div>
+
+    <div id="keylogCtaBanner" class="keylog-cta hidden">
+      <span>🔒 当前抓包含 <strong>RFC 8446 TLS 1.3 (AES-128-GCM)</strong> 加密 HTTPS 流量，应用层请求与 502 故障隐藏在密文中。</span>
+      <button class="action-btn btn-ok-fill" id="quickDemoDecryptBtn">⚡ 一键载入演示 SSLKEYLOGFILE 并实时解密</button>
+    </div>
+
+    <div id="keylogDrawer" class="keylog-drawer hidden">
+      <div class="row" style="justify-content:space-between">
+        <span style="font-size:12px;color:var(--muted)">
+          <strong style="color:var(--text)">🔑 RFC 8446 TLS 1.3 SSLKEYLOGFILE 本地解密</strong>（支持 Chrome / Firefox / curl 导出的 CLIENT/SERVER_TRAFFIC_SECRET_0，纯前端零上传）
+        </span>
+        <div class="row">
+          <button class="action-btn btn-ok" id="loadDemoKeylogBtn">⚡ 载入演示密钥并解密</button>
+          <label class="action-btn" style="cursor:pointer">
+            📄 选择 .log 文件
+            <input type="file" id="keylogFileInput" accept=".log,.txt" hidden />
+          </label>
+          <button class="action-btn" id="applyKeylogBtn">应用密钥</button>
+          <button class="action-btn" id="clearKeylogBtn">清除</button>
+        </div>
+      </div>
+      <textarea
+        id="keylogTextarea"
+        class="keylog-textarea"
+        placeholder="粘贴 CLIENT_TRAFFIC_SECRET_0 <client_random_hex> <secret_hex> ..."
+      ></textarea>
+    </div>
   </section>
 
-  <div class="stats-bar" id="statsBar">正在加载纯 MoonBit v0.7.0 解析与加密解密引擎...</div>
+  <div class="stats-bar" id="statsBar">正在加载纯 MoonBit v0.8.0 解析与加密解密引擎...</div>
 
   <div class="tabs">
     <div class="tab-group">
-      <div class="tab active" data-tab="packets">📦 分包与字节级解析</div>
-      <div class="tab" data-tab="visual">📊 时序图 · 拓扑图 · Top Talkers · 压测</div>
-      <div class="tab" data-tab="diagnostics">🚨 23类威胁与PKI/故障诊断 (<span id="diagBadge">0</span>)</div>
-      <div class="tab" data-tab="flows">🔀 Follow TCP Stream 红蓝流重组 (<span id="flowBadge">0</span>)</div>
-      <div class="tab" data-tab="diff">⚖️ A/B 抓包回归对比 Diff</div>
+      <div class="tab active" data-tab="packets">📦 抓包解析</div>
+      <div class="tab" data-tab="visual">📊 可视化与压测</div>
+      <div class="tab" data-tab="diagnostics">🚨 故障诊断 (<span id="diagBadge">0</span>)</div>
+      <div class="tab" data-tab="flows">🔀 TCP 流重组 (<span id="flowBadge">0</span>)</div>
+      <div class="tab" data-tab="diff">⚖️ A/B 回归 Diff</div>
     </div>
-    <div class="kbd-hint">快捷键：↑/↓ 切包 · / 过滤 · Esc 清空</div>
+    <div class="kbd-hint">↑/↓ 切包 · / 聚焦过滤 · 点击字段 🔍 快速过滤</div>
   </div>
 
   <main>
     <section id="tab-packets" class="grid-packets">
       <div class="card">
         <div class="card-hdr">
-          <span>Packet List（点击或按 ↑/↓ 浏览，查看协议树与高亮 Hex）</span>
+          <span>Packet List</span>
           <span id="parseTimeMs"></span>
         </div>
         <div class="table-scroll">
@@ -517,8 +713,15 @@
       <div class="detail-split">
         <div class="card">
           <div class="card-hdr">
-            <span>Protocol Tree（点击任意协议层联动高亮右侧字节）</span>
-            <span id="selectedPktMeta"></span>
+            <span>Protocol Tree（点击层联动高亮字节 · 点击 🔍 按字段过滤）</span>
+            <div class="row" style="gap:6px">
+              <button class="sample-btn btn-ok hidden" id="copyCurlHeaderBtn" title="复制可复现该请求的 cURL 命令">📋 Copy as cURL</button>
+              <span id="selectedPktMeta"></span>
+            </div>
+          </div>
+          <div id="curlPreviewBar" class="curl-bar hidden">
+            <span class="curl-code" id="curlPreviewCode"></span>
+            <button class="sample-btn btn-ok" id="copyCurlInlineBtn">📋 复制</button>
           </div>
           <div class="table-scroll" id="layerTree"></div>
         </div>
@@ -536,37 +739,37 @@
       <div style="display:flex;flex-direction:column;gap:14px">
         <div class="card">
           <div class="card-hdr">
-            <span>Interactive Packet Sequence Ladder Diagram（点击箭头直达帧字节详情）</span>
-            <span style="font-size:11px;color:var(--accent)">红虚线 = 异常/威胁帧</span>
+            <span>Interactive Packet Sequence Ladder（点击箭头直达帧）</span>
+            <span style="font-size:11px;color:var(--accent)">红虚线 = 异常/告警帧</span>
           </div>
           <div class="svg-wrap" id="sequenceSvgWrap"></div>
         </div>
         <div class="card">
           <div class="card-hdr">
-            <span>🕸 Interactive Host Communication Topology Graph（点击节点过滤该主机流量）</span>
-            <span style="font-size:11px;color:#fca5a5">红弧 = 含异常/攻击连接</span>
+            <span>🕸 Host Communication Topology（点击节点过滤该主机）</span>
+            <span style="font-size:11px;color:#fca5a5">红弧 = 含异常连接</span>
           </div>
           <div class="svg-wrap" id="topologySvgWrap"></div>
         </div>
       </div>
       <div style="display:flex;flex-direction:column;gap:14px">
         <div class="card">
-          <div class="card-hdr"><span>📈 Packet Byte-Volume Timeline Sparkline</span></div>
+          <div class="card-hdr"><span>📈 Packet Byte-Volume Timeline</span></div>
           <div class="svg-wrap" id="timelineSvgWrap"></div>
         </div>
         <div class="card">
-          <div class="card-hdr"><span>Protocol Distribution Breakdown</span></div>
+          <div class="card-hdr"><span>Protocol Distribution</span></div>
           <div style="padding:14px" id="protoBars"></div>
         </div>
         <div class="card">
-          <div class="card-hdr"><span>📡 Top Talkers · Service Ports · TCP RTT Percentiles</span></div>
+          <div class="card-hdr"><span>📡 Top Talkers · Ports · TCP RTT Percentiles</span></div>
           <div style="padding:12px;font-family:var(--mono);font-size:12px" id="statsCardBody"></div>
         </div>
         <div class="card">
-          <div class="card-hdr"><span>⚡ Live Single-Capture Multi-Thousand-Packet Benchmark</span></div>
+          <div class="card-hdr"><span>⚡ Live 2,000-Packet Single-Capture Benchmark</span></div>
           <div class="bench-box">
-            <div>直接在浏览器端用纯 MoonBit 引擎动态生成 <strong>单个包含 2,000 个真实混合协议数据包（DNS/HTTP/Redis/PostgreSQL/gRPC）的 PCAPNG 文件</strong>，执行一次完整全栈解码 + 流重组 + 23 类安全诊断：</div>
-            <button class="action-btn btn-ok" id="runBenchBtn" style="align-self:flex-start;color:var(--ok) !important">▶ 运行单文件 2,000 包全栈压测</button>
+            <div>在浏览器端用纯 MoonBit 引擎动态生成 <strong>单个含 2,000 个混合协议数据包的 PCAPNG</strong>，完整执行 L2–L7 解码 + TCP 流重组 + 23 类诊断：</div>
+            <button class="action-btn btn-ok" id="runBenchBtn" style="align-self:flex-start">▶ 运行 2,000 包全栈压测</button>
             <div id="benchResult" class="bench-result hidden"></div>
           </div>
         </div>
@@ -574,30 +777,48 @@
     </section>
 
     <section id="tab-diagnostics" class="card hidden">
-      <div class="card-hdr"><span>Automated Network, PKI/X.509, Database, IoT & Threat-Intel Diagnostics（23 Detectors · 点击帧号直达）</span></div>
+      <div class="card-hdr"><span>Automated Network, PKI/X.509, Database, IoT &amp; Threat Diagnostics（23 Detectors · 点击帧号直达）</span></div>
       <div class="table-scroll" id="diagList"></div>
     </section>
 
     <section id="tab-flows" class="card hidden">
       <div class="card-hdr">
-        <span>Wireshark-Style Follow TCP Stream（红 = Client→Server · 蓝 = Server→Client · 支持 ASCII / Hex 切换）</span>
+        <span>Follow TCP Stream（红 = Client→Server · 蓝 = Server→Client · 支持 TLS 1.3 解密后明文流 + ASCII/Hex）</span>
       </div>
       <div class="table-scroll" id="flowList"></div>
     </section>
 
     <section id="tab-diff" class="card hidden">
       <div class="card-hdr">
-        <span>⚖️ A/B Packet Capture Regression Diff（基线抓包 A vs 故障/目标抓包 B 自动对比）</span>
+        <span>⚖️ A/B Packet Capture Regression Diff（支持内置场景或上传两份本地 .pcap/.pcapng 对比）</span>
       </div>
       <div style="padding:14px;display:flex;flex-direction:column;gap:12px">
-        <div class="row">
-          <label style="font-size:12px;color:var(--muted)">基线 A (Baseline):
-            <select id="diffSelectA" class="action-btn" style="margin-left:6px"></select>
-          </label>
-          <label style="font-size:12px;color:var(--muted)">目标 B (Incident/Target):
-            <select id="diffSelectB" class="action-btn" style="margin-left:6px"></select>
-          </label>
-          <button class="action-btn btn-ok" id="runDiffBtn" style="color:var(--ok) !important">▶ 运行 A/B 回归对比</button>
+        <div class="row" style="align-items:stretch">
+          <div class="diff-slot">
+            <div style="font-size:12px;font-weight:600;color:var(--muted)">基线 A (Baseline)</div>
+            <div class="row">
+              <select id="diffSelectA" class="action-btn" style="flex:1;min-width:170px"></select>
+              <label class="drop-zone" style="padding:4px 9px">
+                📂 本地文件 A
+                <input type="file" id="diffFileA" accept=".pcap,.pcapng,.cap" hidden />
+              </label>
+            </div>
+            <div id="diffFileALabel" style="font-size:11px;color:var(--ok);font-family:var(--mono)">使用内置场景</div>
+          </div>
+          <div class="diff-slot">
+            <div style="font-size:12px;font-weight:600;color:var(--muted)">目标 B (Incident / Release)</div>
+            <div class="row">
+              <select id="diffSelectB" class="action-btn" style="flex:1;min-width:170px"></select>
+              <label class="drop-zone" style="padding:4px 9px">
+                📂 本地文件 B
+                <input type="file" id="diffFileB" accept=".pcap,.pcapng,.cap" hidden />
+              </label>
+            </div>
+            <div id="diffFileBLabel" style="font-size:11px;color:var(--ok);font-family:var(--mono)">使用内置场景</div>
+          </div>
+          <div style="display:flex;align-items:center">
+            <button class="action-btn btn-ok-fill" id="runDiffBtn" style="padding:9px 16px">▶ 运行 A/B 对比</button>
+          </div>
         </div>
         <div id="diffOutput" style="font-family:var(--mono);font-size:12.5px"></div>
       </div>
@@ -611,6 +832,9 @@
       list_samples_json,
       analyze_sample_json,
       analyze_hex_json,
+      analyze_sample_with_keylog_json,
+      analyze_hex_with_keylog_json,
+      get_demo_keylog,
       get_sample_hex,
       export_filtered_pcapng_hex,
       export_markdown_report,
@@ -618,15 +842,19 @@
       export_mermaid_sequence,
       run_synthetic_bench_json,
       diff_samples_json,
+      diff_hex_json,
     } from "./moonshark_engine.js";
 
     let currentSource = { kind: "sample", id: "quic_v1_http3_decrypted", hex: "" };
+    let currentKeylog = "";
     let currentReport = null;
     let selectedPktIndex = 0;
     let selectedLayerIdx = 1;
+    let diffLocalA = null;
+    let diffLocalB = null;
     const flowDisplayMode = new Map();
 
-    const sampleButtonsEl = document.getElementById("sampleButtons");
+    const sampleSelect = document.getElementById("sampleSelect");
     const filterInput = document.getElementById("filterInput");
     const filterErr = document.getElementById("filterErr");
     const filterAstBadge = document.getElementById("filterAstBadge");
@@ -641,11 +869,58 @@
     const timelineSvgWrap = document.getElementById("timelineSvgWrap");
     const protoBars = document.getElementById("protoBars");
     const toastEl = document.getElementById("toast");
+    const keylogDrawer = document.getElementById("keylogDrawer");
+    const keylogTextarea = document.getElementById("keylogTextarea");
+    const keylogCtaBanner = document.getElementById("keylogCtaBanner");
+    const toggleKeylogBtn = document.getElementById("toggleKeylogBtn");
+    const copyCurlHeaderBtn = document.getElementById("copyCurlHeaderBtn");
+    const curlPreviewBar = document.getElementById("curlPreviewBar");
+    const curlPreviewCode = document.getElementById("curlPreviewCode");
+    const copyCurlInlineBtn = document.getElementById("copyCurlInlineBtn");
+
+    const SAMPLE_GROUPS = [
+      {
+        label: "🔓 加密解密与深度协议",
+        items: [
+          { id: "quic_v1_http3_decrypted", label: "RFC 9001 QUIC v1/HTTP3 解密 + VXLAN" },
+          { id: "https_tls13_keylog_demo", label: "RFC 8446 TLS 1.3 HTTPS + SSLKEYLOGFILE 解密" },
+          { id: "tls_x509_hpack_ipfrag", label: "X.509 证书链 + HPACK HTTP/2 + IPv4 分片" },
+          { id: "tls_ja3_handshake", label: "TLS 1.3 握手 + SNI/ALPN + JA3 指纹" },
+          { id: "tls_fatal_cert_expired", label: "TLS 1.3 证书过期 Fatal Alert + JA4" },
+        ],
+      },
+      {
+        label: "🚨 线上排障与数据库故障",
+        items: [
+          { id: "incident_http_502", label: "HTTP 502 故障 + 重传 + 零窗口 + RST" },
+          { id: "db_redis_postgres_outage", label: "Redis OOM + PostgreSQL 死锁 (40P01)" },
+          { id: "mysql_mqtt_iot_breach", label: "MySQL 锁超时 (#1205) + MQTT 明文密码" },
+          { id: "dns_nxdomain_storm", label: "DNS NXDOMAIN 风暴 + QUIC Initial" },
+        ],
+      },
+      {
+        label: "🛡 安全审计与红蓝攻防",
+        items: [
+          { id: "security_pentest_exfil", label: "端口扫描 + 高熵 DNS 隧道 + 凭据泄漏" },
+          { id: "syn_flood_security", label: "SYN Flood 洪水攻击 + ARP/ICMP 基线" },
+          { id: "ssh_vlan_ipv6_corp", label: "802.1Q VLAN + IPv6 + 旧版 SSH-1.99 审计" },
+        ],
+      },
+      {
+        label: "☁️ 云原生与实时通信",
+        items: [
+          { id: "grpc_protobuf_microservices", label: "HTTP/2 + 无 Schema gRPC/Protobuf 微服务" },
+          { id: "dhcp_http2_enterprise", label: "DHCP DORA/NAK + HTTP/2 GOAWAY 限流" },
+          { id: "websocket_realtime", label: "WebSocket 掩码帧 + TCP 乱序恢复" },
+        ],
+      },
+    ];
 
     const PROTO_COLORS = {
       TLS: "#818cf8",
-      HTTP: "#34d399",
-      HTTP2: "#10b981",
+      HTTPS: "#34d399",
+      HTTP: "#10b981",
+      HTTP2: "#059669",
       gRPC: "#22d3ee",
       DNS: "#38bdf8",
       DHCP: "#e879f9",
@@ -693,10 +968,70 @@
     function formatSpacedHex(hex) {
       let out = "";
       for (let i = 0; i < hex.length; i += 2) {
-        if (i > 0) out += (i % 32 === 0) ? "\n" : " ";
+        if (i > 0) out += i % 32 === 0 ? "\n" : " ";
         out += hex.slice(i, i + 2);
       }
       return out;
+    }
+
+    function quoteFilterVal(v) {
+      return `"${String(v).replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+    }
+
+    // Verified mapping from Protocol Tree (layerName, fieldKey, fieldVal) -> MoonShark display filter
+    function buildFieldFilter(layerName, k, v) {
+      const ln = layerName || "";
+      if (k === "Source Address") return `ip.src == ${v}`;
+      if (k === "Destination Address") return `ip.dst == ${v}`;
+      if (k === "TTL" || k === "Hop Limit") {
+        const n = parseInt(v, 10);
+        return Number.isFinite(n) ? `ip.ttl == ${n}` : null;
+      }
+      if (k === "Source Port") {
+        const n = parseInt(v, 10);
+        if (!Number.isFinite(n)) return null;
+        return ln === "UDP" ? `udp.srcport == ${n}` : `tcp.srcport == ${n}`;
+      }
+      if (k === "Destination Port") {
+        const n = parseInt(v, 10);
+        if (!Number.isFinite(n)) return null;
+        return ln === "UDP" ? `udp.dstport == ${n}` : `tcp.dstport == ${n}`;
+      }
+      if (k === "SNI") return `tls.sni == ${quoteFilterVal(v)}`;
+      if (k === "JA3 Fingerprint") return `tls.ja3 == ${quoteFilterVal(v)}`;
+      if (k === "JA4 Fingerprint") return `tls.ja4 == ${quoteFilterVal(v)}`;
+      if (k === "Alert Description") return `tls.alert == ${quoteFilterVal(v)}`;
+      if (k === "RFC 9001 Decryption") return "quic.decrypted == true";
+      if (k === "Decrypted Packet Number") {
+        const n = parseInt(v, 10);
+        return Number.isFinite(n) ? `quic.pn == ${n}` : null;
+      }
+      if (k === "Method") return `http.method == ${quoteFilterVal(v)}`;
+      if (k === "URI") return `http.uri == ${quoteFilterVal(v)}`;
+      if (k.toLowerCase() === "host" && ln.startsWith("HTTP")) return `http.host == ${quoteFilterVal(v)}`;
+      if (k === "Status" && ln.startsWith("HTTP")) {
+        const n = parseInt(v, 10);
+        return Number.isFinite(n) ? `http.status == ${n}` : null;
+      }
+      if (k === "HPACK :method") return `http2.method == ${quoteFilterVal(v)}`;
+      if (k === "HPACK :path") return `http2.path == ${quoteFilterVal(v)}`;
+      if (k === "HPACK :authority") return `http2.authority == ${quoteFilterVal(v)}`;
+      if (k === "HPACK :status") {
+        const n = parseInt(v, 10);
+        return Number.isFinite(n) ? `http2.status == ${n}` : null;
+      }
+      if (k === "Self-Signed" && ln.startsWith("X.509")) return `tls.cert.self_signed == ${v}`;
+      if (k === "Is CA" && ln.startsWith("X.509")) return `tls.cert.is_ca == ${v}`;
+      if (k === "SHA-256 Thumbprint" && ln.startsWith("X.509")) return `tls.cert.sha256 == ${quoteFilterVal(v)}`;
+      if (k === "Question" && ln === "DNS") {
+        const parts = String(v).trim().split(/\s+/);
+        if (parts.length >= 2) return `dns.qry.name == ${quoteFilterVal(parts[1])}`;
+      }
+      if (k === "RCODE" && ln === "DNS") {
+        const m = String(v).match(/\((\d+)\)/);
+        if (m) return `dns.rcode == ${m[1]}`;
+      }
+      return null;
     }
 
     function switchTab(tabName) {
@@ -718,13 +1053,38 @@
       }
     }
 
+    function syncKeylogUI() {
+      const hasKey = currentKeylog.trim().length > 0;
+      toggleKeylogBtn.classList.toggle("btn-ok-fill", hasKey);
+      toggleKeylogBtn.textContent = hasKey ? "🔓 密钥已激活" : "🔑 密钥解密";
+      const showCta = currentSource.kind === "sample" && currentSource.id === "https_tls13_keylog_demo" && !hasKey;
+      keylogCtaBanner.classList.toggle("hidden", !showCta);
+    }
+
+    function syncSampleSelectionUI() {
+      if (currentSource.kind === "sample") {
+        sampleSelect.value = currentSource.id;
+      }
+      document.querySelectorAll(".hero-pill").forEach((btn) => {
+        btn.classList.toggle("active", currentSource.kind === "sample" && btn.dataset.sid === currentSource.id);
+      });
+      syncKeylogUI();
+    }
+
     function runAnalysis() {
       const q = filterInput.value.trim();
+      const key = currentKeylog.trim();
       const t0 = performance.now();
-      const rawJson =
-        currentSource.kind === "sample"
-          ? analyze_sample_json(currentSource.id, q)
+      let rawJson;
+      if (currentSource.kind === "sample") {
+        rawJson = key
+          ? analyze_sample_with_keylog_json(currentSource.id, q, key)
+          : analyze_sample_json(currentSource.id, q);
+      } else {
+        rawJson = key
+          ? analyze_hex_with_keylog_json(currentSource.hex, q, key)
           : analyze_hex_json(currentSource.hex, q);
+      }
       const elapsed = (performance.now() - t0).toFixed(2);
       const parsed = JSON.parse(rawJson);
 
@@ -744,9 +1104,21 @@
         filterAstBadge.classList.add("hidden");
       }
       document.getElementById("parseTimeMs").textContent = `MoonBit 解析耗时：${elapsed} ms`;
-      const defaultIdx = currentSource.kind === "sample" && currentSource.id === "quic_v1_http3_decrypted" && currentReport.packets.length > 2 ? 2 : 0;
+
+      // Smart default packet focus for flagship decryption demos
+      let defaultIdx = 0;
+      if (currentSource.kind === "sample" && currentSource.id === "quic_v1_http3_decrypted" && currentReport.packets.length > 2) {
+        defaultIdx = 2;
+      } else if (currentSource.kind === "sample" && currentSource.id === "https_tls13_keylog_demo") {
+        const decIdx = currentReport.packets.findIndex((p) => p.protocol === "HTTPS");
+        if (decIdx >= 0) defaultIdx = decIdx;
+        else if (currentReport.packets.length > 5) defaultIdx = 5;
+      }
       selectedPktIndex = defaultIdx;
-      selectedLayerIdx = currentReport.packets.length > 0 ? Math.max(0, currentReport.packets[selectedPktIndex].layers.length - 1) : 0;
+      selectedLayerIdx = currentReport.packets.length > 0
+        ? Math.max(0, currentReport.packets[selectedPktIndex].layers.length - 1)
+        : 0;
+      syncSampleSelectionUI();
       renderAll();
     }
 
@@ -773,8 +1145,12 @@
       if (!r) return;
       const protos = r.protocol_counts.map((x) => `${x.protocol}:${x.count}`).join(" · ");
       const gCls = gradeClass(r.health_grade || "A+");
+      const keyBadge = currentKeylog.trim()
+        ? '<span class="pill pill-green">🔓 TLS 1.3 Keylog Active</span>'
+        : "";
       statsBar.innerHTML = `
         <span class="grade-badge ${gCls}">健康评级 ${esc(r.health_grade)} (${r.health_score}/100)</span>
+        ${keyBadge}
         <span>格式：<strong>${esc(r.format)}</strong></span>
         <span>匹配包：<strong>${r.matched_packets} / ${r.total_packets}</strong></span>
         <span>总字节：<strong>${r.total_bytes} B</strong></span>
@@ -846,28 +1222,69 @@
       `;
     }
 
+    async function copyCurrentCurl() {
+      const pkt = currentReport && currentReport.packets[selectedPktIndex];
+      if (!pkt || !pkt.curl) return;
+      try {
+        await navigator.clipboard.writeText(pkt.curl);
+        showToast("✅ 已复制 cURL 命令，可直接粘贴到终端复现请求！");
+      } catch (_) {
+        showToast("cURL: " + pkt.curl.slice(0, 80));
+      }
+    }
+    copyCurlHeaderBtn.onclick = copyCurrentCurl;
+    copyCurlInlineBtn.onclick = copyCurrentCurl;
+
     function renderPacketDetail() {
       const pkt = currentReport.packets[selectedPktIndex];
       if (!pkt) {
         layerTree.innerHTML = '<div style="padding:14px;color:var(--muted)">无匹配数据包</div>';
         hexPane.innerHTML = "";
+        copyCurlHeaderBtn.classList.add("hidden");
+        curlPreviewBar.classList.add("hidden");
         return;
       }
       document.getElementById("selectedPktMeta").textContent = `Frame #${pkt.index} (${pkt.captured_len} B)`;
+      if (pkt.curl) {
+        copyCurlHeaderBtn.classList.remove("hidden");
+        curlPreviewBar.classList.remove("hidden");
+        curlPreviewCode.textContent = pkt.curl;
+      } else {
+        copyCurlHeaderBtn.classList.add("hidden");
+        curlPreviewBar.classList.add("hidden");
+      }
+
       layerTree.innerHTML = pkt.layers
-        .map(
-          (l, i) => `
-        <div class="layer-box ${i === selectedLayerIdx ? "active-layer" : ""}" data-lidx="${i}">
-          <div class="layer-title">
-            <span>▸ ${esc(l.name)} — ${esc(l.summary)}</span>
-            <span style="font-size:11px;color:var(--muted)">[${l.offset}..${l.offset + l.length})</span>
-          </div>
-          <div class="layer-fields">
-            ${l.fields.map((f) => `<div><span class="k">${esc(f.k)}:</span> ${esc(f.v)}</div>`).join("")}
-          </div>
-        </div>`
-        )
+        .map((l, i) => {
+          const fieldsHtml = l.fields
+            .map((f) => {
+              const expr = buildFieldFilter(l.name, f.k, f.v);
+              const btn = expr
+                ? `<button class="field-filter-btn" data-expr="${esc(expr)}" title="按此字段过滤：${esc(expr)}">🔍</button>`
+                : "";
+              return `<div class="field-row">${btn}<span class="k">${esc(f.k)}:</span> <span class="field-val">${esc(f.v)}</span></div>`;
+            })
+            .join("");
+          return `
+            <div class="layer-box ${i === selectedLayerIdx ? "active-layer" : ""}" data-lidx="${i}">
+              <div class="layer-title">
+                <span>▸ ${esc(l.name)} — ${esc(l.summary)}</span>
+                <span style="font-size:11px;color:var(--muted)">[${l.offset}..${l.offset + l.length})</span>
+              </div>
+              <div class="layer-fields">${fieldsHtml}</div>
+            </div>`;
+        })
         .join("");
+
+      layerTree.querySelectorAll(".field-filter-btn").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const expr = btn.dataset.expr;
+          filterInput.value = expr;
+          runAnalysis();
+          showToast(`🔍 已按字段过滤：${expr}`);
+        };
+      });
 
       layerTree.querySelectorAll(".layer-box").forEach((el) => {
         el.onclick = () => {
@@ -1063,7 +1480,7 @@
       svg += `<text x="4" y="${padT + 6}" fill="#94a3b8" font-size="9.5">${maxBytes}B</text>`;
       svg += `<text x="4" y="${H - padB}" fill="#94a3b8" font-size="9.5">0B</text>`;
       pkts.forEach((p, i) => {
-        const bh = Math.max(4, ((p.captured_len / maxBytes) * (H - padT - padB)));
+        const bh = Math.max(4, (p.captured_len / maxBytes) * (H - padT - padB));
         const x = padL + i * step + (step - bw) / 2;
         const y = H - padB - bh;
         const isAnom = p.is_retransmission || p.is_out_of_order || p.is_zero_window || anomFrames.has(p.index);
@@ -1181,7 +1598,15 @@
       });
     }
 
-    // Export buttons
+    // Export dropdown menu toggle
+    const exportMenuBtn = document.getElementById("exportMenuBtn");
+    const exportMenuPanel = document.getElementById("exportMenuPanel");
+    exportMenuBtn.onclick = (e) => {
+      e.stopPropagation();
+      exportMenuPanel.classList.toggle("hidden");
+    };
+    document.addEventListener("click", () => exportMenuPanel.classList.add("hidden"));
+
     function srcArgs() {
       return [
         currentSource.kind === "sample" ? currentSource.id : "",
@@ -1242,6 +1667,17 @@
       }
     };
 
+    document.getElementById("downloadPcapBtn").onclick = () => {
+      const hex = currentSource.kind === "sample" ? get_sample_hex(currentSource.id) : currentSource.hex;
+      if (!hex) return;
+      const blob = new Blob([hexToBytes(hex)], { type: "application/octet-stream" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      const ext = currentReport && currentReport.format === "PCAPNG" ? "pcapng" : "pcap";
+      a.download = `${currentSource.id}.${ext}`;
+      a.click();
+    };
+
     // Theme toggle
     document.getElementById("themeToggleBtn").onclick = () => {
       const html = document.documentElement;
@@ -1250,7 +1686,43 @@
       showToast(next === "light" ? "已切换亮色主题" : "已切换暗色主题");
     };
 
-    // Single-file 2,000-packet stress benchmark
+    // Keylog drawer & 1-click TLS 1.3 demo decrypt
+    function activateDemoKeylog() {
+      currentKeylog = get_demo_keylog();
+      keylogTextarea.value = currentKeylog;
+      keylogDrawer.classList.remove("hidden");
+      if (currentSource.kind !== "sample" || currentSource.id !== "https_tls13_keylog_demo") {
+        currentSource = { kind: "sample", id: "https_tls13_keylog_demo", hex: "" };
+      }
+      filterInput.value = "";
+      runAnalysis();
+      showToast("🔓 已加载 RFC 8446 SSLKEYLOGFILE，TLS 1.3 HTTPS 明文与 cURL 已实时解密！");
+    }
+
+    toggleKeylogBtn.onclick = () => keylogDrawer.classList.toggle("hidden");
+    document.getElementById("loadDemoKeylogBtn").onclick = activateDemoKeylog;
+    document.getElementById("quickDemoDecryptBtn").onclick = activateDemoKeylog;
+    document.getElementById("applyKeylogBtn").onclick = () => {
+      currentKeylog = keylogTextarea.value;
+      runAnalysis();
+      showToast(currentKeylog.trim() ? "🔓 已应用 SSLKEYLOGFILE 密钥！" : "已清空密钥，恢复密文视图");
+    };
+    document.getElementById("clearKeylogBtn").onclick = () => {
+      currentKeylog = "";
+      keylogTextarea.value = "";
+      runAnalysis();
+      showToast("已清除 SSLKEYLOGFILE，恢复原始加密视图");
+    };
+    document.getElementById("keylogFileInput").onchange = async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      currentKeylog = await f.text();
+      keylogTextarea.value = currentKeylog;
+      runAnalysis();
+      showToast(`🔓 已载入本地密钥文件：${f.name}`);
+    };
+
+    // Live 2,000-packet stress benchmark
     document.getElementById("runBenchBtn").onclick = () => {
       const box = document.getElementById("benchResult");
       box.classList.remove("hidden");
@@ -1272,43 +1744,105 @@
       }, 20);
     };
 
-    // Populate built-in 13 samples + A/B Diff selectors
+    // Populate categorized <select> (all 15 samples) + A/B Diff selectors
     const samples = JSON.parse(list_samples_json());
+    const sampleById = new Map(samples.map((s) => [s.id, s]));
+    const assignedIds = new Set();
+
+    for (const grp of SAMPLE_GROUPS) {
+      const og = document.createElement("optgroup");
+      og.label = grp.label;
+      for (const item of grp.items) {
+        const meta = sampleById.get(item.id);
+        if (!meta) continue;
+        assignedIds.add(item.id);
+        const opt = document.createElement("option");
+        opt.value = item.id;
+        opt.textContent = `[${meta.format}] ${item.label}`;
+        og.appendChild(opt);
+      }
+      sampleSelect.appendChild(og);
+    }
+    // Fallback for any newly added sample not yet listed in SAMPLE_GROUPS
+    for (const s of samples) {
+      if (!assignedIds.has(s.id)) {
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = `[${s.format}] ${s.id}`;
+        sampleSelect.appendChild(opt);
+      }
+    }
+
+    function selectSample(sid) {
+      currentSource = { kind: "sample", id: sid, hex: "" };
+      filterInput.value = "";
+      runAnalysis();
+    }
+
+    sampleSelect.onchange = () => selectSample(sampleSelect.value);
+    document.querySelectorAll(".hero-pill").forEach((btn) => {
+      btn.onclick = () => selectSample(btn.dataset.sid);
+    });
+
+    // A/B Regression Diff (built-in samples + local two-file drag/upload via diff_hex_json)
     const diffSelectA = document.getElementById("diffSelectA");
     const diffSelectB = document.getElementById("diffSelectB");
+    const diffFileALabel = document.getElementById("diffFileALabel");
+    const diffFileBLabel = document.getElementById("diffFileBLabel");
+
     samples.forEach((s) => {
-      const btn = document.createElement("button");
-      btn.className = "sample-btn" + (s.id === currentSource.id ? " active" : "");
-      btn.textContent = `${s.format} · ${s.id}`;
-      btn.title = s.description;
-      btn.onclick = () => {
-        document.querySelectorAll("#sampleButtons .sample-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        currentSource = { kind: "sample", id: s.id, hex: "" };
-        filterInput.value = "";
-        runAnalysis();
-      };
-      sampleButtonsEl.appendChild(btn);
+      const optA = document.createElement("option");
+      optA.value = s.id;
+      optA.textContent = `${s.format} · ${s.id}`;
+      if (s.id === "tls_ja3_handshake") optA.selected = true;
+      diffSelectA.appendChild(optA);
 
-      if (diffSelectA && diffSelectB) {
-        const optA = document.createElement("option");
-        optA.value = s.id;
-        optA.textContent = `${s.format} · ${s.id}`;
-        if (s.id === "tls_ja3_handshake") optA.selected = true;
-        diffSelectA.appendChild(optA);
-
-        const optB = document.createElement("option");
-        optB.value = s.id;
-        optB.textContent = `${s.format} · ${s.id}`;
-        if (s.id === "incident_http_502") optB.selected = true;
-        diffSelectB.appendChild(optB);
-      }
+      const optB = document.createElement("option");
+      optB.value = s.id;
+      optB.textContent = `${s.format} · ${s.id}`;
+      if (s.id === "incident_http_502") optB.selected = true;
+      diffSelectB.appendChild(optB);
     });
+
+    diffSelectA.onchange = () => {
+      diffLocalA = null;
+      diffFileALabel.textContent = `使用内置场景：${diffSelectA.value}`;
+    };
+    diffSelectB.onchange = () => {
+      diffLocalB = null;
+      diffFileBLabel.textContent = `使用内置场景：${diffSelectB.value}`;
+    };
+
+    document.getElementById("diffFileA").onchange = async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const buf = new Uint8Array(await f.arrayBuffer());
+      diffLocalA = { name: f.name, hex: bytesToHex(buf) };
+      diffFileALabel.textContent = `📂 本地文件：${f.name} (${buf.length} B)`;
+      runStudioDiff();
+    };
+    document.getElementById("diffFileB").onchange = async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const buf = new Uint8Array(await f.arrayBuffer());
+      diffLocalB = { name: f.name, hex: bytesToHex(buf) };
+      diffFileBLabel.textContent = `📂 本地文件：${f.name} (${buf.length} B)`;
+      runStudioDiff();
+    };
 
     function runStudioDiff() {
       const box = document.getElementById("diffOutput");
-      if (!box || !diffSelectA || !diffSelectB) return;
-      const res = JSON.parse(diff_samples_json(diffSelectA.value, diffSelectB.value));
+      if (!box) return;
+      let res;
+      if (diffLocalA || diffLocalB) {
+        const hexA = diffLocalA ? diffLocalA.hex : get_sample_hex(diffSelectA.value);
+        const hexB = diffLocalB ? diffLocalB.hex : get_sample_hex(diffSelectB.value);
+        const labelA = diffLocalA ? diffLocalA.name : diffSelectA.value;
+        const labelB = diffLocalB ? diffLocalB.name : diffSelectB.value;
+        res = JSON.parse(diff_hex_json(hexA, hexB, labelA, labelB));
+      } else {
+        res = JSON.parse(diff_samples_json(diffSelectA.value, diffSelectB.value));
+      }
       if (!res.ok) {
         box.innerHTML = `<div style="color:var(--crit)">Diff Error: ${esc(res.error)}</div>`;
         return;
@@ -1346,8 +1880,7 @@
         </div>
       `;
     }
-    const runDiffBtn = document.getElementById("runDiffBtn");
-    if (runDiffBtn) runDiffBtn.onclick = runStudioDiff;
+    document.getElementById("runDiffBtn").onclick = runStudioDiff;
     runStudioDiff();
 
     // Quick filters
@@ -1366,13 +1899,15 @@
       if (e.key === "Enter") runAnalysis();
     });
 
-    // Keyboard shortcuts (Wireshark muscle memory)
+    // Keyboard shortcuts
     document.addEventListener("keydown", (e) => {
-      if (document.activeElement === filterInput) {
+      if (document.activeElement === filterInput || document.activeElement === keylogTextarea) {
         if (e.key === "Escape") {
-          filterInput.value = "";
-          filterInput.blur();
-          runAnalysis();
+          if (document.activeElement === filterInput) {
+            filterInput.value = "";
+            runAnalysis();
+          }
+          document.activeElement.blur();
         }
         return;
       }
@@ -1403,9 +1938,9 @@
     async function loadLocalFile(file) {
       const buf = new Uint8Array(await file.arrayBuffer());
       currentSource = { kind: "file", id: file.name, hex: bytesToHex(buf) };
-      document.querySelectorAll("#sampleButtons .sample-btn").forEach((b) => b.classList.remove("active"));
       filterInput.value = "";
       runAnalysis();
+      showToast(`📂 本地零上传解析完成：${file.name}`);
     }
     fileInput.onchange = (e) => { if (e.target.files[0]) loadLocalFile(e.target.files[0]); };
     dropZone.ondragover = (e) => { e.preventDefault(); dropZone.classList.add("drag"); };
@@ -1414,17 +1949,6 @@
       e.preventDefault();
       dropZone.classList.remove("drag");
       if (e.dataTransfer.files[0]) loadLocalFile(e.dataTransfer.files[0]);
-    };
-
-    document.getElementById("downloadPcapBtn").onclick = () => {
-      const hex = currentSource.kind === "sample" ? get_sample_hex(currentSource.id) : currentSource.hex;
-      if (!hex) return;
-      const blob = new Blob([hexToBytes(hex)], { type: "application/octet-stream" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      const ext = currentReport && currentReport.format === "PCAPNG" ? "pcapng" : "pcap";
-      a.download = `${currentSource.id}.${ext}`;
-      a.click();
     };
 
     runAnalysis();
