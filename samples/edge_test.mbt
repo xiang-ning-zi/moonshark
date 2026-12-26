@@ -1,7 +1,7 @@
 ///|
-test "samples: list_samples returns 9 unique ids with valid capture formats" {
+test "samples: list_samples returns 12 unique ids with valid capture formats" {
   let list = @samples.list_samples()
-  assert_eq(list.length(), 9)
+  assert_eq(list.length(), 12)
   let seen : Map[String, Bool] = Map([])
   for info in list {
     assert_true(info.id.length() > 0)

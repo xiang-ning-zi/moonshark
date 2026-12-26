@@ -8,6 +8,8 @@ import {
 // Values
 pub fn generate_sample_by_id(String) -> Bytes?
 
+pub fn generate_synthetic_capture(Int32) -> Bytes
+
 pub fn list_samples() -> Array[SampleInfo]
 
 pub fn sample_db_redis_postgres_outage() -> Bytes
@@ -16,7 +18,13 @@ pub fn sample_dhcp_http2_enterprise() -> Bytes
 
 pub fn sample_dns_nxdomain_storm() -> Bytes
 
+pub fn sample_grpc_protobuf_microservices() -> Bytes
+
 pub fn sample_incident_http_502() -> Bytes
+
+pub fn sample_mysql_mqtt_iot_breach() -> Bytes
+
+pub fn sample_security_pentest_exfil() -> Bytes
 
 pub fn sample_ssh_vlan_ipv6_corp() -> Bytes
 

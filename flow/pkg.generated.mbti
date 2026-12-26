@@ -27,6 +27,8 @@ pub(all) struct FlowAnalysis {
   flows : Array[TcpFlow]
   diagnostics : Array[Diagnostic]
   protocol_counts : Array[(String, Int32)]
+  health_score : Int32
+  health_grade : String
 }
 
 #derive(Eq, @debug.Debug)

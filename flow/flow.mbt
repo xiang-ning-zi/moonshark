@@ -74,6 +74,8 @@ pub(all) struct FlowAnalysis {
   flows : Array[TcpFlow]
   diagnostics : Array[Diagnostic]
   protocol_counts : Array[(String, Int32)]
+  health_score : Int32
+  health_grade : String
 }
 
 ///|
@@ -183,6 +185,32 @@ fn reassemble_preview(
 }
 
 ///|
+fn lower_ascii(s : String) -> String {
+  let sb = StringBuilder()
+  for c in s {
+    let code = c.to_int()
+    if code >= 65 && code <= 90 {
+      sb.write_char((code + 32).unsafe_to_char())
+    } else {
+      sb.write_char(c)
+    }
+  }
+  sb.to_string()
+}
+
+///|
+fn first_dns_label(name : String) -> String {
+  let sb = StringBuilder()
+  for c in name {
+    if c == '.' {
+      break
+    }
+    sb.write_char(c)
+  }
+  sb.to_string()
+}
+
+///|
 /// Run stateful bidirectional TCP stream reassembly and automated anomaly detection
 /// across all dissected packets in a capture (mutates packet annotations in place).
 pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
@@ -202,9 +230,14 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
   let dhcp_nak_pkts : Array[Int32] = []
   let redis_err_pkts : Array[Int32] = []
   let pg_err_pkts : Array[Int32] = []
+  let mysql_err_pkts : Array[Int32] = []
+  let mqtt_refuse_pkts : Array[Int32] = []
   let legacy_ssh_pkts : Array[Int32] = []
+  let secret_leak_pkts : Array[Int32] = []
+  let dns_tunnel_pkts : Array[Int32] = []
   let dns_nx_pkts : Array[Int32] = []
   let syn_targets : Map[String, Array[Int32]] = Map([])
+  let scan_ports : Map[String, Map[UInt32, Int32]] = Map([])
 
   for pkt in packets {
     // Protocol histogram
@@ -231,21 +264,51 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
       None => ()
     }
 
-    // DNS anomaly check
+    // DNS anomaly & high-entropy exfiltration tunneling check
     match pkt.dns {
-      Some(d) =>
+      Some(d) => {
         if d.is_response && (d.rcode == 2 || d.rcode == 3 || d.rcode == 5) {
           dns_nx_pkts.push(pkt.index)
         }
+        for q in d.questions {
+          let lbl = first_dns_label(q.name)
+          if lbl.length() >= 24 && @bin.shannon_entropy_string(lbl) >= 3.5 {
+            dns_tunnel_pkts.push(pkt.index)
+            break
+          }
+        }
+      }
       None => ()
     }
 
-    // HTTP 5xx error check
+    // HTTP 5xx error & cleartext secret leak check
     match pkt.http {
-      Some(h) =>
+      Some(h) => {
         if !h.is_request && h.status_code >= 500 && h.status_code < 600 {
           http_5xx_pkts.push(pkt.index)
         }
+        let mut leaked = false
+        let luri = lower_ascii(h.uri)
+        if luri.contains("password=") ||
+          luri.contains("api_key=") ||
+          luri.contains("secret=") ||
+          luri.contains("token=") {
+          leaked = true
+        }
+        for kv in h.headers {
+          let lk = lower_ascii(kv.0)
+          let lv = lower_ascii(kv.1)
+          if lk == "authorization" &&
+            (lv.has_prefix("basic ") || lv.has_prefix("bearer ")) {
+            leaked = true
+          } else if lk == "x-api-key" {
+            leaked = true
+          }
+        }
+        if leaked {
+          secret_leak_pkts.push(pkt.index)
+        }
+      }
       None => ()
     }
 
@@ -277,15 +340,42 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
       None => ()
     }
 
-    // Redis error reply check (-ERR / -OOM / -WRONGTYPE / -NOAUTH)
+    // Redis error reply & cleartext AUTH leak check
     match pkt.redis {
-      Some(rd) => if rd.is_error { redis_err_pkts.push(pkt.index) }
+      Some(rd) => {
+        if rd.is_error {
+          redis_err_pkts.push(pkt.index)
+        }
+        if rd.command == Some("AUTH") {
+          secret_leak_pkts.push(pkt.index)
+        }
+      }
       None => ()
     }
 
     // PostgreSQL ErrorResponse check (deadlock, max connections, SQL error)
     match pkt.postgres {
       Some(pg) => if pg.is_error { pg_err_pkts.push(pkt.index) }
+      None => ()
+    }
+
+    // MySQL ERR_Packet check
+    match pkt.mysql {
+      Some(my) => if my.is_error { mysql_err_pkts.push(pkt.index) }
+      None => ()
+    }
+
+    // MQTT auth refusal & cleartext password leak check
+    match pkt.mqtt {
+      Some(mq) => {
+        match mq.connack_code {
+          Some(rc) => if rc != 0 { mqtt_refuse_pkts.push(pkt.index) }
+          None => ()
+        }
+        if mq.has_cleartext_password {
+          secret_leak_pkts.push(pkt.index)
+        }
+      }
       None => ()
     }
 
@@ -368,6 +458,16 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
           match syn_targets.get(tkey) {
             Some(arr) => arr.push(pkt.index)
             None => syn_targets[tkey] = [pkt.index]
+          }
+          // Track unique destination ports probed per (src -> dst) for Port Scan detection
+          let skey = "\{pkt.src}->\{pkt.dst}"
+          match scan_ports.get(skey) {
+            Some(pmap) => pmap[tcp.dst_port] = pkt.index
+            None => {
+              let pmap : Map[UInt32, Int32] = Map([])
+              pmap[tcp.dst_port] = pkt.index
+              scan_ports[skey] = pmap
+            }
           }
         } else if tcp.flags.syn && tcp.flags.ack {
           if !fb.has_syn_ack {
@@ -630,6 +730,60 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
       flow_id: None,
     })
   }
+  if mysql_err_pkts.length() > 0 {
+    diagnostics.push({
+      severity: Critical,
+      category: "Database Health",
+      title: "MySQL Error Responses (\{mysql_err_pkts.length()} errors)",
+      detail: "MySQL server returned ERR_Packet faults (e.g. Lock wait timeout 1205, access denied, or constraint violation).",
+      packet_indices: mysql_err_pkts,
+      flow_id: None,
+    })
+  }
+  if mqtt_refuse_pkts.length() > 0 {
+    diagnostics.push({
+      severity: Warning,
+      category: "IoT Security",
+      title: "MQTT Broker Refused Connections (\{mqtt_refuse_pkts.length()} CONNACK errors)",
+      detail: "MQTT broker rejected device authentication or authorization (Not Authorized / Bad Credentials).",
+      packet_indices: mqtt_refuse_pkts,
+      flow_id: None,
+    })
+  }
+  if secret_leak_pkts.length() > 0 {
+    diagnostics.push({
+      severity: Critical,
+      category: "Data Leak",
+      title: "Cleartext Credentials or API Tokens Exposed (\{secret_leak_pkts.length()} frames)",
+      detail: "Unencrypted Authorization Basic/Bearer tokens, API keys, Redis AUTH, or MQTT passwords detected on the wire.",
+      packet_indices: secret_leak_pkts,
+      flow_id: None,
+    })
+  }
+  if dns_tunnel_pkts.length() > 0 {
+    diagnostics.push({
+      severity: Critical,
+      category: "Threat Intel",
+      title: "High-Entropy DNS Exfiltration / DGA Tunneling (\{dns_tunnel_pkts.length()} queries)",
+      detail: "DNS query contains long (>=24 char) subdomain label with Shannon entropy >= 3.5 bits/char, indicative of data exfiltration or DGA C2.",
+      packet_indices: dns_tunnel_pkts,
+      flow_id: None,
+    })
+  }
+  scan_ports.each(fn(pair, pmap) {
+    if pmap.length() >= 5 {
+      let idxs : Array[Int32] = []
+      pmap.each(fn(_port, idx) { idxs.push(idx) })
+      diagnostics.push({
+        severity: Critical,
+        category: "Threat Intel",
+        title: "TCP Port Scan Reconnaissance (\{pair}, \{pmap.length()} ports)",
+        detail: "Single host sent SYN probes to \{pmap.length()} distinct destination ports on the same target (Nmap-style port scan).",
+        packet_indices: idxs,
+        flow_id: None,
+      })
+    }
+  })
   if dns_nx_pkts.length() >= 3 {
     diagnostics.push({
       severity: Warning,
@@ -674,5 +828,31 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
 
   let protocol_counts : Array[(String, Int32)] = []
   proto_map.each(fn(k, v) { protocol_counts.push((k, v)) })
-  { flows, diagnostics, protocol_counts, }
+
+  // Compute overall capture health score (0..100) and letter grade (A+..F)
+  let mut score = 100
+  for d in diagnostics {
+    match d.severity {
+      Critical => score -= 20
+      Warning => score -= 10
+      Info => score -= 3
+    }
+  }
+  if score < 0 {
+    score = 0
+  }
+  let health_grade = if score >= 95 {
+    "A+"
+  } else if score >= 85 {
+    "A"
+  } else if score >= 70 {
+    "B"
+  } else if score >= 50 {
+    "C"
+  } else if score >= 30 {
+    "D"
+  } else {
+    "F"
+  }
+  { flows, diagnostics, protocol_counts, health_score: score, health_grade, }
 }

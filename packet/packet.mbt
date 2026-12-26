@@ -43,6 +43,9 @@ pub(all) struct DissectedPacket {
   redis : @db.RedisMessage?
   postgres : @db.PostgresMessage?
   ssh : @db.SshBanner?
+  mysql : @cloud.MysqlPacket?
+  mqtt : @cloud.MqttPacket?
+  grpc : @cloud.GrpcMessage?
   raw_data : Bytes
   mut flow_id : Int32?
   mut is_retransmission : Bool
@@ -108,6 +111,9 @@ pub fn dissect_packet(
   let mut redis_opt : @db.RedisMessage? = None
   let mut postgres_opt : @db.PostgresMessage? = None
   let mut ssh_opt : @db.SshBanner? = None
+  let mut mysql_opt : @cloud.MysqlPacket? = None
+  let mut mqtt_opt : @cloud.MqttPacket? = None
+  let mut grpc_opt : @cloud.GrpcMessage? = None
 
   // Frame meta layer
   layers.push({
@@ -239,7 +245,26 @@ pub fn dissect_packet(
                 None,
                 None,
                 layers,
-                fn(p, i, ic, t, u, d, dh, h, h2, w, tl, q, rd, pg, sh) {
+                fn(
+                  p,
+                  i,
+                  ic,
+                  t,
+                  u,
+                  d,
+                  dh,
+                  h,
+                  h2,
+                  w,
+                  tl,
+                  q,
+                  rd,
+                  pg,
+                  sh,
+                  my,
+                  mq,
+                  gr,
+                ) {
                   protocol = p
                   info = i
                   icmp_opt = ic
@@ -255,6 +280,9 @@ pub fn dissect_packet(
                   redis_opt = rd
                   postgres_opt = pg
                   ssh_opt = sh
+                  mysql_opt = my
+                  mqtt_opt = mq
+                  grpc_opt = gr
                 },
               )
             }
@@ -300,7 +328,26 @@ pub fn dissect_packet(
                 Some(ip6.src_ip_bytes),
                 Some(ip6.dst_ip_bytes),
                 layers,
-                fn(p, i, ic, t, u, d, dh, h, h2, w, tl, q, rd, pg, sh) {
+                fn(
+                  p,
+                  i,
+                  ic,
+                  t,
+                  u,
+                  d,
+                  dh,
+                  h,
+                  h2,
+                  w,
+                  tl,
+                  q,
+                  rd,
+                  pg,
+                  sh,
+                  my,
+                  mq,
+                  gr,
+                ) {
                   protocol = p
                   info = i
                   icmp_opt = ic
@@ -316,6 +363,9 @@ pub fn dissect_packet(
                   redis_opt = rd
                   postgres_opt = pg
                   ssh_opt = sh
+                  mysql_opt = my
+                  mqtt_opt = mq
+                  grpc_opt = gr
                 },
               )
             }
@@ -358,6 +408,9 @@ pub fn dissect_packet(
     redis: redis_opt,
     postgres: postgres_opt,
     ssh: ssh_opt,
+    mysql: mysql_opt,
+    mqtt: mqtt_opt,
+    grpc: grpc_opt,
     raw_data: data,
     flow_id: None,
     is_retransmission: false,
@@ -393,6 +446,9 @@ fn dissect_l4(
     @db.RedisMessage?,
     @db.PostgresMessage?,
     @db.SshBanner?,
+    @cloud.MysqlPacket?,
+    @cloud.MqttPacket?,
+    @cloud.GrpcMessage?,
   ) -> Unit,
 ) -> Unit {
   if proto == 1 || proto == 58 {
@@ -428,6 +484,9 @@ fn dissect_l4(
           pname,
           ic.summary(),
           Some(ic),
+          None,
+          None,
+          None,
           None,
           None,
           None,
@@ -488,6 +547,9 @@ fn dissect_l4(
         let mut redis_opt : @db.RedisMessage? = None
         let mut postgres_opt : @db.PostgresMessage? = None
         let mut ssh_opt : @db.SshBanner? = None
+        let mut mysql_opt : @cloud.MysqlPacket? = None
+        let mut mqtt_opt : @cloud.MqttPacket? = None
+        let mut grpc_opt : @cloud.GrpcMessage? = None
 
         if tcp.payload_len > 0 {
           if @tls.looks_like_tls(data, tcp.payload_offset, tcp.payload_len) {
@@ -624,6 +686,154 @@ fn dissect_l4(
                   offset: h2.offset,
                   length: h2.length,
                   fields: h2fields,
+                })
+                // Inspect HTTP/2 DATA payload for gRPC length-prefixed Protobuf messages
+                if h2.frame_type == 0 && h2.payload_len >= 6 {
+                  let grpc_off = (if h2.has_preface {
+                      tcp.payload_offset + 24
+                    } else {
+                      tcp.payload_offset
+                    }) +
+                    9
+                  if @cloud.looks_like_grpc_payload(
+                      data,
+                      grpc_off,
+                      h2.payload_len,
+                    ) {
+                    let g_res : Result[@cloud.GrpcMessage, @bin.ParseError] = Ok(
+                      @cloud.parse_grpc_message(data, grpc_off, h2.payload_len),
+                    ) catch {
+                      e => Err(e)
+                    }
+                    match g_res {
+                      Ok(g) => {
+                        grpc_opt = Some(g)
+                        top_proto = "gRPC"
+                        top_info = g.summary()
+                        let gfields : Array[(String, String)] = [
+                          ("Compressed", g.compressed.to_string()),
+                          ("Message Length", "\{g.message_length} bytes"),
+                        ]
+                        for pf in g.fields {
+                          gfields.push(
+                            (
+                              "Protobuf #\{pf.field_number} (wire \{pf.wire_type})",
+                              pf.value_summary,
+                            ),
+                          )
+                        }
+                        layers.push({
+                          name: "gRPC / Protobuf",
+                          summary: g.summary(),
+                          offset: g.offset,
+                          length: g.length,
+                          fields: gfields,
+                        })
+                      }
+                      Err(_) => ()
+                    }
+                  }
+                }
+              }
+              Err(_) => ()
+            }
+          } else if (tcp.src_port == 3306U || tcp.dst_port == 3306U) &&
+            @cloud.looks_like_mysql(data, tcp.payload_offset, tcp.payload_len) {
+            let my_res : Result[@cloud.MysqlPacket, @bin.ParseError] = Ok(
+              @cloud.parse_mysql(
+                data,
+                tcp.payload_offset,
+                tcp.payload_len,
+                is_server_port=tcp.src_port == 3306U,
+              ),
+            ) catch {
+              e => Err(e)
+            }
+            match my_res {
+              Ok(my) => {
+                mysql_opt = Some(my)
+                top_proto = "MySQL"
+                top_info = my.summary()
+                let mfields : Array[(String, String)] = [
+                  ("Packet Type", my.packet_type),
+                  ("Sequence ID", my.seq_id.to_string()),
+                ]
+                match my.server_version {
+                  Some(v) => mfields.push(("Server Version", v))
+                  None => ()
+                }
+                match my.query {
+                  Some(q) => mfields.push(("SQL Query", q))
+                  None => ()
+                }
+                match my.error_code {
+                  Some(ec) => mfields.push(("Error Code", ec.to_string()))
+                  None => ()
+                }
+                match my.sqlstate {
+                  Some(st) => mfields.push(("SQLSTATE", st))
+                  None => ()
+                }
+                match my.error_message {
+                  Some(em) => mfields.push(("Error Message", em))
+                  None => ()
+                }
+                layers.push({
+                  name: "MySQL",
+                  summary: my.summary(),
+                  offset: my.offset,
+                  length: my.length,
+                  fields: mfields,
+                })
+              }
+              Err(_) => ()
+            }
+          } else if (tcp.src_port == 1883U || tcp.dst_port == 1883U) &&
+            @cloud.looks_like_mqtt(data, tcp.payload_offset, tcp.payload_len) {
+            let mq_res : Result[@cloud.MqttPacket, @bin.ParseError] = Ok(
+              @cloud.parse_mqtt(data, tcp.payload_offset, tcp.payload_len),
+            ) catch {
+              e => Err(e)
+            }
+            match mq_res {
+              Ok(mq) => {
+                mqtt_opt = Some(mq)
+                top_proto = "MQTT"
+                top_info = mq.summary()
+                let qfields : Array[(String, String)] = [
+                  ("Packet Type", mq.packet_type_name),
+                  ("QoS", mq.qos.to_string()),
+                  ("Retain", mq.retain.to_string()),
+                ]
+                match mq.client_id {
+                  Some(cid) => qfields.push(("Client ID", cid))
+                  None => ()
+                }
+                match mq.username {
+                  Some(u) => qfields.push(("Username", u))
+                  None => ()
+                }
+                if mq.has_cleartext_password {
+                  qfields.push(("Security Warning", "Cleartext Password Sent"))
+                }
+                match mq.topic {
+                  Some(tp) => qfields.push(("Topic", tp))
+                  None => ()
+                }
+                match mq.payload_preview {
+                  Some(pp) => qfields.push(("Payload", pp))
+                  None => ()
+                }
+                match mq.connack_reason {
+                  Some(cr) => qfields.push(("CONNACK Reason", cr))
+                  None => ()
+                }
+                layers.push({
+                  name: "MQTT",
+                  summary: mq.summary(),
+                  offset: mq.offset,
+                  length: mq.length,
+                  fields: qfields,
                 })
               }
               Err(_) => ()
@@ -817,6 +1027,9 @@ fn dissect_l4(
           redis_opt,
           postgres_opt,
           ssh_opt,
+          mysql_opt,
+          mqtt_opt,
+          grpc_opt,
         )
       }
       Err(_) => ()
@@ -997,6 +1210,9 @@ fn dissect_l4(
           None,
           None,
           quic_opt,
+          None,
+          None,
+          None,
           None,
           None,
           None,
