@@ -816,6 +816,30 @@ pub fn analyze_flows(
                       }
                       let cipher_lbl = decs[0].cipher_name
                       let first_seq = decs[0].seq_num
+                      // Relabel RFC 8446 outer TLS 1.3 record (which uses legacy_record_version 0x0303)
+                      for li = 0; li < pkt.layers.length(); li = li + 1 {
+                        if pkt.layers[li].name == "TLS" &&
+                          pkt.layers[li].summary.has_prefix(
+                            "TLS 1.2 Application Data",
+                          ) {
+                          let old_l = pkt.layers[li]
+                          let nf : Array[(String, String)] = []
+                          for kv in old_l.fields {
+                            if kv.0 == "Version" {
+                              nf.push(
+                                ("Version", "TLS 1.3 (RFC 8446 legacy 0x0303)"),
+                              )
+                            } else {
+                              nf.push(kv)
+                            }
+                          }
+                          pkt.layers[li] = {
+                            ..old_l,
+                            summary: "TLS 1.3 Encrypted Record (\{tl_len}B, \{cipher_lbl})",
+                            fields: nf,
+                          }
+                        }
+                      }
                       let app_w = @bin.ByteWriter::new()
                       let hs_w = @bin.ByteWriter::new()
                       let mut post_hs_cnt = 0
