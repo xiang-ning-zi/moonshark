@@ -1,0 +1,5 @@
+# Ensure GitHub Linguist accurately recognizes MoonBit as the primary language
+# rather than compiled JS/Wasm build outputs and auto-generated interface files.
+docs/moonshark_engine.js linguist-generated=true
+docs/index.html linguist-documentation=true
+*.mbti linguist-generated=true
