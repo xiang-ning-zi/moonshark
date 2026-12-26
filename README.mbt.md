@@ -116,9 +116,12 @@ moon test --target wasm-gc --enable-coverage
 moon coverage analyze -- -f summary
 ```
 
-### 2. Run the CLI
+### 2. Run the Library Quickstart Example & CLI
 
 ```bash
+# Run the self-contained library quickstart demo (builds PCAP, compiles CIDR+Set filter, extracts JA4)
+moon run --target wasm-gc examples/quickstart
+
 # List all 7 built-in diagnostic captures
 moon run cmd/main -- --list
 

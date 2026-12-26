@@ -1,0 +1,38 @@
+# Changelog
+
+All notable changes to **MoonShark** are documented in this file.
+
+## [0.2.0] - 2026-12-26
+
+### Added
+- **Pure-MoonBit Cryptography & CIDR (`bytes/`)**: FIPS 180-4 SHA-256 (`sha256_bytes`, `sha256_hex`, `sha256_ascii_hex`) and IPv4 CIDR subnet matching (`parse_ipv4_cidr`, `ipv4_in_cidr`).
+- **New Protocol Dissectors**:
+  - `dhcp/`: RFC 2131 DHCPv4 parser & builder decoding DORA/NAK message types and standard TLV options (subnet mask, router, multi-DNS, hostname, lease time, server ID).
+  - `http/http2.mbt`: RFC 9113 HTTP/2 connection preface & binary frame dissector with `GOAWAY` / `RST_STREAM` error code decoding.
+  - `tls/tls.mbt`: FoxIO **JA4** SHA-256 TLS ClientHello fingerprinting (order- and GREASE-invariant) plus Warning & Fatal TLS Alert decoding.
+- **Display Filter DSL v2 (`filter/`)**:
+  - IPv4 CIDR subnet comparison (`ip.addr == 10.12.0.0/16`, `ip.src != 10.12.4.0/24`).
+  - Set membership operator (`tcp.port in {80, 443, 8080}`, `http2.type in {"SETTINGS", "GOAWAY"}`).
+  - Canonical AST serializer (`Expr::to_canonical()`), exposed in `AnalysisReport.filter_ast` and JSON export.
+  - New fields: `dhcp.*`, `http2.*`, `tls.ja4`, `tls.alert`, `tls.alert.level`, `ip.checksum_valid`, `tcp.checksum_valid`.
+- **12 Automated Anomaly Detectors & 7 Built-In Captures (`flow/`, `samples/`)**:
+  - Added TLS Fatal Alert, HTTP/2 `GOAWAY`/`RST_STREAM` error, and DHCP `NAK` detectors.
+  - Added `tls_fatal_cert_expired` and `dhcp_http2_enterprise` PCAPNG scenarios.
+- **Interactive Browser Studio v2 (`docs/index.html`)**:
+  - Interactive **SVG Packet Sequence Ladder Diagram** with click-to-inspect frame navigation and red/orange anomaly highlighting.
+  - Protocol distribution horizontal bar chart.
+  - One-click **5,000-packet live in-browser benchmark**.
+  - Live compiled filter AST readout and clickable diagnostic frame chips.
+- **Verification, Examples & CI**:
+  - Expanded test suite from 39 to **128 cross-target tests** (`wasm-gc`, `wasm`, `js`, `--release`) achieving **90.4% library coverage** (`moon coverage analyze`) and strict RFC 8259 JSON verification via `@json.parse`.
+  - Added runnable library example `examples/quickstart` (`moon run --target wasm-gc examples/quickstart`).
+  - Added multi-OS GitHub Actions CI (`ubuntu-latest`, `macos-latest`, `windows-latest`) + Studio ESM smoke test and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## [0.1.0] - 2026-12-25
+
+### Added
+- Initial pure-MoonBit, zero-FFI architecture across 15 packages (`bytes`, `pcap`, `pcapng`, `l2`, `l3`, `l4`, `dns`, `http`, `tls`, `packet`, `flow`, `filter`, `samples`, `cmd/main`, `web_api`).
+- Classic PCAP (LE/BE, µs/ns) & PCAPNG (SHB/IDB/EPB/SPB) parsers and writers.
+- L2–L7 protocol dissectors: Ethernet II, stacked 802.1Q/802.1ad VLAN, Linux SLL v1/v2, Null Loopback, Raw IP, ARP, IPv4 (+checksum), IPv6 (+extension headers), ICMP/ICMPv6, TCP (+options/checksum), UDP, DNS (+compression pointer loop guard), HTTP/1.1, WebSocket (RFC 6455 unmasking), TLS 1.2/1.3 (SNI/ALPN/JA3), QUIC v1/v2.
+- Stateful bidirectional TCP flow tracker with RFC 1982 sequence reassembly and 9 automated anomaly detectors.
+- Wireshark-style Display Filter DSL compiler, CLI tool, 5 built-in incident captures, and Zero-Upload Browser Studio v1.

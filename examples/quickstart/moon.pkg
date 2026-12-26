@@ -1,0 +1,12 @@
+import {
+  "xiang-ning-zi/moonshark",
+  "xiang-ning-zi/moonshark/bytes" @bin,
+  "xiang-ning-zi/moonshark/pcap",
+  "xiang-ning-zi/moonshark/l2",
+  "xiang-ning-zi/moonshark/l3",
+  "xiang-ning-zi/moonshark/l4",
+  "xiang-ning-zi/moonshark/dns",
+  "xiang-ning-zi/moonshark/filter",
+}
+
+pkgtype(kind: "executable")

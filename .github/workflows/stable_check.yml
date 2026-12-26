@@ -41,9 +41,10 @@ jobs:
       - name: Test js target
         run: moon test --target js
 
-      - name: Release tests & multi-target builds
+      - name: Release tests, runnable example & multi-target builds
         run: |
           moon test --target wasm-gc --release
+          moon run --target wasm-gc examples/quickstart
           moon build --target wasm-gc --release
           moon build --target js --release
 
