@@ -1,0 +1,36 @@
+// Generated file, DON'T EDIT IT
+package "dianamichaelcruz-star/moonshark/samples"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn generate_sample_by_id(String) -> Bytes?
+
+pub fn list_samples() -> Array[SampleInfo]
+
+pub fn sample_dns_nxdomain_storm() -> Bytes
+
+pub fn sample_incident_http_502() -> Bytes
+
+pub fn sample_syn_flood_security() -> Bytes
+
+pub fn sample_tls_ja3_handshake() -> Bytes
+
+pub fn sample_websocket_realtime() -> Bytes
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct SampleInfo {
+  id : String
+  title : String
+  description : String
+  format : String
+}
+
+// Type aliases
+
+// Traits
