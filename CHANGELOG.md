@@ -2,6 +2,25 @@
 
 All notable changes to **MoonShark** are documented in this file.
 
+## [0.8.0] - 2026-12-26 (Flagship Polish Edition: RFC 8446 TLS 1.3 SSLKEYLOGFILE Decryption, MTU-Split TLS Reassembly, Copy as cURL & Minimalist Studio v0.8)
+
+### Added
+- **Pure-MoonBit RFC 8446 TLS 1.3 `SSLKEYLOGFILE` Live Decryption (`tls/keylog.mbt`, `flow/flow.mbt`, `cmd/main`, `web_api/`)**:
+  - Parses standard Wireshark / Chrome / Firefox / `curl` NSS `SSLKEYLOGFILE` entries (`CLIENT_TRAFFIC_SECRET_0`, `SERVER_TRAFFIC_SECRET_0`, `CLIENT/SERVER_HANDSHAKE_TRAFFIC_SECRET`), matches flows by TLS `ClientHello` 32-byte `client_random`, derives per-direction AES-128-GCM key & IV via `HKDF-Expand-Label("key" / "iv")`, and decrypts encrypted TLS 1.3 Application Data (`0x17`) records in sequence with constant-time GCM authentication.
+  - Automatically decodes decrypted plaintext HTTP/1.1 requests & responses, upgrades frames to `HTTPS`, populates `HTTP (TLS 1.3 Decrypted)` Protocol Tree layers, updates Follow TCP Stream turns with decrypted plaintext, updates `protocol_counts`, and triggers downstream HTTP 5xx & credential-exposure diagnostics.
+  - Added CLI `-k` / `--keylog <file>`, flagship **Scenario #15 (`https_tls13_keylog_demo`)**, desktop-Wireshark fixture pair (`examples/captures/https_tls13_keylog_demo.pcapng` + `examples/captures/https_tls13_keylog.log`), and browser ESM endpoints (`analyze_sample_with_keylog_json`, `analyze_hex_with_keylog_json`, `get_demo_keylog`).
+- **Multi-Segment MTU-Split TCP Reassembly for TLS Handshake & Certificate Chains (`flow/flow.mbt`)**:
+  - Buffers and reassembles multi-segment TLS records split across consecutive TCP MTU boundaries (such as real 3–5 KiB X.509 certificate chains), attaching decoded X.509 Certificate layers and triggering PKI/X.509 audits seamlessly across split frames.
+- **RFC 9369 QUIC v2 & Server Initial Decryption Verification (`tls/quic_decrypt.mbt`, `tls/quic_test.mbt`)**:
+  - Verified both QUIC v1 (`0x00000001`), QUIC v2 (`0x6b3343cf`, `quicv2 key/iv/hp`), and `server in` Initial decryption round-trips alongside byte-for-byte IETF RFC 9001 Appendix A.2 verification.
+- **Shell-Safe `Copy as cURL` Generator (`http/http.mbt`, `http/http2.mbt`, `moonshark.mbt`)**:
+  - Generates ready-to-run `curl` / `curl --http2` commands from HTTP/1.1, decrypted HTTPS, and HPACK-decoded HTTP/2 requests with single-quote shell-injection escaping and smart non-default port handling.
+- **Minimalist Studio v0.8 Redesign (`docs/index.html`)**:
+  - Replaced the crowded 14-button toolbar with a sleek categorized `<select>` picker + 4 Hero Quick-Switch Pills + consolidated Export dropdown (`Markdown` / `CSV` / `Mermaid` / `原包`).
+  - Added collapsible **`🔑 SSLKEYLOGFILE`** drawer with 1-click demo decrypt CTA, **`🔍` Click-to-Filter** buttons on every filterable Protocol Tree field, auto-scrolling active L7 Protocol Tree, **`📋 Copy as cURL`** preview bar, and **local two-file A/B Diff** (`diff_hex_json`).
+- **Verification Milestone**:
+  - **256 / 256 tests passing** across `native`, `wasm-gc`, `wasm`, `js`, and `--release` · **92.5% library coverage** (`7,758 / 8,384`) · **319.4 KiB** Wasm-GC release CLI · **0 warnings**.
+
 ## [0.7.0] - 2026-12-26 (Grand Prize Moat Edition: RFC 9001 QUIC Decryption, BPF Compiler & 4-Backend Native CI)
 
 ### Added

@@ -1,6 +1,6 @@
 name = "xiang-ning-zi/moonshark"
 
-version = "0.7.0"
+version = "0.8.0"
 
 readme = "README.mbt.md"
 
@@ -18,6 +18,7 @@ keywords = [
   "quic",
   "aes-gcm",
   "tls",
+  "keylog",
   "x509",
   "hpack",
   "ja3",
@@ -32,7 +33,7 @@ keywords = [
 
 preferred_target = "wasm-gc"
 
-description = "Pure MoonBit PCAP/PCAPNG dissector, RFC 9001 AES-128-GCM QUIC v1/v2 Initial decryptor, BPF+Wireshark filter compiler, A/B capture diff & tshark-compatible CLI (-r/-Y/-w/-o/--diff/--stats/--ndjson) verified across 4 backends (native/wasm-gc/wasm/js) and 31 upstream rusticata/tcpdump fixtures."
+description = "Pure MoonBit PCAP/PCAPNG dissector, RFC 9001/9369 QUIC v1/v2 & RFC 8446 TLS 1.3 SSLKEYLOGFILE decryptor (zero-FFI AES-128-GCM), MTU-split TLS reassembly, Copy-as-cURL, BPF+Wireshark filter compiler, A/B capture diff & tshark-compatible CLI verified across 4 backends and 31 upstream fixtures."
 
 import {
   "moonbitlang/x@0.5.10",
