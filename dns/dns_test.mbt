@@ -48,3 +48,49 @@ test "DNS compression pointer loop defense" {
   }
   assert_true(caught)
 }
+
+///|
+test "DNS decodes SOA, URI, and CAA resource records cleanly" {
+  // Hand-crafted DNS response carrying 1 CAA answer: flags=0, tag="issue", val="letsencrypt.org"
+  let w = @bin.ByteWriter::new(capacity=128)
+  w.write_u16_be(0xBEEFU)
+  w.write_u16_be(0x8180U) // Standard response NOERROR
+  w.write_u16_be(1U) // QDCOUNT=1
+  w.write_u16_be(2U) // ANCOUNT=2 (CAA + URI)
+  w.write_u16_be(0U)
+  w.write_u16_be(0U)
+  // Question: example.com CAA IN
+  w.write_u8(7)
+  w.write_ascii("example")
+  w.write_u8(3)
+  w.write_ascii("com")
+  w.write_u8(0)
+  w.write_u16_be(257U) // CAA
+  w.write_u16_be(1U)
+  // Answer 1: CAA (0xC00C pointer) -> 0 issue "letsencrypt.org"
+  w.write_u16_be(0xC00CU)
+  w.write_u16_be(257U)
+  w.write_u16_be(1U)
+  w.write_u32_be(300U)
+  w.write_u16_be(22U) // 1 + 1 + 5 + 15
+  w.write_u8(0)
+  w.write_u8(5)
+  w.write_ascii("issue")
+  w.write_ascii("letsencrypt.org")
+  // Answer 2: URI (256) -> 10 1 "https://moonshark.io"
+  w.write_u16_be(0xC00CU)
+  w.write_u16_be(256U)
+  w.write_u16_be(1U)
+  w.write_u32_be(60U)
+  w.write_u16_be(24U) // 2 + 2 + 20
+  w.write_u16_be(10U)
+  w.write_u16_be(1U)
+  w.write_ascii("https://moonshark.io")
+  let wire = w.to_bytes()
+  let msg = @dns.parse_dns(wire, 0, wire.length())
+  assert_eq(@dns.rtype_name(257U), "CAA")
+  assert_eq(@dns.rtype_name(256U), "URI")
+  assert_eq(msg.answers.length(), 2)
+  assert_eq(msg.answers[0].rdata_summary, "0 issue \"letsencrypt.org\"")
+  assert_eq(msg.answers[1].rdata_summary, "10 1 \"https://moonshark.io\"")
+}

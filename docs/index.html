@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MoonShark Studio v0.5 — Pure MoonBit Zero-Upload PCAP/PCAPNG Analyzer</title>
+  <title>MoonShark Studio v0.6 — Pure MoonBit Zero-Upload PCAP/PCAPNG Analyzer</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -266,6 +266,7 @@
     .p-QUIC { background: rgba(244, 114, 182, 0.2); color: #ec4899; }
     .p-WebSocket { background: rgba(45, 212, 191, 0.2); color: #14b8a6; }
     .p-ARP, .p-ICMP, .p-ICMPv6, .p-IPv4-Frag { background: rgba(251, 146, 60, 0.2); color: #f97316; }
+    .p-VXLAN { background: rgba(14, 165, 233, 0.22); color: #38bdf8; }
     .tag-anom {
       font-size: 10px;
       padding: 1px 5px;
@@ -425,10 +426,10 @@
 <body>
   <header>
     <div class="brand">
-      <h1>🦈 MoonShark Studio v0.5</h1>
+      <h1>🦈 MoonShark Studio v0.6</h1>
       <span class="pill">100% Pure MoonBit Core · Zero FFI</span>
-      <span class="pill pill-green">22 Detectors · 18 Real Conformance PCAPs · 232 Tests</span>
-      <span class="pill pill-purple">X.509 · RFC 7541 HPACK · IPv4 Reassembly · gRPC · JA4</span>
+      <span class="pill pill-green">23 Detectors · 31 Upstream Fixtures · 245 Tests</span>
+      <span class="pill pill-purple">X.509 · Stateful HPACK · VXLAN · IPv4 Frag · A/B Diff</span>
     </div>
     <div class="row">
       <button class="action-btn btn-ok" id="exportFilteredBtn" title="tshark -Y 过滤切包导出为新 .pcapng">✂ 切包 .pcapng</button>
@@ -475,14 +476,15 @@
     </div>
   </section>
 
-  <div class="stats-bar" id="statsBar">正在加载纯 MoonBit v0.5.0 解析引擎...</div>
+  <div class="stats-bar" id="statsBar">正在加载纯 MoonBit v0.6.0 解析引擎...</div>
 
   <div class="tabs">
     <div class="tab-group">
       <div class="tab active" data-tab="packets">📦 分包与字节级解析</div>
-      <div class="tab" data-tab="visual">📊 时序图 · 拓扑图 · 流量曲线 · 压测</div>
-      <div class="tab" data-tab="diagnostics">🚨 22类威胁与PKI/故障诊断 (<span id="diagBadge">0</span>)</div>
+      <div class="tab" data-tab="visual">📊 时序图 · 拓扑图 · Top Talkers · 压测</div>
+      <div class="tab" data-tab="diagnostics">🚨 23类威胁与PKI/故障诊断 (<span id="diagBadge">0</span>)</div>
       <div class="tab" data-tab="flows">🔀 Follow TCP Stream 红蓝流重组 (<span id="flowBadge">0</span>)</div>
+      <div class="tab" data-tab="diff">⚖️ A/B 抓包回归对比 Diff</div>
     </div>
     <div class="kbd-hint">快捷键：↑/↓ 切包 · / 过滤 · Esc 清空</div>
   </div>
@@ -557,9 +559,13 @@
           <div style="padding:14px" id="protoBars"></div>
         </div>
         <div class="card">
+          <div class="card-hdr"><span>📡 Top Talkers · Service Ports · TCP RTT Percentiles</span></div>
+          <div style="padding:12px;font-family:var(--mono);font-size:12px" id="statsCardBody"></div>
+        </div>
+        <div class="card">
           <div class="card-hdr"><span>⚡ Live Single-Capture Multi-Thousand-Packet Benchmark</span></div>
           <div class="bench-box">
-            <div>直接在浏览器端用纯 MoonBit 引擎动态生成 <strong>单个包含 2,000 个真实混合协议数据包（DNS/HTTP/Redis/PostgreSQL/gRPC）的 PCAPNG 文件</strong>，执行一次完整全栈解码 + 流重组 + 20 类安全诊断：</div>
+            <div>直接在浏览器端用纯 MoonBit 引擎动态生成 <strong>单个包含 2,000 个真实混合协议数据包（DNS/HTTP/Redis/PostgreSQL/gRPC）的 PCAPNG 文件</strong>，执行一次完整全栈解码 + 流重组 + 23 类安全诊断：</div>
             <button class="action-btn btn-ok" id="runBenchBtn" style="align-self:flex-start;color:var(--ok) !important">▶ 运行单文件 2,000 包全栈压测</button>
             <div id="benchResult" class="bench-result hidden"></div>
           </div>
@@ -568,7 +574,7 @@
     </section>
 
     <section id="tab-diagnostics" class="card hidden">
-      <div class="card-hdr"><span>Automated Network, PKI/X.509, Database, IoT & Threat-Intel Diagnostics（22 Detectors · 点击帧号直达）</span></div>
+      <div class="card-hdr"><span>Automated Network, PKI/X.509, Database, IoT & Threat-Intel Diagnostics（23 Detectors · 点击帧号直达）</span></div>
       <div class="table-scroll" id="diagList"></div>
     </section>
 
@@ -577,6 +583,24 @@
         <span>Wireshark-Style Follow TCP Stream（红 = Client→Server · 蓝 = Server→Client · 支持 ASCII / Hex 切换）</span>
       </div>
       <div class="table-scroll" id="flowList"></div>
+    </section>
+
+    <section id="tab-diff" class="card hidden">
+      <div class="card-hdr">
+        <span>⚖️ A/B Packet Capture Regression Diff（基线抓包 A vs 故障/目标抓包 B 自动对比）</span>
+      </div>
+      <div style="padding:14px;display:flex;flex-direction:column;gap:12px">
+        <div class="row">
+          <label style="font-size:12px;color:var(--muted)">基线 A (Baseline):
+            <select id="diffSelectA" class="action-btn" style="margin-left:6px"></select>
+          </label>
+          <label style="font-size:12px;color:var(--muted)">目标 B (Incident/Target):
+            <select id="diffSelectB" class="action-btn" style="margin-left:6px"></select>
+          </label>
+          <button class="action-btn btn-ok" id="runDiffBtn" style="color:var(--ok) !important">▶ 运行 A/B 回归对比</button>
+        </div>
+        <div id="diffOutput" style="font-family:var(--mono);font-size:12.5px"></div>
+      </div>
     </section>
   </main>
 
@@ -593,6 +617,7 @@
       export_csv_report,
       export_mermaid_sequence,
       run_synthetic_bench_json,
+      diff_samples_json,
     } from "./moonshark_engine.js";
 
     let currentSource = { kind: "sample", id: "tls_x509_hpack_ipfrag", hex: "" };
@@ -637,6 +662,7 @@
       ICMP: "#fb923c",
       ICMPv6: "#fb923c",
       "IPv4-Frag": "#fb923c",
+      VXLAN: "#38bdf8",
     };
 
     let toastTimer = null;
@@ -675,7 +701,7 @@
 
     function switchTab(tabName) {
       document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x.dataset.tab === tabName));
-      ["packets", "visual", "diagnostics", "flows"].forEach((name) => {
+      ["packets", "visual", "diagnostics", "flows", "diff"].forEach((name) => {
         document.getElementById(`tab-${name}`).classList.toggle("hidden", name !== tabName);
       });
     }
@@ -792,8 +818,31 @@
       renderTopologyGraph();
       renderTimelineSparkline();
       renderProtoBars();
+      renderStatsCard();
       renderDiagnostics();
       renderFlows();
+    }
+
+    function renderStatsCard() {
+      const box = document.getElementById("statsCardBody");
+      const st = currentReport && currentReport.stats;
+      if (!box || !st) return;
+      const rttLine = st.rtt_p50_ms !== null
+        ? `TCP Handshake RTT: min=${st.rtt_min_ms.toFixed(1)}ms · p50=${st.rtt_p50_ms.toFixed(1)}ms · p95=${st.rtt_p95_ms.toFixed(1)}ms · max=${st.rtt_max_ms.toFixed(1)}ms`
+        : "TCP Handshake RTT: n/a";
+      const talkers = (st.top_talkers || []).slice(0, 5)
+        .map((t) => `<div style="display:flex;justify-content:space-between;padding:2px 0"><span>${esc(t.endpoint)}</span><span style="color:var(--accent)">${t.packets} pkts · ${t.bytes} B</span></div>`)
+        .join("");
+      const ports = (st.top_ports || []).slice(0, 5)
+        .map((p) => `<span class="pill" style="margin-right:4px">${esc(p.transport)}/${p.port} (${p.packets})</span>`)
+        .join("");
+      box.innerHTML = `
+        <div style="margin-bottom:8px;color:var(--ok)">${esc(rttLine)} · Avg Frame: ${st.avg_packet_bytes.toFixed(1)} B</div>
+        <div style="color:var(--muted);margin-bottom:4px">Top Talkers (by Bytes):</div>
+        <div style="margin-bottom:8px">${talkers || "<span>-</span>"}</div>
+        <div style="color:var(--muted);margin-bottom:4px">Top Service Ports:</div>
+        <div>${ports || "<span>-</span>"}</div>
+      `;
     }
 
     function renderPacketDetail() {
@@ -1222,8 +1271,10 @@
       }, 20);
     };
 
-    // Populate built-in 12 samples
+    // Populate built-in 13 samples + A/B Diff selectors
     const samples = JSON.parse(list_samples_json());
+    const diffSelectA = document.getElementById("diffSelectA");
+    const diffSelectB = document.getElementById("diffSelectB");
     samples.forEach((s) => {
       const btn = document.createElement("button");
       btn.className = "sample-btn" + (s.id === currentSource.id ? " active" : "");
@@ -1237,7 +1288,66 @@
         runAnalysis();
       };
       sampleButtonsEl.appendChild(btn);
+
+      if (diffSelectA && diffSelectB) {
+        const optA = document.createElement("option");
+        optA.value = s.id;
+        optA.textContent = `${s.format} · ${s.id}`;
+        if (s.id === "tls_ja3_handshake") optA.selected = true;
+        diffSelectA.appendChild(optA);
+
+        const optB = document.createElement("option");
+        optB.value = s.id;
+        optB.textContent = `${s.format} · ${s.id}`;
+        if (s.id === "incident_http_502") optB.selected = true;
+        diffSelectB.appendChild(optB);
+      }
     });
+
+    function runStudioDiff() {
+      const box = document.getElementById("diffOutput");
+      if (!box || !diffSelectA || !diffSelectB) return;
+      const res = JSON.parse(diff_samples_json(diffSelectA.value, diffSelectB.value));
+      if (!res.ok) {
+        box.innerHTML = `<div style="color:var(--crit)">Diff Error: ${esc(res.error)}</div>`;
+        return;
+      }
+      const d = res.diff;
+      const vColor = d.verdict === "REGRESSION" ? "var(--crit)" : d.verdict === "IMPROVED" ? "var(--ok)" : "var(--muted)";
+      const sign = (n) => (n > 0 ? `+${n}` : `${n}`);
+      const newHtml = d.new_anomalies.length === 0
+        ? '<div style="color:var(--muted)">无新增异常</div>'
+        : d.new_anomalies.map((x) => `<div style="color:var(--crit)">+ ${esc(x)}</div>`).join("");
+      const resHtml = d.resolved_anomalies.length === 0
+        ? '<div style="color:var(--muted)">无消除异常</div>'
+        : d.resolved_anomalies.map((x) => `<div style="color:var(--ok)">- ${esc(x)}</div>`).join("");
+      const pRows = d.protocol_deltas
+        .map((p) => `<tr><td>${esc(p.protocol)}</td><td>${p.a}</td><td>${p.b}</td><td style="color:${p.delta > 0 ? "var(--accent)" : p.delta < 0 ? "var(--warn)" : "var(--muted)"}">${sign(p.delta)}</td></tr>`)
+        .join("");
+      box.innerHTML = `
+        <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;padding:10px;background:var(--panel-2);border:1px solid var(--border);border-radius:8px;margin-bottom:12px">
+          <span class="pill" style="border-color:${vColor};color:${vColor};font-size:13px">Verdict: ${esc(d.verdict)}</span>
+          <span>Health: <strong>${esc(d.health_grade_a)} (${d.health_score_a})</strong> → <strong>${esc(d.health_grade_b)} (${d.health_score_b})</strong> (${sign(d.health_score_delta)})</span>
+          <span>Packets: <strong>${d.packets_a} → ${d.packets_b}</strong> (${sign(d.packets_delta)})</span>
+          <span>Bytes: <strong>${d.bytes_a} → ${d.bytes_b}</strong> (${sign(d.bytes_delta)})</span>
+        </div>
+        <div class="detail-split" style="min-height:auto">
+          <div class="card" style="padding:10px">
+            <div style="font-weight:700;margin-bottom:6px;color:var(--crit)">🚨 新增异常 (Regressions in B: ${d.new_anomalies.length})</div>
+            ${newHtml}
+            <div style="font-weight:700;margin:10px 0 6px;color:var(--ok)">✅ 消除异常 (Resolved from A: ${d.resolved_anomalies.length})</div>
+            ${resHtml}
+          </div>
+          <div class="card">
+            <div class="card-hdr"><span>Protocol Traffic Shift (A → B)</span></div>
+            <table><thead><tr><th>Protocol</th><th>A</th><th>B</th><th>Delta</th></tr></thead><tbody>${pRows}</tbody></table>
+          </div>
+        </div>
+      `;
+    }
+    const runDiffBtn = document.getElementById("runDiffBtn");
+    if (runDiffBtn) runDiffBtn.onclick = runStudioDiff;
+    runStudioDiff();
 
     // Quick filters
     document.querySelectorAll(".quick-f").forEach((btn) => {

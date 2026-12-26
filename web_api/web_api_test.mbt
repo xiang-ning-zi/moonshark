@@ -70,3 +70,26 @@ test "web_api: error paths return structured ok=false JSON" {
 
   assert_eq(@web_api.get_sample_hex("missing"), "")
 }
+
+///|
+test "web_api: diff_samples_json returns valid REGRESSION diff & handles unknown ids" {
+  let ok_txt = @web_api.diff_samples_json(
+    "tls_ja3_handshake", "incident_http_502",
+  )
+  let parsed = @json.parse(ok_txt)
+  match parsed {
+    @json.Json::Object(o) => {
+      assert_true(o.get("ok") is Some(@json.Json::True))
+      assert_true(o.contains("diff"))
+    }
+    _ => abort("expected JSON object")
+  }
+  assert_true(ok_txt.contains("\"verdict\":\"REGRESSION\""))
+
+  let err_txt = @web_api.diff_samples_json("missing_a", "incident_http_502")
+  let parsed_err = @json.parse(err_txt)
+  match parsed_err {
+    @json.Json::Object(o) => assert_true(o.get("ok") is Some(@json.Json::False))
+    _ => abort("expected error JSON object")
+  }
+}

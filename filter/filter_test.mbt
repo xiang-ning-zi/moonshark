@@ -83,4 +83,10 @@ test "display filter DSL covers v0.5 X.509, HPACK HTTP/2, IPv4 fragment, and HTT
     pkts, "ip.frag == true && (ip.mf == true || ip.frag_offset == 16)",
   )
   assert_eq(q5.length(), 2)
+
+  // v0.6 TLS/X.509 security & coalesced record fields
+  let q6 = @filter.filter_packets(
+    pkts, "tls.cert.is_ca == false && tls.cert.key_bits == 0 && tls.cert.key_alg == \"unknown\" && tls.weak == false && tls.records == 1",
+  )
+  assert_eq(q6.length(), 1)
 }

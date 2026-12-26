@@ -189,3 +189,30 @@ test "HTTP/2 coalesced frames (Magic Preface + SETTINGS + HPACK HEADERS in one T
   assert_true(merged.summary().contains("GET /v2/status"))
   assert_true(merged.summary().contains("[2 frames]"))
 }
+
+///|
+test "HPACK & Huffman 60-iteration deterministic bitstream fuzzer never panics" {
+  let mut state : UInt32 = 0xCAFEBABEU
+  let next_u32 = fn() -> UInt32 {
+    state = state * 1664525U + 1013904223U
+    state
+  }
+  for _i = 0; _i < 60; _i = _i + 1 {
+    let n = (next_u32() % 64U).reinterpret_as_int()
+    let w = @bin.ByteWriter::new(capacity=n)
+    for _k = 0; _k < n; _k = _k + 1 {
+      w.write_u8((next_u32() & 0xFFU).reinterpret_as_int())
+    }
+    let buf = w.to_bytes()
+    let _ : Result[Array[(String, String)], @bin.ParseError] = Ok(
+      @http.decode_hpack_block(buf, 0, buf.length()),
+    ) catch {
+      e => Err(e)
+    }
+    let _ : Result[String, @bin.ParseError] = Ok(
+      @http.hpack_huffman_decode(buf, 0, buf.length()),
+    ) catch {
+      e => Err(e)
+    }
+  }
+}

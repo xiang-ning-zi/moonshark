@@ -74,3 +74,48 @@ test "x509: DER TLV long-form length, OID decoding, and malformed DER rejection"
   }
   assert_true(indef is Err(_))
 }
+
+///|
+test "x509: deterministic 60-iteration ASN.1 DER / X.509 security fuzzer never panics" {
+  let seed_cert = @x509.build_test_x509_cert(
+    "fuzz.moonshark.io",
+    "Fuzz CA",
+    "250101000000Z",
+    "270101000000Z",
+    ["fuzz.moonshark.io"],
+  )
+  let mut state : UInt32 = 0x5EED1234U
+  let next_u32 = fn() -> UInt32 {
+    state = state * 1664525U + 1013904223U
+    state
+  }
+  // 30 pure-random DER buffers + 30 bit-flipped / truncated real certs
+  for i = 0; i < 60; i = i + 1 {
+    let buf = if i < 30 {
+      let n = (next_u32() % 180U).reinterpret_as_int()
+      let w = @bin.ByteWriter::new(capacity=n)
+      for _k = 0; _k < n; _k = _k + 1 {
+        w.write_u8((next_u32() & 0xFFU).reinterpret_as_int())
+      }
+      w.to_bytes()
+    } else {
+      let cut = (next_u32() % seed_cert.length().reinterpret_as_uint()).reinterpret_as_int()
+      let w = @bin.ByteWriter::new(capacity=cut)
+      let flip_pos = if cut > 0 {
+        (next_u32() % cut.reinterpret_as_uint()).reinterpret_as_int()
+      } else {
+        -1
+      }
+      for k = 0; k < cut; k = k + 1 {
+        let b = seed_cert[k].to_int()
+        w.write_u8(if k == flip_pos { b ^ 0x5A } else { b })
+      }
+      w.to_bytes()
+    }
+    let _ : Result[@x509.X509Certificate, @bin.ParseError] = Ok(
+      @x509.parse_x509_der(buf, 0, buf.length()),
+    ) catch {
+      e => Err(e)
+    }
+  }
+}

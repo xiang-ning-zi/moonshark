@@ -154,3 +154,35 @@ test "IPv4 fragment reassembly detects missing hole and overlapping Teardrop att
   assert_true(hole[0].summary().contains("INCOMPLETE"))
   assert_true(ov[0].summary().contains("OVERLAP"))
 }
+
+///|
+test "IPv4 fragment reassembly 50-iteration random offset/boundary fuzzer never panics" {
+  let mut state : UInt32 = 0x1337F00DU
+  let next_u32 = fn() -> UInt32 {
+    state = state * 1664525U + 1013904223U
+    state
+  }
+  for i = 0; i < 50; i = i + 1 {
+    let frags : Array[@l3.IpFragmentInput] = []
+    let cnt = 1 + (next_u32() % 5U).reinterpret_as_int()
+    for j = 0; j < cnt; j = j + 1 {
+      let off = (next_u32() % 8200U * 8U).reinterpret_as_int()
+      let plen = 1 + (next_u32() % 32U).reinterpret_as_int()
+      frags.push({
+        packet_index: j + 1,
+        src_ip: "10.0.0.1",
+        dst_ip: "10.0.0.2",
+        src_ip_raw: 0x0A000001U,
+        dst_ip_raw: 0x0A000002U,
+        identification: (i + 1).reinterpret_as_uint(),
+        protocol: 17,
+        fragment_offset: off,
+        more_fragments: j + 1 < cnt,
+        payload: Bytes::make(plen, b'\x42'),
+      })
+    }
+    let out = @l3.reassemble_ipv4_fragments(frags)
+    assert_eq(out.length(), 1)
+    assert_true(out[0].total_bytes <= 65535)
+  }
+}

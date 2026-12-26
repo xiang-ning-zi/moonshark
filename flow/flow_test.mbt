@@ -126,3 +126,56 @@ test "Flow-level stateful cross-packet RFC 7541 HPACK Dynamic Table resolution" 
   ])
   assert_true(p2.info.contains("GET /"))
 }
+
+///|
+test "Flow detector #23 catches deprecated TLS weak cipher & computes multi-flow RTT percentiles" {
+  // Build TLS 1.2 ServerHello negotiating broken RC4 (0x0005)
+  let sh = @bin.ByteWriter::new(capacity=64)
+  sh.write_u8(22)
+  sh.write_u16_be(0x0303U)
+  sh.write_u16_be(42U)
+  sh.write_u8(2) // ServerHello
+  sh.write_u24_be(38U)
+  sh.write_u16_be(0x0303U)
+  sh.write_zeros(32)
+  sh.write_u8(0)
+  sh.write_u16_be(0x0005U) // RC4_128_SHA
+  sh.write_u8(0)
+  let weak_sh = sh.to_bytes()
+
+  // Flow 1 (RTT=10ms) + Flow 2 (RTT=50ms) + Weak ServerHello
+  let pkts = [
+    make_tcp_frame(
+      1, 1735100000UL, 0U, "10.1.0.1", "10.1.0.2", 50001U, 443U, 100U, 0U, 0x0002U,
+      65535U, b"",
+    ),
+    make_tcp_frame(
+      2, 1735100000UL, 10_000_000U, "10.1.0.2", "10.1.0.1", 443U, 50001U, 200U, 101U,
+      0x0012U, 65535U, b"",
+    ),
+    make_tcp_frame(
+      3, 1735100000UL, 20_000_000U, "10.1.0.1", "10.1.0.3", 50002U, 443U, 300U, 0U,
+      0x0002U, 65535U, b"",
+    ),
+    make_tcp_frame(
+      4, 1735100000UL, 70_000_000U, "10.1.0.3", "10.1.0.1", 443U, 50002U, 400U, 301U,
+      0x0012U, 65535U, b"",
+    ),
+    make_tcp_frame(
+      5, 1735100000UL, 75_000_000U, "10.1.0.3", "10.1.0.1", 443U, 50002U, 401U, 301U,
+      0x0018U, 65535U, weak_sh,
+    ),
+  ]
+  let res = @flow.analyze_flows(pkts)
+  let mut has_weak = false
+  for d in res.diagnostics {
+    if d.title.contains("Deprecated TLS") {
+      has_weak = true
+    }
+  }
+  assert_true(has_weak)
+  assert_eq(res.stats.rtt_min_ms, Some(10.0))
+  assert_eq(res.stats.rtt_max_ms, Some(50.0))
+  assert_true(res.stats.top_talkers.length() >= 3)
+  assert_eq(res.stats.top_ports[0].port, 443U)
+}
