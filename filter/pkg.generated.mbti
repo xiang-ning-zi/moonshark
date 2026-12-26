@@ -1,0 +1,55 @@
+// Generated file, DON'T EDIT IT
+package "dianamichaelcruz-star/moonshark/filter"
+
+import {
+  "dianamichaelcruz-star/moonshark/packet",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn eval_filter(Expr, @packet.DissectedPacket) -> Bool
+
+pub fn filter_packets(Array[@packet.DissectedPacket], String) -> Array[@packet.DissectedPacket] raise FilterError
+
+pub fn parse_filter(String) -> Expr raise FilterError
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror FilterError {
+  LexError(pos~ : Int32, message~ : String)
+  ParseError(pos~ : Int32, message~ : String)
+}
+pub impl Show for FilterError
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum CmpOp {
+  Eq
+  Ne
+  Gt
+  Ge
+  Lt
+  Le
+  Contains
+  StartsWith
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Expr {
+  Or(Expr, Expr)
+  And(Expr, Expr)
+  Not(Expr)
+  HasField(String)
+  Compare(field~ : String, op~ : CmpOp, value~ : Literal)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Literal {
+  Str(String)
+  Num(Int32)
+  Bool(Bool)
+}
+
+// Type aliases
+
+// Traits
