@@ -1,3 +1,339 @@
-// Main package file for your library code.
-// Put public APIs and shared helpers here.
-// Keep blocks small and focused for easy refactors.
+///|
+/// Complete analyzed capture report returned by MoonShark's high-level facade.
+#derive(Eq, Debug)
+pub(all) struct AnalysisReport {
+  format : String
+  total_packets : Int32
+  matched_packets : Int32
+  total_bytes : Int32
+  duration_ms : Double
+  filter_query : String
+  packets : Array[@packet.DissectedPacket]
+  flows : Array[@flow.TcpFlow]
+  diagnostics : Array[@flow.Diagnostic]
+  protocol_counts : Array[(String, Int32)]
+}
+
+///|
+/// Parse, dissect, track TCP flows, detect anomalies, and optionally filter a PCAP/PCAPNG capture.
+pub fn analyze_capture(
+  data : Bytes,
+  filter_query~ : String = "",
+) -> AnalysisReport raise {
+  let unified = @pcapng.parse_any_capture(data)
+  let base_ts_us = if unified.packets.length() > 0 {
+    unified.packets[0].timestamp_us()
+  } else {
+    0UL
+  }
+  let all_pkts : Array[@packet.DissectedPacket] = []
+  let mut total_bytes = 0
+  let mut max_rel_ms = 0.0
+  for raw in unified.packets {
+    let dp = @packet.dissect_packet(raw, base_ts_us~)
+    total_bytes += dp.captured_len
+    if dp.relative_ms > max_rel_ms {
+      max_rel_ms = dp.relative_ms
+    }
+    all_pkts.push(dp)
+  }
+  let flow_res = @flow.analyze_flows(all_pkts)
+  let matched = @filter.filter_packets(all_pkts, filter_query)
+  let fmt_str = match unified.format {
+    ClassicPcap => "PCAP"
+    PcapNg => "PCAPNG"
+  }
+  {
+    format: fmt_str,
+    total_packets: all_pkts.length(),
+    matched_packets: matched.length(),
+    total_bytes,
+    duration_ms: max_rel_ms,
+    filter_query,
+    packets: matched,
+    flows: flow_res.flows,
+    diagnostics: flow_res.diagnostics,
+    protocol_counts: flow_res.protocol_counts,
+  }
+}
+
+///|
+/// Convenience helper to analyze one of the 5 built-in diagnostic scenarios by ID.
+pub fn analyze_sample(
+  sample_id : String,
+  filter_query~ : String = "",
+) -> AnalysisReport raise {
+  match @samples.generate_sample_by_id(sample_id) {
+    Some(bytes) => analyze_capture(bytes, filter_query~)
+    None =>
+      raise @bin.ParseError::UnsupportedFormat(
+        reason="unknown sample capture id: \{sample_id}",
+      )
+  }
+}
+
+///|
+/// List metadata for all built-in diagnostic scenarios.
+pub fn list_builtin_samples() -> Array[@samples.SampleInfo] {
+  @samples.list_samples()
+}
+
+///|
+fn write_json_str(sb : StringBuilder, s : String) -> Unit {
+  sb.write_char('"')
+  for c in s {
+    match c {
+      '"' => sb.write_string("\\\"")
+      '\\' => sb.write_string("\\\\")
+      '\n' => sb.write_string("\\n")
+      '\r' => sb.write_string("\\r")
+      '\t' => sb.write_string("\\t")
+      _ => {
+        let code = c.to_int()
+        if code < 0x20 {
+          sb.write_string("\\u00")
+          sb.write_string(@bin.hex_byte(code.to_byte()))
+        } else {
+          sb.write_char(c)
+        }
+      }
+    }
+  }
+  sb.write_char('"')
+}
+
+///|
+fn write_json_opt_str(sb : StringBuilder, opt : String?) -> Unit {
+  match opt {
+    Some(s) => write_json_str(sb, s)
+    None => sb.write_string("null")
+  }
+}
+
+///|
+fn write_json_int_array(sb : StringBuilder, arr : Array[Int32]) -> Unit {
+  sb.write_char('[')
+  for i = 0; i < arr.length(); i = i + 1 {
+    if i > 0 {
+      sb.write_char(',')
+    }
+    sb.write_string(arr[i].to_string())
+  }
+  sb.write_char(']')
+}
+
+///|
+/// Serialize a full `AnalysisReport` to standards-compliant JSON for CLI & Wasm Studio consumers.
+pub fn report_to_json(report : AnalysisReport) -> String {
+  let sb = StringBuilder()
+  sb.write_string("{\"format\":")
+  write_json_str(sb, report.format)
+  sb.write_string(",\"total_packets\":")
+  sb.write_string(report.total_packets.to_string())
+  sb.write_string(",\"matched_packets\":")
+  sb.write_string(report.matched_packets.to_string())
+  sb.write_string(",\"total_bytes\":")
+  sb.write_string(report.total_bytes.to_string())
+  sb.write_string(",\"duration_ms\":")
+  sb.write_string(report.duration_ms.to_string())
+  sb.write_string(",\"filter_query\":")
+  write_json_str(sb, report.filter_query)
+
+  // protocol_counts
+  sb.write_string(",\"protocol_counts\":[")
+  for i = 0; i < report.protocol_counts.length(); i = i + 1 {
+    if i > 0 {
+      sb.write_char(',')
+    }
+    let (k, v) = report.protocol_counts[i]
+    sb.write_string("{\"protocol\":")
+    write_json_str(sb, k)
+    sb.write_string(",\"count\":")
+    sb.write_string(v.to_string())
+    sb.write_char('}')
+  }
+  sb.write_char(']')
+
+  // diagnostics
+  sb.write_string(",\"diagnostics\":[")
+  for i = 0; i < report.diagnostics.length(); i = i + 1 {
+    if i > 0 {
+      sb.write_char(',')
+    }
+    let d = report.diagnostics[i]
+    sb.write_string("{\"severity\":")
+    write_json_str(sb, d.severity.label())
+    sb.write_string(",\"category\":")
+    write_json_str(sb, d.category)
+    sb.write_string(",\"title\":")
+    write_json_str(sb, d.title)
+    sb.write_string(",\"detail\":")
+    write_json_str(sb, d.detail)
+    sb.write_string(",\"packet_indices\":")
+    write_json_int_array(sb, d.packet_indices)
+    sb.write_string(",\"flow_id\":")
+    match d.flow_id {
+      Some(fid) => sb.write_string(fid.to_string())
+      None => sb.write_string("null")
+    }
+    sb.write_char('}')
+  }
+  sb.write_char(']')
+
+  // flows
+  sb.write_string(",\"flows\":[")
+  for i = 0; i < report.flows.length(); i = i + 1 {
+    if i > 0 {
+      sb.write_char(',')
+    }
+    let f = report.flows[i]
+    sb.write_string("{\"id\":")
+    sb.write_string(f.id.to_string())
+    sb.write_string(",\"client_ip\":")
+    write_json_str(sb, f.client_ip)
+    sb.write_string(",\"client_port\":")
+    sb.write_string(f.client_port.to_string())
+    sb.write_string(",\"server_ip\":")
+    write_json_str(sb, f.server_ip)
+    sb.write_string(",\"server_port\":")
+    sb.write_string(f.server_port.to_string())
+    sb.write_string(",\"state\":")
+    write_json_str(sb, f.state)
+    sb.write_string(",\"total_packets\":")
+    sb.write_string(f.total_packets.to_string())
+    sb.write_string(",\"client_bytes\":")
+    sb.write_string(f.client_bytes.to_string())
+    sb.write_string(",\"server_bytes\":")
+    sb.write_string(f.server_bytes.to_string())
+    sb.write_string(",\"handshake_rtt_ms\":")
+    match f.handshake_rtt_ms {
+      Some(rtt) => sb.write_string(rtt.to_string())
+      None => sb.write_string("null")
+    }
+    sb.write_string(",\"retransmissions\":")
+    sb.write_string(f.retransmissions.to_string())
+    sb.write_string(",\"out_of_order\":")
+    sb.write_string(f.out_of_order.to_string())
+    sb.write_string(",\"zero_windows\":")
+    sb.write_string(f.zero_windows.to_string())
+    sb.write_string(",\"rst_count\":")
+    sb.write_string(f.rst_count.to_string())
+    sb.write_string(",\"sni\":")
+    write_json_opt_str(sb, f.sni)
+    sb.write_string(",\"http_host\":")
+    write_json_opt_str(sb, f.http_host)
+    sb.write_string(",\"packet_indices\":")
+    write_json_int_array(sb, f.packet_indices)
+    sb.write_string(",\"client_stream_preview\":")
+    write_json_str(sb, f.client_stream_preview)
+    sb.write_string(",\"server_stream_preview\":")
+    write_json_str(sb, f.server_stream_preview)
+    sb.write_char('}')
+  }
+  sb.write_char(']')
+
+  // packets
+  sb.write_string(",\"packets\":[")
+  for i = 0; i < report.packets.length(); i = i + 1 {
+    if i > 0 {
+      sb.write_char(',')
+    }
+    let p = report.packets[i]
+    sb.write_string("{\"index\":")
+    sb.write_string(p.index.to_string())
+    sb.write_string(",\"relative_ms\":")
+    sb.write_string(p.relative_ms.to_string())
+    sb.write_string(",\"captured_len\":")
+    sb.write_string(p.captured_len.to_string())
+    sb.write_string(",\"src\":")
+    write_json_str(sb, p.src)
+    sb.write_string(",\"dst\":")
+    write_json_str(sb, p.dst)
+    sb.write_string(",\"protocol\":")
+    write_json_str(sb, p.protocol)
+    sb.write_string(",\"info\":")
+    write_json_str(sb, p.info)
+    sb.write_string(",\"flow_id\":")
+    match p.flow_id {
+      Some(fid) => sb.write_string(fid.to_string())
+      None => sb.write_string("null")
+    }
+    sb.write_string(",\"is_retransmission\":")
+    sb.write_string(p.is_retransmission.to_string())
+    sb.write_string(",\"is_out_of_order\":")
+    sb.write_string(p.is_out_of_order.to_string())
+    sb.write_string(",\"is_zero_window\":")
+    sb.write_string(p.is_zero_window.to_string())
+    sb.write_string(",\"hex\":")
+    write_json_str(sb, @bin.to_hex(p.raw_data))
+    sb.write_string(",\"layers\":[")
+    for j = 0; j < p.layers.length(); j = j + 1 {
+      if j > 0 {
+        sb.write_char(',')
+      }
+      let l = p.layers[j]
+      sb.write_string("{\"name\":")
+      write_json_str(sb, l.name)
+      sb.write_string(",\"summary\":")
+      write_json_str(sb, l.summary)
+      sb.write_string(",\"offset\":")
+      sb.write_string(l.offset.to_string())
+      sb.write_string(",\"length\":")
+      sb.write_string(l.length.to_string())
+      sb.write_string(",\"fields\":[")
+      for k = 0; k < l.fields.length(); k = k + 1 {
+        if k > 0 {
+          sb.write_char(',')
+        }
+        sb.write_string("{\"k\":")
+        write_json_str(sb, l.fields[k].0)
+        sb.write_string(",\"v\":")
+        write_json_str(sb, l.fields[k].1)
+        sb.write_char('}')
+      }
+      sb.write_string("]}")
+    }
+    sb.write_string("]}")
+  }
+  sb.write_string("]}")
+  sb.to_string()
+}
+
+///|
+/// Format a crisp terminal-friendly summary table of the analyzed capture.
+pub fn format_cli_report(report : AnalysisReport) -> String {
+  let sb = StringBuilder()
+  sb.write_string("=== MoonShark Capture Analysis (\{report.format}) ===\n")
+  sb.write_string(
+    "Packets: \{report.matched_packets}/\{report.total_packets} | Bytes: \{report.total_bytes} | Duration: \{report.duration_ms} ms | TCP Flows: \{report.flows.length()}\n",
+  )
+  if report.filter_query.length() > 0 {
+    sb.write_string("Display Filter: \{report.filter_query}\n")
+  }
+  sb.write_string("\n--- Packets ---\n")
+  for p in report.packets {
+    let flags_tag = StringBuilder()
+    if p.is_retransmission {
+      flags_tag.write_string(" [RETRANS]")
+    }
+    if p.is_out_of_order {
+      flags_tag.write_string(" [OOO]")
+    }
+    if p.is_zero_window {
+      flags_tag.write_string(" [ZERO-WIN]")
+    }
+    sb.write_string(
+      "#\{p.index}  \{p.relative_ms}ms  \{p.src} -> \{p.dst}  [\{p.protocol}]  \{p.captured_len}B  \{p.info}\{flags_tag.to_string()}\n",
+    )
+  }
+  if report.diagnostics.length() > 0 {
+    sb.write_string(
+      "\n--- Automated Diagnostics (\{report.diagnostics.length()}) ---\n",
+    )
+    for d in report.diagnostics {
+      sb.write_string("[\{d.severity.label()}][\{d.category}] \{d.title}\n")
+      sb.write_string("  -> \{d.detail}\n")
+    }
+  }
+  sb.to_string()
+}

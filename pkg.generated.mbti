@@ -1,11 +1,40 @@
 // Generated file, DON'T EDIT IT
 package "dianamichaelcruz-star/moonshark"
 
+import {
+  "dianamichaelcruz-star/moonshark/flow",
+  "dianamichaelcruz-star/moonshark/packet",
+  "dianamichaelcruz-star/moonshark/samples",
+  "moonbitlang/core/debug",
+}
+
 // Values
+pub fn analyze_capture(Bytes, filter_query? : String) -> AnalysisReport raise
+
+pub fn analyze_sample(String, filter_query? : String) -> AnalysisReport raise
+
+pub fn format_cli_report(AnalysisReport) -> String
+
+pub fn list_builtin_samples() -> Array[@samples.SampleInfo]
+
+pub fn report_to_json(AnalysisReport) -> String
 
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct AnalysisReport {
+  format : String
+  total_packets : Int32
+  matched_packets : Int32
+  total_bytes : Int32
+  duration_ms : Double
+  filter_query : String
+  packets : Array[@packet.DissectedPacket]
+  flows : Array[@flow.TcpFlow]
+  diagnostics : Array[@flow.Diagnostic]
+  protocol_counts : Array[(String, Int32)]
+}
 
 // Type aliases
 
