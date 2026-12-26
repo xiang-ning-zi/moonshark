@@ -52,6 +52,8 @@ pub fn rtype_name(t : UInt32) -> String {
     33U => "SRV"
     41U => "OPT"
     65U => "HTTPS"
+    256U => "URI"
+    257U => "CAA"
     other => "TYPE\{other}"
   }
 }
@@ -222,6 +224,51 @@ fn parse_rdata(
       let (target, _) = read_dns_name(data, dns_base, dns_end, rdata_off)
       target
     }
+    6U => {
+      // RFC 1035 §3.3.13 SOA: MNAME, RNAME, SERIAL(4), REFRESH(4), RETRY(4), EXPIRE(4), MINIMUM(4)
+      let (mname, p1) = read_dns_name(data, dns_base, dns_end, rdata_off)
+      let (rname, p2) = read_dns_name(data, dns_base, dns_end, p1)
+      if p2 + 4 <= rdata_off + rdlen {
+        let serial = (data[p2].to_uint() << 24) |
+          (data[p2 + 1].to_uint() << 16) |
+          (data[p2 + 2].to_uint() << 8) |
+          data[p2 + 3].to_uint()
+        "\{mname} \{rname} serial=\{serial}"
+      } else {
+        "\{mname} \{rname}"
+      }
+    }
+    256U =>
+      // RFC 7553 URI: Priority(2) + Weight(2) + Target(remaining)
+      if rdlen >= 4 {
+        let prio = (data[rdata_off].to_uint() << 8) |
+          data[rdata_off + 1].to_uint()
+        let weight = (data[rdata_off + 2].to_uint() << 8) |
+          data[rdata_off + 3].to_uint()
+        let target = @bin.bytes_to_ascii_lossy(data, rdata_off + 4, rdlen - 4)
+        "\{prio} \{weight} \"\{target}\""
+      } else {
+        "invalid-URI"
+      }
+    257U =>
+      // RFC 8659 CAA: Flags(1) + TagLen(1) + Tag + Value
+      if rdlen >= 2 {
+        let flags = data[rdata_off].to_int()
+        let tlen = data[rdata_off + 1].to_int()
+        if 2 + tlen <= rdlen {
+          let tag = @bin.bytes_to_ascii_lossy(data, rdata_off + 2, tlen)
+          let val = @bin.bytes_to_ascii_lossy(
+            data,
+            rdata_off + 2 + tlen,
+            rdlen - 2 - tlen,
+          )
+          "\{flags} \{tag} \"\{val}\""
+        } else {
+          "invalid-CAA"
+        }
+      } else {
+        "invalid-CAA"
+      }
     15U =>
       if rdlen >= 3 {
         let pref = (data[rdata_off].to_uint() << 8) |

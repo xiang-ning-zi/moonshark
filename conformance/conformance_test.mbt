@@ -109,13 +109,18 @@ test "conformance: tcpdump real DNS captures & DNS compression-loop DoS (dns-zli
     load_fixture("tcpdump_dns-badcookie.pcap"),
   )
   assert_eq(badcookie.format, "PCAP")
-  assert_true(badcookie.total_packets >= 2)
+  assert_true(badcookie.total_packets >= 4)
   assert_eq(badcookie.packets[0].protocol, "DNS")
+  // Verify SOA RDATA is decoded with mname/rname/serial (not raw byte count!)
+  let soa_ans = badcookie.packets[3].dns.unwrap().answers[0]
+  assert_true(soa_ans.rdata_summary.contains("serial="))
 
   let uri = @moonshark.analyze_capture(load_fixture("tcpdump_dns-uri.pcap"))
   assert_eq(uri.format, "PCAP")
   assert_true(uri.total_packets >= 2)
   assert_eq(uri.packets[0].protocol, "DNS")
+  assert_eq(uri.packets[0].dns.unwrap().questions[0].qtype, 256U)
+  assert_true(uri.packets[0].info.contains("URI"))
 
   // Real-world DNS compression pointer infinite-loop DoS regression fixture:
   // MUST terminate safely without stack overflow or panic!
@@ -256,4 +261,11 @@ test "conformance: tcpdump stacked 802.1ad QinQ VLAN, HTTP/1.1 XML, TCP RST, and
   assert_eq(raw_v4.total_packets, 1)
   assert_eq(raw_v4.packets[0].protocol, "DNS")
   assert_eq(raw_v4.packets[0].dns.unwrap().questions[0].name, "example.com")
+
+  let vxlan = @moonshark.analyze_capture(load_fixture("tcpdump_vxlan.pcap"))
+  assert_eq(vxlan.total_packets, 10)
+  assert_eq(vxlan.packets[0].protocol, "VXLAN")
+  assert_true(vxlan.packets[0].info.contains("VXLAN VNI="))
+  assert_true(vxlan.stats.top_talkers.length() >= 2)
+  assert_eq(vxlan.stats.top_ports[0].port, 4789U)
 }

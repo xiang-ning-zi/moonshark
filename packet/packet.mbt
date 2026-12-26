@@ -1246,6 +1246,56 @@ fn dissect_l4(
               }
               Err(_) => ()
             }
+          } else if (udp.dst_port == 4789U || udp.src_port == 4789U) &&
+            udp.payload_len >= 8 &&
+            (data[udp.payload_offset].to_int() & 0x08) != 0 {
+            // RFC 7348 VXLAN Tunnel Header: Flags(1) + Reserved(3) + VNI(3) + Reserved(1)
+            let vflags = data[udp.payload_offset].to_int()
+            let vni = (data[udp.payload_offset + 4].to_uint() << 16) |
+              (data[udp.payload_offset + 5].to_uint() << 8) |
+              data[udp.payload_offset + 6].to_uint()
+            let inner_off = udp.payload_offset + 8
+            let inner_len = udp.payload_len - 8
+            let vfields : Array[(String, String)] = [
+              ("Flags", "0x\{@bin.hex_byte(vflags.to_byte())} (VNI Valid)"),
+              ("VNI", vni.to_string()),
+              ("Inner Frame Length", "\{inner_len} bytes"),
+            ]
+            let mut inner_desc = ""
+            if inner_len >= 14 {
+              let inner_eth = (data[inner_off + 12].to_uint() << 8) |
+                data[inner_off + 13].to_uint()
+              let inner_dst_mac = @bin.format_mac(data, inner_off)
+              let inner_src_mac = @bin.format_mac(data, inner_off + 6)
+              vfields.push(("Inner Src MAC", inner_src_mac))
+              vfields.push(("Inner Dst MAC", inner_dst_mac))
+              vfields.push(("Inner EtherType", @l2.ethertype_name(inner_eth)))
+              inner_desc = " -> Inner \{@l2.ethertype_name(inner_eth)}"
+              if inner_eth == 0x0800U && inner_len >= 34 {
+                let ip_off = inner_off + 14
+                let isrc = (data[ip_off + 12].to_uint() << 24) |
+                  (data[ip_off + 13].to_uint() << 16) |
+                  (data[ip_off + 14].to_uint() << 8) |
+                  data[ip_off + 15].to_uint()
+                let idst = (data[ip_off + 16].to_uint() << 24) |
+                  (data[ip_off + 17].to_uint() << 16) |
+                  (data[ip_off + 18].to_uint() << 8) |
+                  data[ip_off + 19].to_uint()
+                let is_s = @bin.format_ipv4(isrc)
+                let id_s = @bin.format_ipv4(idst)
+                vfields.push(("Inner IPv4", "\{is_s} -> \{id_s}"))
+                inner_desc = " -> Inner IPv4 \{is_s} -> \{id_s}"
+              }
+            }
+            top_proto = "VXLAN"
+            top_info = "VXLAN VNI=\{vni}\{inner_desc}"
+            layers.push({
+              name: "VXLAN",
+              summary: top_info,
+              offset: udp.payload_offset,
+              length: 8,
+              fields: vfields,
+            })
           } else if @tls.looks_like_quic_long(
               data,
               udp.payload_offset,

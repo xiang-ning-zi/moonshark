@@ -75,6 +75,7 @@ pub(all) struct FlowAnalysis {
   diagnostics : Array[Diagnostic]
   protocol_counts : Array[(String, Int32)]
   reassembled_datagrams : Array[@l3.ReassembledDatagram]
+  stats : CaptureStats
   health_score : Int32
   health_grade : String
 }
@@ -1047,11 +1048,13 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
   } else {
     "F"
   }
+  let stats = compute_capture_stats(packets, flows)
   {
     flows,
     diagnostics,
     protocol_counts,
     reassembled_datagrams,
+    stats,
     health_score: score,
     health_grade,
   }

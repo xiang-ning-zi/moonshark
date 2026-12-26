@@ -10,9 +10,22 @@ import {
 // Values
 pub fn analyze_flows(Array[@packet.DissectedPacket]) -> FlowAnalysis
 
+pub fn compute_capture_stats(Array[@packet.DissectedPacket], Array[TcpFlow]) -> CaptureStats
+
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct CaptureStats {
+  top_talkers : Array[TalkerStat]
+  top_ports : Array[PortStat]
+  rtt_min_ms : Double?
+  rtt_p50_ms : Double?
+  rtt_p95_ms : Double?
+  rtt_max_ms : Double?
+  avg_packet_bytes : Double
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) struct Diagnostic {
   severity : Severity
@@ -29,8 +42,16 @@ pub(all) struct FlowAnalysis {
   diagnostics : Array[Diagnostic]
   protocol_counts : Array[(String, Int32)]
   reassembled_datagrams : Array[@l3.ReassembledDatagram]
+  stats : CaptureStats
   health_score : Int32
   health_grade : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PortStat {
+  port : UInt32
+  transport : String
+  packets : Int32
 }
 
 #derive(Eq, @debug.Debug)
@@ -49,6 +70,13 @@ pub(all) struct StreamTurn {
   byte_len : Int32
   text : String
   hex : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TalkerStat {
+  endpoint : String
+  packets : Int32
+  bytes : Int32
 }
 
 #derive(Eq, @debug.Debug)

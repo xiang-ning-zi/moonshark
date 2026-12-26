@@ -14,6 +14,7 @@ pub(all) struct AnalysisReport {
   diagnostics : Array[@flow.Diagnostic]
   protocol_counts : Array[(String, Int32)]
   reassembled_datagrams : Array[@l3.ReassembledDatagram]
+  stats : @flow.CaptureStats
   health_score : Int32
   health_grade : String
 }
@@ -78,6 +79,7 @@ pub fn analyze_capture(
     diagnostics: flow_res.diagnostics,
     protocol_counts: flow_res.protocol_counts,
     reassembled_datagrams: flow_res.reassembled_datagrams,
+    stats: flow_res.stats,
     health_score: flow_res.health_score,
     health_grade: flow_res.health_grade,
   }
@@ -172,6 +174,60 @@ pub fn report_to_json(report : AnalysisReport) -> String {
   write_json_str(sb, report.health_grade)
   sb.write_string(",\"reassembled_datagrams\":")
   sb.write_string(report.reassembled_datagrams.length().to_string())
+
+  // stats (top talkers, top ports, RTT percentiles)
+  let st = report.stats
+  sb.write_string(",\"stats\":{\"avg_packet_bytes\":")
+  sb.write_string(st.avg_packet_bytes.to_string())
+  sb.write_string(",\"rtt_min_ms\":")
+  match st.rtt_min_ms {
+    Some(v) => sb.write_string(v.to_string())
+    None => sb.write_string("null")
+  }
+  sb.write_string(",\"rtt_p50_ms\":")
+  match st.rtt_p50_ms {
+    Some(v) => sb.write_string(v.to_string())
+    None => sb.write_string("null")
+  }
+  sb.write_string(",\"rtt_p95_ms\":")
+  match st.rtt_p95_ms {
+    Some(v) => sb.write_string(v.to_string())
+    None => sb.write_string("null")
+  }
+  sb.write_string(",\"rtt_max_ms\":")
+  match st.rtt_max_ms {
+    Some(v) => sb.write_string(v.to_string())
+    None => sb.write_string("null")
+  }
+  sb.write_string(",\"top_talkers\":[")
+  for i = 0; i < st.top_talkers.length(); i = i + 1 {
+    if i > 0 {
+      sb.write_char(',')
+    }
+    let tk = st.top_talkers[i]
+    sb.write_string("{\"endpoint\":")
+    write_json_str(sb, tk.endpoint)
+    sb.write_string(",\"packets\":")
+    sb.write_string(tk.packets.to_string())
+    sb.write_string(",\"bytes\":")
+    sb.write_string(tk.bytes.to_string())
+    sb.write_char('}')
+  }
+  sb.write_string("],\"top_ports\":[")
+  for i = 0; i < st.top_ports.length(); i = i + 1 {
+    if i > 0 {
+      sb.write_char(',')
+    }
+    let tp = st.top_ports[i]
+    sb.write_string("{\"port\":")
+    sb.write_string(tp.port.to_string())
+    sb.write_string(",\"transport\":")
+    write_json_str(sb, tp.transport)
+    sb.write_string(",\"packets\":")
+    sb.write_string(tp.packets.to_string())
+    sb.write_char('}')
+  }
+  sb.write_string("]}")
 
   // protocol_counts
   sb.write_string(",\"protocol_counts\":[")

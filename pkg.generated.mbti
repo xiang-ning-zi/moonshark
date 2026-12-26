@@ -45,6 +45,7 @@ pub(all) struct AnalysisReport {
   diagnostics : Array[@flow.Diagnostic]
   protocol_counts : Array[(String, Int32)]
   reassembled_datagrams : Array[@l3.ReassembledDatagram]
+  stats : @flow.CaptureStats
   health_score : Int32
   health_grade : String
 }
