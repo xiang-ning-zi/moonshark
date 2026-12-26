@@ -1,0 +1,66 @@
+// Generated file, DON'T EDIT IT
+package "dianamichaelcruz-star/moonshark/pcapng"
+
+import {
+  "dianamichaelcruz-star/moonshark/bytes",
+  "dianamichaelcruz-star/moonshark/pcap",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn is_pcapng(Bytes) -> Bool
+
+pub fn parse_any_capture(Bytes) -> UnifiedCapture raise @bytes.ParseError
+
+pub fn parse_pcapng(Bytes) -> PcapngCapture raise @bytes.ParseError
+
+pub fn write_pcapng(Array[@pcap.RawPacket], link_type? : @pcap.LinkType, if_name? : String, user_appl? : String) -> Bytes
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum CaptureFormat {
+  ClassicPcap
+  PcapNg
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct InterfaceInfo {
+  id : UInt32
+  link_type : @pcap.LinkType
+  snaplen : UInt32
+  name : String?
+  description : String?
+  ts_resol : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PcapngCapture {
+  sections : Array[SectionInfo]
+  interfaces : Array[InterfaceInfo]
+  packets : Array[@pcap.RawPacket]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SectionInfo {
+  little_endian : Bool
+  major_version : UInt32
+  minor_version : UInt32
+  hardware : String?
+  os : String?
+  user_appl : String?
+  comment : String?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UnifiedCapture {
+  format : CaptureFormat
+  sections : Array[SectionInfo]
+  interfaces : Array[InterfaceInfo]
+  packets : Array[@pcap.RawPacket]
+}
+
+// Type aliases
+
+// Traits
