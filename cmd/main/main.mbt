@@ -139,15 +139,15 @@ fn main {
         }
       "--help" | "-h" => {
         println(
-          "MoonShark v0.6.0 — Pure MoonBit Network Capture Analyzer (tshark-compatible CLI)",
+          "MoonShark v0.9.1 — Pure MoonBit Network Capture Analyzer (tshark-compatible CLI)",
         )
         println("Usage:")
         println(
-          "  moon run cmd/main -- -r <file.pcap|.pcapng> [-Y <expr>] [-w <out.pcapng>] [-o <file>] [-c <limit>] [--stats|--json|--markdown|--csv|--mermaid]",
+          "  moon run cmd/main -- -r <file.pcap|.pcapng> [-k|--keylog <sslkeylog>] [-Y <expr>] [-w <out.pcapng>] [-o <file>] [-c <limit>] [--stats|--json|--ndjson|--markdown|--csv|--mermaid]",
         )
         println("  moon run cmd/main -- --diff <a.pcap> <b.pcap> [--json]")
         println(
-          "  moon run cmd/main -- --sample <id> [-Y <expr>] [-w <out.pcapng>] [--stats|--json|--markdown|--csv|--mermaid]",
+          "  moon run cmd/main -- --sample <id> [-Y <expr>] [-w <out.pcapng>] [--stats|--json|--ndjson|--markdown|--csv|--mermaid]",
         )
         println("  moon run cmd/main -- --list")
         println("  moon run cmd/main -- --bench <packet_count>")
@@ -227,9 +227,16 @@ fn main {
       }
     }
 
+    let keylog_text = if keylog_path.length() > 0 {
+      @fs.read_file_to_string(keylog_path)
+    } else {
+      ""
+    }
     if write_pcapng_path.length() > 0 {
       let (sliced, count) = @moonshark.export_filtered_pcapng(
-        raw_bytes, filter_query,
+        raw_bytes,
+        filter_query,
+        keylog=keylog_text,
       )
       @fs.write_bytes_to_file(write_pcapng_path, sliced)
       println(
@@ -237,11 +244,6 @@ fn main {
       )
     }
 
-    let keylog_text = if keylog_path.length() > 0 {
-      @fs.read_file_to_string(keylog_path)
-    } else {
-      ""
-    }
     let full_report = @moonshark.analyze_capture(
       raw_bytes,
       filter_query~,

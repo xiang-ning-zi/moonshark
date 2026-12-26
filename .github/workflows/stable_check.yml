@@ -52,7 +52,8 @@ jobs:
           moon test --target native
           moon build --target native --release
           ./_build/native/release/build/cmd/main/main.exe -r conformance/third_party/rusticata_test001-be.pcapng -Y "dhcp"
-          ./_build/native/release/build/cmd/main/main.exe -r examples/captures/https_tls13_keylog_demo.pcapng --keylog examples/captures/https_tls13_keylog.log -Y "http"
+          ./_build/native/release/build/cmd/main/main.exe -r conformance/third_party/openssl_tls13_real.pcapng --keylog conformance/third_party/openssl_tls13_real.keylog -Y "http || x509"
+          ./_build/native/release/build/cmd/main/main.exe -r examples/captures/https_tls13_keylog_demo.pcapng --keylog examples/captures/https_tls13_keylog.log -Y "http || http2"
           ./_build/native/release/build/cmd/main/main.exe --bench 5000
 
       - name: Release tests, runnable example, real CLI -r/--keylog/--diff/--stats/--ndjson conformance check, 2k-pkt bench & multi-target builds
@@ -89,10 +90,10 @@ jobs:
               get_sample_hex,
               diff_samples_json,
               diff_hex_json,
-              export_filtered_pcapng_hex,
-              export_markdown_report,
-              export_csv_report,
-              export_mermaid_sequence,
+              export_filtered_pcapng_with_keylog_hex,
+              export_markdown_with_keylog,
+              export_csv_with_keylog,
+              export_mermaid_with_keylog,
               run_synthetic_bench_json,
             } from "./docs/moonshark_engine.js";
             const samples = JSON.parse(list_samples_json());
@@ -102,11 +103,11 @@ jobs:
               if (!r.ok || r.report.total_packets <= 0) throw new Error("Failed sample: " + s.id);
             }
             const q = JSON.parse(analyze_sample_json("quic_v1_http3_decrypted", "quic.decrypted == true"));
-            if (!q.ok || q.report.matched_packets !== 2) throw new Error("RFC 9001 QUIC decrypt check failed");
+            if (!q.ok || q.report.matched_packets !== 2 || !q.report.packets[0].decrypted_hex) throw new Error("RFC 9001 QUIC decrypt + decrypted_hex check failed");
             const kl = get_demo_keylog();
             const h = JSON.parse(analyze_sample_with_keylog_json("https_tls13_keylog_demo", "http || http2", kl));
-            if (!h.ok || h.report.matched_packets !== 4 || !h.report.packets[0].curl.includes("curl -X POST") || !h.report.packets[2].curl.includes("curl --http2 -X POST")) {
-              throw new Error("Multi-cipher TLS 1.3 Keylog decrypt (HTTP/1.1 + HTTP/2 h2) or Copy as cURL failed");
+            if (!h.ok || h.report.matched_packets !== 4 || !h.report.packets[0].decrypted_hex || !h.report.packets[0].curl.includes("curl -X POST") || !h.report.packets[2].curl.includes("curl --http2 -X POST")) {
+              throw new Error("Multi-cipher TLS 1.3 Keylog decrypt (HTTP/1.1 + HTTP/2 h2) or decrypted_hex/cURL failed");
             }
             const hHex = JSON.parse(analyze_hex_with_keylog_json(get_sample_hex("https_tls13_keylog_demo"), "http || http2", kl));
             if (!hHex.ok || hHex.report.matched_packets !== 4) throw new Error("Local hex keylog decrypt failed");
@@ -120,12 +121,14 @@ jobs:
             if (!df.ok || df.diff.verdict !== "REGRESSION") throw new Error("A/B Diff check failed");
             const dfh = JSON.parse(diff_hex_json(get_sample_hex("tls_ja3_handshake"), get_sample_hex("incident_http_502"), "a.pcap", "b.pcapng"));
             if (!dfh.ok || dfh.diff.verdict !== "REGRESSION") throw new Error("Local hex A/B Diff check failed");
-            const sl = JSON.parse(export_filtered_pcapng_hex("security_pentest_exfil", "", "dns.high_entropy"));
-            if (!sl.ok || sl.matched !== 1) throw new Error("Filtered PCAPNG export failed");
-            const md = JSON.parse(export_markdown_report("security_pentest_exfil", "", ""));
-            const csv = JSON.parse(export_csv_report("security_pentest_exfil", "", ""));
-            const mm = JSON.parse(export_mermaid_sequence("grpc_protobuf_microservices", "", ""));
+            const sl = JSON.parse(export_filtered_pcapng_with_keylog_hex("https_tls13_keylog_demo", "", "http || http2", kl));
+            if (!sl.ok || sl.matched !== 4) throw new Error("Filtered PCAPNG with keylog export failed");
+            const md = JSON.parse(export_markdown_with_keylog("https_tls13_keylog_demo", "", "", kl));
+            const csv = JSON.parse(export_csv_with_keylog("https_tls13_keylog_demo", "", "http || http2", kl));
+            const mm = JSON.parse(export_mermaid_with_keylog("https_tls13_keylog_demo", "", "http || http2", kl));
             const bn = JSON.parse(run_synthetic_bench_json(2000));
-            if (!md.ok || !csv.ok || !mm.ok || !bn.ok || bn.packets !== 2000) throw new Error("Export or bench failed");
-            console.log("Studio v0.9 ESM smoke test passed: 15/15 captures + RFC 9001 QUIC + Multi-Cipher TLS 1.3 (AES-128/256-GCM + HTTP/2 h2) + cURL + local A/B Diff + 2k-pkt bench verified.");
+            if (!md.ok || !md.markdown.includes("DECRYPTED") || !csv.ok || !csv.csv.includes("DECRYPTED") || !mm.ok || !mm.mermaid.includes("DECRYPTED") || !bn.ok || bn.packets !== 2000) {
+              throw new Error("Keylog-preserving export or bench failed");
+            }
+            console.log("Studio v0.9.1 ESM smoke test passed: 15/15 captures + decrypted_hex + keylog-preserving exports + multi-cipher TLS 1.3 + local A/B Diff + 2k-pkt bench verified.");
           '

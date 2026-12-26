@@ -1,7 +1,7 @@
 # 🦈 MoonShark v0.9
 
 [![MoonShark CI](https://github.com/xiang-ning-zi/moonshark/actions/workflows/stable_check.yml/badge.svg)](https://github.com/xiang-ning-zi/moonshark/actions/workflows/stable_check.yml)
-[![mooncakes.io](https://img.shields.io/badge/mooncakes.io-xiang--ning--zi%2Fmoonshark%20v0.9.0-f59e0b.svg)](https://mooncakes.io/docs/xiang-ning-zi/moonshark)
+[![mooncakes.io](https://img.shields.io/badge/mooncakes.io-xiang--ning--zi%2Fmoonshark%20v0.9.1-f59e0b.svg)](https://mooncakes.io/docs/xiang-ning-zi/moonshark)
 [![4 Backends](https://img.shields.io/badge/Targets-Native%20%7C%20Wasm--GC%20%7C%20Wasm%20%7C%20JS-10b981.svg)](https://www.moonbitlang.com/)
 [![Pure MoonBit Core](https://img.shields.io/badge/Core%20Library-100%25%20Zero--FFI-38bdf8.svg)](https://www.moonbitlang.com/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
@@ -10,7 +10,7 @@
 
 > **Live Zero-Upload Studio v0.9**: [https://xiang-ning-zi.github.io/moonshark/](https://xiang-ning-zi.github.io/moonshark/)
 > **GitHub Repository**: [https://github.com/xiang-ning-zi/moonshark](https://github.com/xiang-ning-zi/moonshark)
-> **20 Packages** · **269/269 Tests** (`native` / `wasm-gc` / `wasm` / `js`) · **31 Upstream Fixtures** · **93.5% Library Coverage** · **331.2 KiB Wasm-GC** · **0 Warnings**
+> **20 Packages** · **270/270 Tests** (`native` / `wasm-gc` / `wasm` / `js`) · **32 Real Fixtures (incl. Live OpenSSL 3.x TLS 1.3)** · **93.5% Library Coverage** · **0 Warnings**
 
 ---
 

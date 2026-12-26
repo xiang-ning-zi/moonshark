@@ -125,4 +125,23 @@ test "web_api: diff_samples_json returns valid REGRESSION diff & handles unknown
   assert_true(
     @web_api.diff_hex_json("bad_zz", h_b, "a", "b").contains("\"ok\":false"),
   )
+
+  // Verify ALL 4 *_with_keylog export endpoints preserve decrypted HTTPS frames & diagnostics!
+  let md_kl = @web_api.export_markdown_with_keylog(
+    "https_tls13_keylog_demo", "", "", kl,
+  )
+  assert_true(md_kl.contains("\"ok\":true"))
+  assert_true(md_kl.contains("DECRYPTED"))
+  let csv_kl = @web_api.export_csv_with_keylog(
+    "https_tls13_keylog_demo", "", "http || http2", kl,
+  )
+  assert_true(csv_kl.contains("DECRYPTED"))
+  let mm_kl = @web_api.export_mermaid_with_keylog(
+    "https_tls13_keylog_demo", "", "http || http2", kl,
+  )
+  assert_true(mm_kl.contains("DECRYPTED"))
+  let sl_kl = @web_api.export_filtered_pcapng_with_keylog_hex(
+    "https_tls13_keylog_demo", "", "http || http2", kl,
+  )
+  assert_true(sl_kl.contains("\"matched\":4"))
 }

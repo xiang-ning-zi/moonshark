@@ -294,6 +294,171 @@ pub fn decrypt_tls13_records(
 }
 
 ///|
+/// Walk ALL outer TLS records in a coalesced real-world TCP segment (such as OpenSSL/Chrome
+/// `ServerHello (0x16) + ChangeCipherSpec (0x14) + EncryptedHandshake (0x17)` or
+/// `CCS (0x14) + Finished (0x17) + HTTP AppData (0x17)`), decrypting each `0x17` record
+/// with whichever secret (`hs_secret` or `app_secret`) authenticates its AEAD tag.
+/// Returns `(decrypted_records, next_hs_seq, next_app_seq)`.
+pub fn decrypt_tls13_segment(
+  data : Bytes,
+  offset : Int32,
+  len : Int32,
+  hs_secret : Bytes?,
+  start_hs_seq : UInt64,
+  app_secret : Bytes?,
+  start_app_seq : UInt64,
+  cipher_suite~ : UInt32 = 0U,
+) -> (Array[DecryptedTls13Record], UInt64, UInt64) {
+  let out : Array[DecryptedTls13Record] = []
+  let mut pos = offset
+  let end = offset + len
+  let mut hs_seq = start_hs_seq
+  let mut app_seq = start_app_seq
+  while pos + 5 <= end {
+    let rtype = data[pos].to_int()
+    let ver_hi = data[pos + 1].to_int()
+    if ver_hi != 3 || (rtype != 20 && rtype != 21 && rtype != 22 && rtype != 23) {
+      break
+    }
+    let rec_len = ((data[pos + 3].to_uint() << 8) | data[pos + 4].to_uint()).reinterpret_as_int()
+    let rec_total = 5 + rec_len
+    if rec_len <= 0 || pos + rec_total > end {
+      break
+    }
+    if rtype == 23 {
+      let mut decrypted = false
+      // Try Handshake Traffic Secret first (handles EncryptedExtensions, Certificate, CertificateVerify, Finished)
+      match hs_secret {
+        Some(hs) =>
+          match
+            decrypt_tls13_record(
+              data,
+              pos,
+              rec_total,
+              hs,
+              hs_seq,
+              cipher_suite~,
+            ) {
+            Some(rec) => {
+              out.push(rec)
+              hs_seq += 1UL
+              decrypted = true
+            }
+            None => ()
+          }
+        None => ()
+      }
+      if !decrypted {
+        // Try Application Traffic Secret (handles NewSessionTicket, HTTP/1.1, HTTP/2, Encrypted Alerts)
+        match app_secret {
+          Some(app) =>
+            match
+              decrypt_tls13_record(
+                data,
+                pos,
+                rec_total,
+                app,
+                app_seq,
+                cipher_suite~,
+              ) {
+              Some(rec) => {
+                out.push(rec)
+                app_seq += 1UL
+                decrypted = true
+              }
+              None => ()
+            }
+          None => ()
+        }
+      }
+      if !decrypted {
+        break
+      }
+    }
+    pos += rec_total
+  }
+  (out, hs_seq, app_seq)
+}
+
+///|
+/// Parse RFC 8446 §4.4.2 decrypted TLS 1.3 handshake messages (EncryptedExtensions,
+/// Certificate, CertificateVerify, Finished) and extract all X.509 certificates.
+pub fn parse_tls13_handshake_certs(
+  buf : Bytes,
+) -> (Array[String], Array[@x509.X509Certificate]) {
+  let msg_names : Array[String] = []
+  let certs : Array[@x509.X509Certificate] = []
+  let n = buf.length()
+  let mut pos = 0
+  while pos + 4 <= n {
+    let mtype = buf[pos].to_int()
+    let mlen = ((buf[pos + 1].to_uint() << 16) |
+    (buf[pos + 2].to_uint() << 8) |
+    buf[pos + 3].to_uint()).reinterpret_as_int()
+    let body_start = pos + 4
+    let body_end = body_start + mlen
+    if mlen < 0 || body_end > n {
+      break
+    }
+    let mname = match mtype {
+      4 => "NewSessionTicket"
+      8 => "EncryptedExtensions"
+      11 => "Certificate"
+      13 => "CertificateRequest"
+      15 => "CertificateVerify"
+      20 => "Finished"
+      24 => "KeyUpdate"
+      _ => "Handshake(\{mtype})"
+    }
+    msg_names.push(mname)
+    if mtype == 11 && mlen >= 4 {
+      // RFC 8446 §4.4.2: 1-byte certificate_request_context len + context + 3-byte cert_list len
+      let ctx_len = buf[body_start].to_int()
+      let list_hdr = body_start + 1 + ctx_len
+      if list_hdr + 3 <= body_end {
+        let list_len = ((buf[list_hdr].to_uint() << 16) |
+        (buf[list_hdr + 1].to_uint() << 8) |
+        buf[list_hdr + 2].to_uint()).reinterpret_as_int()
+        let mut cpos = list_hdr + 3
+        let cend = if cpos + list_len <= body_end {
+          cpos + list_len
+        } else {
+          body_end
+        }
+        while cpos + 3 <= cend {
+          let clen = ((buf[cpos].to_uint() << 16) |
+          (buf[cpos + 1].to_uint() << 8) |
+          buf[cpos + 2].to_uint()).reinterpret_as_int()
+          cpos += 3
+          if clen <= 0 || cpos + clen > cend {
+            break
+          }
+          let cres : Result[@x509.X509Certificate, @bin.ParseError] = Ok(
+            @x509.parse_x509_der(buf, cpos, clen),
+          ) catch {
+            e => Err(e)
+          }
+          match cres {
+            Ok(cert) => certs.push(cert)
+            Err(_) => ()
+          }
+          cpos += clen
+          // Per-certificate 2-byte extensions length in TLS 1.3
+          if cpos + 2 <= cend {
+            let ext_len = ((buf[cpos].to_uint() << 8) | buf[cpos + 1].to_uint()).reinterpret_as_int()
+            cpos += 2 + ext_len
+          } else {
+            break
+          }
+        }
+      }
+    }
+    pos = body_end
+  }
+  (msg_names, certs)
+}
+
+///|
 /// Encrypt plaintext into an RFC 8446 TLS 1.3 Application Data record (`0x17 0x03 0x03 ...`)
 /// using `0x1301` (AES-128-GCM), `0x1302` (AES-256-GCM), or `0x1303` (ChaCha20-Poly1305).
 pub fn encrypt_tls13_record(

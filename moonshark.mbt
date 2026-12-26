@@ -396,6 +396,8 @@ pub fn report_to_json(report : AnalysisReport) -> String {
     }
     sb.write_string(",\"curl\":")
     write_json_opt_str(sb, curl_opt)
+    sb.write_string(",\"decrypted_hex\":")
+    write_json_opt_str(sb, p.decrypted_hex)
     sb.write_string(",\"hex\":")
     write_json_str(sb, @bin.to_hex(p.raw_data))
     sb.write_string(",\"layers\":[")
@@ -477,6 +479,7 @@ pub fn format_cli_report(report : AnalysisReport) -> String {
 pub fn export_filtered_pcapng(
   data : Bytes,
   filter_query : String,
+  keylog~ : String = "",
 ) -> (Bytes, Int32) raise {
   let unified = @pcapng.parse_any_capture(data)
   let base_ts_us = if unified.packets.length() > 0 {
@@ -488,8 +491,18 @@ pub fn export_filtered_pcapng(
   for raw in unified.packets {
     all_pkts.push(@packet.dissect_packet(raw, base_ts_us~))
   }
-  // Annotate flow IDs, retransmissions, out-of-order, and zero-window flags before filtering
-  let _ = @flow.analyze_flows(all_pkts)
+  // Annotate flow IDs, retransmissions, out-of-order, zero-window, and optional TLS 1.3 decryption before filtering
+  let kl_opt : @tls.TlsKeyLog? = if keylog.length() > 0 {
+    let kl = @tls.parse_sslkeylog(keylog)
+    if kl.is_empty() {
+      None
+    } else {
+      Some(kl)
+    }
+  } else {
+    None
+  }
+  let _ = @flow.analyze_flows(all_pkts, keylog=kl_opt)
   let mut has_non_ws = false
   for c in filter_query {
     if c != ' ' && c != '\t' && c != '\r' && c != '\n' {

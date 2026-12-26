@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MoonShark Studio v0.9 — Pure MoonBit Zero-Upload PCAP/PCAPNG, QUIC &amp; TLS 1.3 Decryptor</title>
+  <title>MoonShark Studio v0.9.1 — 纯 MoonBit 零上传抓包解析与 QUIC / TLS 1.3 解密工作台</title>
   <style>
     :root {
       --bg: #090e1c;
@@ -482,7 +482,50 @@
     }
     .hb { padding: 1px 2px; border-radius: 3px; }
     .hb.hl { background: rgba(56, 189, 248, 0.38); color: #fff; font-weight: 700; }
+    .hb.hl-dec { background: rgba(16, 185, 129, 0.24); color: #6ee7b7; }
     [data-theme="light"] .hb.hl { background: #0284c7; color: #ffffff; }
+    [data-theme="light"] .hb.hl-dec { background: rgba(5, 150, 105, 0.16); color: #047857; }
+    .global-drop-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 14, 28, 0.84);
+      backdrop-filter: blur(6px);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .global-drop-box {
+      border: 2px dashed var(--accent);
+      background: rgba(16, 23, 42, 0.92);
+      border-radius: 16px;
+      padding: 36px 52px;
+      text-align: center;
+      color: #f8fafc;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+    }
+    .hex-tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .hex-tab-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .hex-tab-btn.active-dec {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: var(--ok);
+      color: var(--ok);
+      font-weight: 600;
+    }
     [data-theme="light"] .p-HTTPS { background: rgba(5, 150, 105, 0.14); color: #047857; border-color: rgba(5, 150, 105, 0.42); }
     [data-theme="light"] .btn-ok, [data-theme="light"] .btn-ok-fill { color: #047857 !important; }
     [data-theme="light"] header .btn-ok { color: #6ee7b7 !important; border-color: rgba(52, 211, 153, 0.6) !important; }
@@ -608,8 +651,8 @@
   <header>
     <div class="brand">
       <h1>🦈 MoonShark Studio</h1>
-      <span class="pill">v0.9</span>
-      <span class="pill pill-green">Pure MoonBit · Zero-Upload Local Engine · 269 Tests</span>
+      <span class="pill">v0.9.1</span>
+      <span class="pill pill-green">纯 MoonBit 零上传引擎 · 270 项测试</span>
     </div>
     <div class="row">
       <button class="action-btn btn-ok" id="exportFilteredBtn" title="按当前过滤表达式切包导出为新 .pcapng">✂ 切包 .pcapng</button>
@@ -692,7 +735,7 @@
     </div>
   </section>
 
-  <div class="stats-bar" id="statsBar">正在加载纯 MoonBit v0.9.0 全套件解析与加密解密引擎...</div>
+  <div class="stats-bar" id="statsBar">正在加载纯 MoonBit v0.9.1 全套件解析与加密解密引擎...</div>
 
   <div class="tabs">
     <div class="tab-group">
@@ -709,20 +752,20 @@
     <section id="tab-packets" class="grid-packets">
       <div class="card">
         <div class="card-hdr">
-          <span>Packet List</span>
+          <span>数据包列表（支持拖放本地 .pcap / .pcapng / .log 至页面任意位置）</span>
           <span id="parseTimeMs"></span>
         </div>
         <div class="table-scroll">
           <table>
             <thead>
               <tr>
-                <th>No.</th>
-                <th>Time (ms)</th>
-                <th>Source</th>
-                <th>Destination</th>
-                <th>Protocol</th>
-                <th>Len</th>
-                <th>Info</th>
+                <th>序号</th>
+                <th>时间 (ms)</th>
+                <th>源地址</th>
+                <th>目的地址</th>
+                <th>协议</th>
+                <th>长度</th>
+                <th>摘要信息</th>
               </tr>
             </thead>
             <tbody id="packetTbody"></tbody>
@@ -733,7 +776,7 @@
       <div class="detail-split">
         <div class="card">
           <div class="card-hdr">
-            <span>Protocol Tree（点击层联动高亮字节 · 点击 🔍 按字段过滤）</span>
+            <span>协议解析树（点击层联动高亮 · 点击 🔍 按字段过滤）</span>
             <div class="row" style="gap:6px">
               <button class="sample-btn btn-ok hidden" id="copyCurlHeaderBtn" title="复制可复现该请求的 cURL 命令">📋 Copy as cURL</button>
               <span id="selectedPktMeta"></span>
@@ -747,7 +790,11 @@
         </div>
         <div class="card">
           <div class="card-hdr">
-            <span>Synchronized Hex + ASCII Dump</span>
+            <div class="row" style="gap:6px">
+              <span>十六进制与 ASCII 视图</span>
+              <button class="hex-tab-btn active" id="hexModeWireBtn">原始报文</button>
+              <button class="hex-tab-btn hidden" id="hexModePlainBtn">🔓 解密明文</button>
+            </div>
             <span id="hexRangeMeta"></span>
           </div>
           <div class="hex-pane" id="hexPane"></div>
@@ -759,14 +806,14 @@
       <div style="display:flex;flex-direction:column;gap:14px">
         <div class="card">
           <div class="card-hdr">
-            <span>Interactive Packet Sequence Ladder（点击箭头直达帧）</span>
+            <span>交互式数据包时序图（点击箭头直达对应帧）</span>
             <span style="font-size:11px;color:var(--accent)">红虚线 = 异常/告警帧</span>
           </div>
           <div class="svg-wrap" id="sequenceSvgWrap"></div>
         </div>
         <div class="card">
           <div class="card-hdr">
-            <span>🕸 Host Communication Topology（点击节点过滤该主机）</span>
+            <span>🕸 主机通信拓扑图（点击节点过滤该主机）</span>
             <span style="font-size:11px;color:#fca5a5">红弧 = 含异常连接</span>
           </div>
           <div class="svg-wrap" id="topologySvgWrap"></div>
@@ -774,19 +821,19 @@
       </div>
       <div style="display:flex;flex-direction:column;gap:14px">
         <div class="card">
-          <div class="card-hdr"><span>📈 Packet Byte-Volume Timeline</span></div>
+          <div class="card-hdr"><span>📈 数据包字节量时间分布</span></div>
           <div class="svg-wrap" id="timelineSvgWrap"></div>
         </div>
         <div class="card">
-          <div class="card-hdr"><span>Protocol Distribution</span></div>
+          <div class="card-hdr"><span>协议占比分布</span></div>
           <div style="padding:14px" id="protoBars"></div>
         </div>
         <div class="card">
-          <div class="card-hdr"><span>📡 Top Talkers · Ports · TCP RTT Percentiles</span></div>
+          <div class="card-hdr"><span>📡 热点主机 · 活跃端口 · TCP 握手 RTT 分位</span></div>
           <div style="padding:12px;font-family:var(--mono);font-size:12px" id="statsCardBody"></div>
         </div>
         <div class="card">
-          <div class="card-hdr"><span>⚡ Live 2,000-Packet Single-Capture Benchmark</span></div>
+          <div class="card-hdr"><span>⚡ 浏览器端 2,000 包单文件实时压测</span></div>
           <div class="bench-box">
             <div>在浏览器端用纯 MoonBit 引擎动态生成 <strong>单个含 2,000 个混合协议数据包的 PCAPNG</strong>，完整执行 L2–L7 解码 + TCP 流重组 + 23 类诊断：</div>
             <button class="action-btn btn-ok" id="runBenchBtn" style="align-self:flex-start">▶ 运行 2,000 包全栈压测</button>
@@ -797,20 +844,20 @@
     </section>
 
     <section id="tab-diagnostics" class="card hidden">
-      <div class="card-hdr"><span>Automated Network, PKI/X.509, Database, IoT &amp; Threat Diagnostics（23 Detectors · 点击帧号直达）</span></div>
+      <div class="card-hdr"><span>23 类网络故障、PKI/X.509 证书、数据库与安全威胁自动诊断（点击帧号直达）</span></div>
       <div class="table-scroll" id="diagList"></div>
     </section>
 
     <section id="tab-flows" class="card hidden">
       <div class="card-hdr">
-        <span>Follow TCP Stream（红 = Client→Server · 蓝 = Server→Client · 支持 TLS 1.3 解密后明文流 + ASCII/Hex）</span>
+        <span>TCP 双向流重组（红 = 客户端→服务端 · 蓝 = 服务端→客户端 · 支持 TLS 1.3 解密明文与 ASCII/Hex）</span>
       </div>
       <div class="table-scroll" id="flowList"></div>
     </section>
 
     <section id="tab-diff" class="card hidden">
       <div class="card-hdr">
-        <span>⚖️ A/B Packet Capture Regression Diff（支持内置场景或上传两份本地 .pcap/.pcapng 对比）</span>
+        <span>⚖️ A/B 抓包回归对比 Diff（支持内置场景或上传两份本地 .pcap / .pcapng 对比）</span>
       </div>
       <div style="padding:14px;display:flex;flex-direction:column;gap:12px">
         <div class="row" style="align-items:stretch">
@@ -845,6 +892,14 @@
     </section>
   </main>
 
+  <div id="globalDropOverlay" class="global-drop-overlay hidden">
+    <div class="global-drop-box">
+      <div style="font-size:32px;margin-bottom:10px">🦈 📂</div>
+      <div style="font-size:16px;font-weight:700;margin-bottom:6px">松手即刻本地零上传解析</div>
+      <div style="font-size:12.5px;color:#94a3b8">自动识别 .pcap / .pcapng / .cap 抓包文件，或 .log / .keylog 密钥文件</div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
 
   <script type="module">
@@ -856,10 +911,10 @@
       analyze_hex_with_keylog_json,
       get_demo_keylog,
       get_sample_hex,
-      export_filtered_pcapng_hex,
-      export_markdown_report,
-      export_csv_report,
-      export_mermaid_sequence,
+      export_filtered_pcapng_with_keylog_hex,
+      export_markdown_with_keylog,
+      export_csv_with_keylog,
+      export_mermaid_with_keylog,
       run_synthetic_bench_json,
       diff_samples_json,
       diff_hex_json,
@@ -870,6 +925,7 @@
     let currentReport = null;
     let selectedPktIndex = 0;
     let selectedLayerIdx = 1;
+    let hexViewMode = "wire"; // "wire" | "plaintext"
     let diffLocalA = null;
     let diffLocalB = null;
     const flowDisplayMode = new Map();
@@ -1138,6 +1194,9 @@
       selectedLayerIdx = currentReport.packets.length > 0
         ? Math.max(0, currentReport.packets[selectedPktIndex].layers.length - 1)
         : 0;
+      const initPkt = currentReport.packets[selectedPktIndex];
+      const initLayerName = (initPkt && initPkt.layers[selectedLayerIdx] && initPkt.layers[selectedLayerIdx].name) || "";
+      hexViewMode = initPkt && initPkt.decrypted_hex && initLayerName.includes("Decrypted") ? "plaintext" : "wire";
       syncSampleSelectionUI();
       renderAll();
     }
@@ -1165,8 +1224,11 @@
       if (!r) return;
       const protos = r.protocol_counts.map((x) => `${x.protocol}:${x.count}`).join(" · ");
       const gCls = gradeClass(r.health_grade || "A+");
+      const decTlsCount = r.packets.filter((p) => p.decrypted_hex && p.protocol !== "QUIC").length;
       const keyBadge = currentKeylog.trim()
-        ? '<span class="pill pill-green">🔓 TLS 1.3 Keylog Active</span>'
+        ? (decTlsCount > 0
+            ? `<span class="pill pill-green">🔓 已解密 ${decTlsCount} 帧 TLS 1.3</span>`
+            : '<span class="pill" style="opacity:0.75">🔑 密钥已载入（当前抓包无匹配流）</span>')
         : "";
       statsBar.innerHTML = `
         <span class="grade-badge ${gCls}">健康评级 ${esc(r.health_grade)} (${r.health_score}/100)</span>
@@ -1182,30 +1244,40 @@
       document.getElementById("diagBadge").textContent = r.diagnostics.length;
       document.getElementById("flowBadge").textContent = r.flows.length;
 
-      packetTbody.innerHTML = r.packets
-        .map((p, idx) => {
-          const tags = [
-            p.is_retransmission ? '<span class="tag-anom">RETRANS</span>' : "",
-            p.is_out_of_order ? '<span class="tag-anom">OOO</span>' : "",
-            p.is_zero_window ? '<span class="tag-anom">ZERO-WIN</span>' : "",
-          ].join("");
-          return `<tr class="pkt-row ${idx === selectedPktIndex ? "selected" : ""}" data-idx="${idx}">
-            <td>${p.index}</td>
-            <td>${p.relative_ms.toFixed(2)}</td>
-            <td>${esc(p.src)}</td>
-            <td>${esc(p.dst)}</td>
-            <td><span class="proto-badge p-${esc(p.protocol)}">${esc(p.protocol)}</span></td>
-            <td>${p.captured_len}</td>
-            <td>${esc(p.info)}${tags}</td>
-          </tr>`;
-        })
-        .join("");
+      if (r.packets.length === 0) {
+        packetTbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:28px;color:var(--muted)">
+          当前过滤条件未匹配到数据包
+          <button class="sample-btn" id="emptyClearFilterBtn" style="margin-left:10px">清除过滤条件</button>
+        </td></tr>`;
+        const clearBtn = document.getElementById("emptyClearFilterBtn");
+        if (clearBtn) clearBtn.onclick = () => { filterInput.value = ""; runAnalysis(); };
+      } else {
+        packetTbody.innerHTML = r.packets
+          .map((p, idx) => {
+            const tags = [
+              p.is_retransmission ? '<span class="tag-anom">重传</span>' : "",
+              p.is_out_of_order ? '<span class="tag-anom">乱序</span>' : "",
+              p.is_zero_window ? '<span class="tag-anom">零窗口</span>' : "",
+            ].join("");
+            return `<tr class="pkt-row ${idx === selectedPktIndex ? "selected" : ""}" data-idx="${idx}">
+              <td>${p.index}</td>
+              <td>${p.relative_ms.toFixed(2)}</td>
+              <td>${esc(p.src)}</td>
+              <td>${esc(p.dst)}</td>
+              <td><span class="proto-badge p-${esc(p.protocol)}">${esc(p.protocol)}</span></td>
+              <td>${p.captured_len}</td>
+              <td>${esc(p.info)}${tags}</td>
+            </tr>`;
+          })
+          .join("");
+      }
 
       packetTbody.querySelectorAll("tr.pkt-row").forEach((tr) => {
         tr.onclick = () => {
           selectedPktIndex = Number(tr.dataset.idx);
           const pkt = currentReport.packets[selectedPktIndex];
           selectedLayerIdx = pkt ? Math.max(0, pkt.layers.length - 1) : 0;
+          hexViewMode = pkt && pkt.decrypted_hex ? "plaintext" : "wire";
           renderAll();
         };
       });
@@ -1227,19 +1299,19 @@
       const st = currentReport && currentReport.stats;
       if (!box || !st) return;
       const rttLine = st.rtt_p50_ms !== null
-        ? `TCP Handshake RTT: min=${st.rtt_min_ms.toFixed(1)}ms · p50=${st.rtt_p50_ms.toFixed(1)}ms · p95=${st.rtt_p95_ms.toFixed(1)}ms · max=${st.rtt_max_ms.toFixed(1)}ms`
-        : "TCP Handshake RTT: n/a";
+        ? `TCP 握手 RTT：最小=${st.rtt_min_ms.toFixed(1)}ms · p50=${st.rtt_p50_ms.toFixed(1)}ms · p95=${st.rtt_p95_ms.toFixed(1)}ms · 最大=${st.rtt_max_ms.toFixed(1)}ms`
+        : "TCP 握手 RTT：暂无";
       const talkers = (st.top_talkers || []).slice(0, 5)
-        .map((t) => `<div style="display:flex;justify-content:space-between;padding:2px 0"><span>${esc(t.endpoint)}</span><span style="color:var(--accent)">${t.packets} pkts · ${t.bytes} B</span></div>`)
+        .map((t) => `<div style="display:flex;justify-content:space-between;padding:2px 0"><span>${esc(t.endpoint)}</span><span style="color:var(--accent)">${t.packets} 包 · ${t.bytes} B</span></div>`)
         .join("");
       const ports = (st.top_ports || []).slice(0, 5)
         .map((p) => `<span class="pill" style="margin-right:4px">${esc(p.transport)}/${p.port} (${p.packets})</span>`)
         .join("");
       box.innerHTML = `
-        <div style="margin-bottom:8px;color:var(--ok)">${esc(rttLine)} · Avg Frame: ${st.avg_packet_bytes.toFixed(1)} B</div>
-        <div style="color:var(--muted);margin-bottom:4px">Top Talkers (by Bytes):</div>
+        <div style="margin-bottom:8px;color:var(--ok)">${esc(rttLine)} · 平均帧长：${st.avg_packet_bytes.toFixed(1)} B</div>
+        <div style="color:var(--muted);margin-bottom:4px">热点主机（按流量字节）：</div>
         <div style="margin-bottom:8px">${talkers || "<span>-</span>"}</div>
-        <div style="color:var(--muted);margin-bottom:4px">Top Service Ports:</div>
+        <div style="color:var(--muted);margin-bottom:4px">活跃服务端口：</div>
         <div>${ports || "<span>-</span>"}</div>
       `;
     }
@@ -1308,9 +1380,20 @@
         };
       });
 
+      const hexModeWireBtn = document.getElementById("hexModeWireBtn");
+      const hexModePlainBtn = document.getElementById("hexModePlainBtn");
+      hexModeWireBtn.onclick = () => { hexViewMode = "wire"; renderPacketDetail(); };
+      hexModePlainBtn.onclick = () => { hexViewMode = "plaintext"; renderPacketDetail(); };
+
       layerTree.querySelectorAll(".layer-box").forEach((el) => {
         el.onclick = () => {
           selectedLayerIdx = Number(el.dataset.lidx);
+          const lName = (pkt.layers[selectedLayerIdx] && pkt.layers[selectedLayerIdx].name) || "";
+          if (pkt.decrypted_hex && lName.includes("Decrypted") || (pkt.decrypted_hex && lName.includes("QUIC CRYPTO"))) {
+            hexViewMode = "plaintext";
+          } else {
+            hexViewMode = "wire";
+          }
           renderPacketDetail();
         };
       });
@@ -1319,12 +1402,24 @@
         layerTree.scrollTop = Math.max(0, activeLayerEl.offsetTop - 4);
       }
 
-      const hlLayer = pkt.layers[selectedLayerIdx] || { offset: 0, length: 0 };
-      const hlStart = hlLayer.offset;
-      const hlEnd = hlLayer.offset + hlLayer.length;
-      document.getElementById("hexRangeMeta").textContent = `Highlight: bytes [${hlStart}..${hlEnd})`;
+      const hasDecHex = Boolean(pkt.decrypted_hex && pkt.decrypted_hex.length > 0);
+      if (!hasDecHex) hexViewMode = "wire";
+      hexModePlainBtn.classList.toggle("hidden", !hasDecHex);
+      if (hasDecHex) {
+        hexModePlainBtn.textContent = `🔓 解密明文 (${pkt.decrypted_hex.length >> 1} B)`;
+      }
+      hexModeWireBtn.className = `hex-tab-btn ${hexViewMode === "wire" ? "active" : ""}`;
+      hexModePlainBtn.className = `hex-tab-btn ${hasDecHex ? "" : "hidden"} ${hexViewMode === "plaintext" ? "active-dec" : ""}`;
 
-      const bytes = hexToBytes(pkt.hex);
+      const showPlain = hasDecHex && hexViewMode === "plaintext";
+      const hlLayer = pkt.layers[selectedLayerIdx] || { offset: 0, length: 0 };
+      const hlStart = showPlain ? 0 : hlLayer.offset;
+      const hlEnd = showPlain ? (pkt.decrypted_hex.length >> 1) : (hlLayer.offset + hlLayer.length);
+      document.getElementById("hexRangeMeta").textContent = showPlain
+        ? `解密明文：共 ${hlEnd} 字节`
+        : `高亮区间：字节 [${hlStart}..${hlEnd})`;
+
+      const bytes = hexToBytes(showPlain ? pkt.decrypted_hex : pkt.hex);
       const lines = [];
       for (let row = 0; row < bytes.length; row += 16) {
         const addr = row.toString(16).padStart(4, "0");
@@ -1335,7 +1430,7 @@
           const idx = row + col;
           if (idx < bytes.length) {
             const b = bytes[idx];
-            const cls = idx >= hlStart && idx < hlEnd ? "hb hl" : "hb";
+            const cls = showPlain ? "hb hl-dec" : (idx >= hlStart && idx < hlEnd ? "hb hl" : "hb");
             hexPart += `<span class="${cls}">${b.toString(16).padStart(2, "0")}</span> `;
             const ch = b >= 0x20 && b <= 0x7e ? esc(String.fromCharCode(b)) : ".";
             asciiPart += `<span class="${cls}">${ch}</span>`;
@@ -1638,12 +1733,13 @@
         currentSource.kind === "sample" ? currentSource.id : "",
         currentSource.kind === "file" ? currentSource.hex : "",
         filterInput.value.trim(),
+        currentKeylog.trim(),
       ];
     }
 
     document.getElementById("exportFilteredBtn").onclick = () => {
-      const [sid, hex, q] = srcArgs();
-      const res = JSON.parse(export_filtered_pcapng_hex(sid, hex, q));
+      const [sid, hex, q, kl] = srcArgs();
+      const res = JSON.parse(export_filtered_pcapng_with_keylog_hex(sid, hex, q, kl));
       if (!res.ok) return showToast("切包导出失败：" + res.error);
       const blob = new Blob([hexToBytes(res.hex)], { type: "application/octet-stream" });
       const a = document.createElement("a");
@@ -1654,8 +1750,8 @@
     };
 
     document.getElementById("exportMdBtn").onclick = async () => {
-      const [sid, hex, q] = srcArgs();
-      const res = JSON.parse(export_markdown_report(sid, hex, q));
+      const [sid, hex, q, kl] = srcArgs();
+      const res = JSON.parse(export_markdown_with_keylog(sid, hex, q, kl));
       if (!res.ok) return showToast("报告导出失败：" + res.error);
       const blob = new Blob([res.markdown], { type: "text/markdown;charset=utf-8" });
       const a = document.createElement("a");
@@ -1663,24 +1759,24 @@
       a.download = `${currentSource.id}_incident_report.md`;
       a.click();
       try { await navigator.clipboard.writeText(res.markdown); } catch (_) {}
-      showToast("✅ 已下载 Markdown 排障报告并复制到剪贴板！");
+      showToast("✅ 已下载 Markdown 排障报告（保留 TLS 1.3 解密结果）并复制到剪贴板！");
     };
 
     document.getElementById("exportCsvBtn").onclick = () => {
-      const [sid, hex, q] = srcArgs();
-      const res = JSON.parse(export_csv_report(sid, hex, q));
+      const [sid, hex, q, kl] = srcArgs();
+      const res = JSON.parse(export_csv_with_keylog(sid, hex, q, kl));
       if (!res.ok) return showToast("CSV 导出失败：" + res.error);
       const blob = new Blob([res.csv], { type: "text/csv;charset=utf-8" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = `${currentSource.id}_packets.csv`;
       a.click();
-      showToast("✅ 已导出 RFC 4180 CSV 数据包表！");
+      showToast("✅ 已导出 RFC 4180 CSV 数据包表（含解密结果）！");
     };
 
     document.getElementById("exportMermaidBtn").onclick = async () => {
-      const [sid, hex, q] = srcArgs();
-      const res = JSON.parse(export_mermaid_sequence(sid, hex, q));
+      const [sid, hex, q, kl] = srcArgs();
+      const res = JSON.parse(export_mermaid_with_keylog(sid, hex, q, kl));
       if (!res.ok) return showToast("Mermaid 导出失败：" + res.error);
       try { await navigator.clipboard.writeText(res.mermaid); showToast("✅ 已复制 Mermaid 时序图，可直接粘贴到 GitHub / 飞书文档！"); }
       catch (_) {
@@ -1885,23 +1981,24 @@
       const pRows = d.protocol_deltas
         .map((p) => `<tr><td>${esc(p.protocol)}</td><td>${p.a}</td><td>${p.b}</td><td style="color:${p.delta > 0 ? "var(--accent)" : p.delta < 0 ? "var(--warn)" : "var(--muted)"}">${sign(p.delta)}</td></tr>`)
         .join("");
+      const vLabel = d.verdict === "REGRESSION" ? "退化 (REGRESSION)" : d.verdict === "IMPROVED" ? "改善 (IMPROVED)" : "无变化 (UNCHANGED)";
       box.innerHTML = `
         <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;padding:10px;background:var(--panel-2);border:1px solid var(--border);border-radius:8px;margin-bottom:12px">
-          <span class="pill" style="border-color:${vColor};color:${vColor};font-size:13px">Verdict: ${esc(d.verdict)}</span>
-          <span>Health: <strong>${esc(d.health_grade_a)} (${d.health_score_a})</strong> → <strong>${esc(d.health_grade_b)} (${d.health_score_b})</strong> (${sign(d.health_score_delta)})</span>
-          <span>Packets: <strong>${d.packets_a} → ${d.packets_b}</strong> (${sign(d.packets_delta)})</span>
-          <span>Bytes: <strong>${d.bytes_a} → ${d.bytes_b}</strong> (${sign(d.bytes_delta)})</span>
+          <span class="pill" style="border-color:${vColor};color:${vColor};font-size:13px">判定结论：${esc(vLabel)}</span>
+          <span>健康度：<strong>${esc(d.health_grade_a)} (${d.health_score_a})</strong> → <strong>${esc(d.health_grade_b)} (${d.health_score_b})</strong> (${sign(d.health_score_delta)})</span>
+          <span>包数：<strong>${d.packets_a} → ${d.packets_b}</strong> (${sign(d.packets_delta)})</span>
+          <span>总字节：<strong>${d.bytes_a} → ${d.bytes_b}</strong> (${sign(d.bytes_delta)})</span>
         </div>
         <div class="detail-split" style="min-height:auto">
           <div class="card" style="padding:10px">
-            <div style="font-weight:700;margin-bottom:6px;color:var(--crit)">🚨 新增异常 (Regressions in B: ${d.new_anomalies.length})</div>
+            <div style="font-weight:700;margin-bottom:6px;color:var(--crit)">🚨 新增异常（B 中引入：${d.new_anomalies.length}）</div>
             ${newHtml}
-            <div style="font-weight:700;margin:10px 0 6px;color:var(--ok)">✅ 消除异常 (Resolved from A: ${d.resolved_anomalies.length})</div>
+            <div style="font-weight:700;margin:10px 0 6px;color:var(--ok)">✅ 消除异常（较 A 减少：${d.resolved_anomalies.length}）</div>
             ${resHtml}
           </div>
           <div class="card">
-            <div class="card-hdr"><span>Protocol Traffic Shift (A → B)</span></div>
-            <table><thead><tr><th>Protocol</th><th>A</th><th>B</th><th>Delta</th></tr></thead><tbody>${pRows}</tbody></table>
+            <div class="card-hdr"><span>协议流量变化 (A → B)</span></div>
+            <table><thead><tr><th>协议</th><th>基线 A</th><th>目标 B</th><th>变化量</th></tr></thead><tbody>${pRows}</tbody></table>
           </div>
         </div>
       `;
@@ -1958,10 +2055,22 @@
       t.onclick = () => switchTab(t.dataset.tab);
     });
 
-    // Local zero-upload file drop / picker
+    // Local zero-upload file drop / picker (supports full-window drop for BOTH .pcap/.pcapng AND .log SSLKEYLOGFILE!)
     const dropZone = document.getElementById("dropZone");
     const fileInput = document.getElementById("fileInput");
+    const globalDropOverlay = document.getElementById("globalDropOverlay");
     async function loadLocalFile(file) {
+      const lowerName = file.name.toLowerCase();
+      if (lowerName.endsWith(".log") || lowerName.endsWith(".keylog") || lowerName.endsWith(".txt")) {
+        const txt = await file.text();
+        if (txt.includes("TRAFFIC_SECRET") || txt.includes("CLIENT_RANDOM")) {
+          currentKeylog = txt;
+          keylogTextarea.value = txt;
+          runAnalysis();
+          showToast(`🔑 已自动识别并载入 SSLKEYLOGFILE：${file.name}`);
+          return;
+        }
+      }
       const buf = new Uint8Array(await file.arrayBuffer());
       currentSource = { kind: "file", id: file.name, hex: bytesToHex(buf) };
       filterInput.value = "";
@@ -1973,9 +2082,37 @@
     dropZone.ondragleave = () => dropZone.classList.remove("drag");
     dropZone.ondrop = (e) => {
       e.preventDefault();
+      e.stopPropagation();
       dropZone.classList.remove("drag");
+      globalDropOverlay.classList.add("hidden");
       if (e.dataTransfer.files[0]) loadLocalFile(e.dataTransfer.files[0]);
     };
+
+    let dragDepth = 0;
+    window.addEventListener("dragenter", (e) => {
+      if (e.dataTransfer && e.dataTransfer.types && e.dataTransfer.types.includes("Files")) {
+        e.preventDefault();
+        dragDepth++;
+        globalDropOverlay.classList.remove("hidden");
+      }
+    });
+    window.addEventListener("dragover", (e) => {
+      if (e.dataTransfer && e.dataTransfer.types && e.dataTransfer.types.includes("Files")) {
+        e.preventDefault();
+      }
+    });
+    window.addEventListener("dragleave", () => {
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) globalDropOverlay.classList.add("hidden");
+    });
+    window.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dragDepth = 0;
+      globalDropOverlay.classList.add("hidden");
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+        loadLocalFile(e.dataTransfer.files[0]);
+      }
+    });
 
     runAnalysis();
   </script>

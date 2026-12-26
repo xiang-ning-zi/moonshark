@@ -24,6 +24,8 @@ pub fn decrypt_tls13_record(Bytes, Int32, Int32, Bytes, UInt64, cipher_suite? : 
 
 pub fn decrypt_tls13_records(Bytes, Int32, Int32, Bytes, UInt64, cipher_suite? : UInt32) -> (Array[DecryptedTls13Record], UInt64)
 
+pub fn decrypt_tls13_segment(Bytes, Int32, Int32, Bytes?, UInt64, Bytes?, UInt64, cipher_suite? : UInt32) -> (Array[DecryptedTls13Record], UInt64, UInt64)
+
 pub fn derive_tls13_traffic_keys(Bytes, cipher_suite? : UInt32) -> (Bytes, Bytes)
 
 pub fn encrypt_tls13_record(Bytes, UInt64, Int32, Bytes, cipher_suite? : UInt32) -> Bytes
@@ -39,6 +41,8 @@ pub fn looks_like_tls(Bytes, Int32, Int32) -> Bool
 pub fn parse_quic_long_header(Bytes, Int32, Int32) -> QuicLongHeader raise @bytes.ParseError
 
 pub fn parse_sslkeylog(String) -> TlsKeyLog
+
+pub fn parse_tls13_handshake_certs(Bytes) -> (Array[String], Array[@x509.X509Certificate])
 
 pub fn parse_tls_record(Bytes, Int32, Int32) -> TlsRecord raise @bytes.ParseError
 
@@ -64,6 +68,7 @@ pub(all) struct QuicInitialDecrypted {
   packet_number : UInt64
   payload_len : Int32
   crypto_len : Int32
+  crypto_bytes : Bytes
   inner_tls : TlsRecord?
 }
 

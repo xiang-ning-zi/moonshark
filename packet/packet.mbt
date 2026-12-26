@@ -47,6 +47,7 @@ pub(all) struct DissectedPacket {
   mqtt : @cloud.MqttPacket?
   grpc : @cloud.GrpcMessage?
   raw_data : Bytes
+  mut decrypted_hex : String?
   mut flow_id : Int32?
   mut is_retransmission : Bool
   mut is_out_of_order : Bool
@@ -430,6 +431,19 @@ pub fn dissect_packet(
     mqtt: mqtt_opt,
     grpc: grpc_opt,
     raw_data: data,
+    decrypted_hex: match quic_opt {
+      Some(q) =>
+        match q.decrypted {
+          Some(dec) =>
+            if dec.crypto_bytes.length() > 0 {
+              Some(@bin.to_hex(dec.crypto_bytes))
+            } else {
+              None
+            }
+          None => None
+        }
+      None => None
+    },
     flow_id: None,
     is_retransmission: false,
     is_out_of_order: false,

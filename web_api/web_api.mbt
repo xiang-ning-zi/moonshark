@@ -109,6 +109,38 @@ pub fn export_filtered_pcapng_hex(
 }
 
 ///|
+/// Filter & slice a capture into PCAPNG while applying an optional SSLKEYLOGFILE before filtering.
+#export_name("export_filtered_pcapng_with_keylog_hex")
+pub fn export_filtered_pcapng_with_keylog_hex(
+  sample_id : String,
+  hex_capture : String,
+  filter_query : String,
+  keylog : String,
+) -> String {
+  try {
+    let raw = if hex_capture.length() > 0 {
+      @bin.from_hex(hex_capture)
+    } else {
+      match @samples.generate_sample_by_id(sample_id) {
+        Some(b) => b
+        None =>
+          raise @bin.ParseError::UnsupportedFormat(
+            reason="unknown sample id: \{sample_id}",
+          )
+      }
+    }
+    let (out_bytes, matched) = @moonshark.export_filtered_pcapng(
+      raw,
+      filter_query,
+      keylog~,
+    )
+    "{\"ok\":true,\"matched\":\{matched},\"hex\":\{escape_json_str(@bin.to_hex(out_bytes))}}"
+  } catch {
+    e => "{\"ok\":false,\"error\":\{escape_json_str(e.to_string())}}"
+  }
+}
+
+///|
 /// Generate a structured Markdown incident report from either a built-in sample or local capture hex.
 #export_name("export_markdown_report")
 pub fn export_markdown_report(
@@ -116,12 +148,24 @@ pub fn export_markdown_report(
   hex_capture : String,
   filter_query : String,
 ) -> String {
+  export_markdown_with_keylog(sample_id, hex_capture, filter_query, "")
+}
+
+///|
+/// Generate a Markdown incident report preserving live RFC 8446 TLS 1.3 SSLKEYLOGFILE decryption.
+#export_name("export_markdown_with_keylog")
+pub fn export_markdown_with_keylog(
+  sample_id : String,
+  hex_capture : String,
+  filter_query : String,
+  keylog : String,
+) -> String {
   try {
     let report = if hex_capture.length() > 0 {
       let raw = @bin.from_hex(hex_capture)
-      @moonshark.analyze_capture(raw, filter_query~)
+      @moonshark.analyze_capture(raw, filter_query~, keylog~)
     } else {
-      @moonshark.analyze_sample(sample_id, filter_query~)
+      @moonshark.analyze_sample(sample_id, filter_query~, keylog~)
     }
     let md = @moonshark.format_markdown_report(report)
     "{\"ok\":true,\"markdown\":\{escape_json_str(md)}}"
@@ -138,11 +182,27 @@ pub fn export_csv_report(
   hex_capture : String,
   filter_query : String,
 ) -> String {
+  export_csv_with_keylog(sample_id, hex_capture, filter_query, "")
+}
+
+///|
+/// Export RFC 4180 CSV preserving live RFC 8446 TLS 1.3 SSLKEYLOGFILE decryption.
+#export_name("export_csv_with_keylog")
+pub fn export_csv_with_keylog(
+  sample_id : String,
+  hex_capture : String,
+  filter_query : String,
+  keylog : String,
+) -> String {
   try {
     let report = if hex_capture.length() > 0 {
-      @moonshark.analyze_capture(@bin.from_hex(hex_capture), filter_query~)
+      @moonshark.analyze_capture(
+        @bin.from_hex(hex_capture),
+        filter_query~,
+        keylog~,
+      )
     } else {
-      @moonshark.analyze_sample(sample_id, filter_query~)
+      @moonshark.analyze_sample(sample_id, filter_query~, keylog~)
     }
     "{\"ok\":true,\"csv\":\{escape_json_str(@moonshark.format_csv_report(report))}}"
   } catch {
@@ -158,11 +218,27 @@ pub fn export_mermaid_sequence(
   hex_capture : String,
   filter_query : String,
 ) -> String {
+  export_mermaid_with_keylog(sample_id, hex_capture, filter_query, "")
+}
+
+///|
+/// Export Mermaid `sequenceDiagram` preserving live RFC 8446 TLS 1.3 SSLKEYLOGFILE decryption.
+#export_name("export_mermaid_with_keylog")
+pub fn export_mermaid_with_keylog(
+  sample_id : String,
+  hex_capture : String,
+  filter_query : String,
+  keylog : String,
+) -> String {
   try {
     let report = if hex_capture.length() > 0 {
-      @moonshark.analyze_capture(@bin.from_hex(hex_capture), filter_query~)
+      @moonshark.analyze_capture(
+        @bin.from_hex(hex_capture),
+        filter_query~,
+        keylog~,
+      )
     } else {
-      @moonshark.analyze_sample(sample_id, filter_query~)
+      @moonshark.analyze_sample(sample_id, filter_query~, keylog~)
     }
     "{\"ok\":true,\"mermaid\":\{escape_json_str(@moonshark.format_mermaid_sequence(report))}}"
   } catch {

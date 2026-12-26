@@ -13,6 +13,7 @@ pub(all) struct QuicInitialDecrypted {
   packet_number : UInt64
   payload_len : Int32
   crypto_len : Int32
+  crypto_bytes : Bytes
   inner_tls : TlsRecord?
 }
 
@@ -87,7 +88,7 @@ fn xor_iv_pn(iv12 : Bytes, pn : UInt64) -> Bytes {
 }
 
 ///|
-fn extract_crypto_frame_tls(plain : Bytes) -> (Int32, TlsRecord?) {
+fn extract_crypto_frame_tls(plain : Bytes) -> (Int32, Bytes, TlsRecord?) {
   let n = plain.length()
   let mut pos = 0
   while pos < n {
@@ -105,26 +106,30 @@ fn extract_crypto_frame_tls(plain : Bytes) -> (Int32, TlsRecord?) {
             Some((clen_u, p2)) => {
               let clen = clen_u.to_int()
               if clen > 0 && p2 + clen <= n {
+                let raw_c = @bin.ByteWriter::new(capacity=clen)
                 // Wrap raw TLS 1.3 handshake bytes in a 5-byte TLS Handshake record header
                 let wrap = @bin.ByteWriter::new(capacity=5 + clen)
                 wrap.write_u8(22) // Handshake
                 wrap.write_u16_be(0x0303U)
                 wrap.write_u16_be(clen.reinterpret_as_uint())
                 for k = 0; k < clen; k = k + 1 {
-                  wrap.write_byte(plain[p2 + k])
+                  let b = plain[p2 + k]
+                  raw_c.write_byte(b)
+                  wrap.write_byte(b)
                 }
                 let wb = wrap.to_bytes()
+                let cb = raw_c.to_bytes()
                 let tls_res : Result[TlsRecord, @bin.ParseError] = Ok(
                   parse_tls_record(wb, 0, wb.length()),
                 ) catch {
                   e => Err(e)
                 }
                 match tls_res {
-                  Ok(rec) => return (clen, Some(rec))
-                  Err(_) => return (clen, None)
+                  Ok(rec) => return (clen, cb, Some(rec))
+                  Err(_) => return (clen, cb, None)
                 }
               }
-              return (0, None)
+              return (0, b"", None)
             }
             None => break
           }
@@ -133,7 +138,7 @@ fn extract_crypto_frame_tls(plain : Bytes) -> (Int32, TlsRecord?) {
     }
     break
   }
-  (0, None)
+  (0, b"", None)
 }
 
 ///|
@@ -196,12 +201,15 @@ fn try_decrypt_quic_initial_dir(
     @bin.aes128_gcm_decrypt(key, nonce, aad, ct_w.to_bytes(), tag_w.to_bytes()) {
     None => None
     Some(plain) => {
-      let (crypto_len, inner_tls) = extract_crypto_frame_tls(plain)
+      let (crypto_len, crypto_bytes, inner_tls) = extract_crypto_frame_tls(
+        plain,
+      )
       Some({
         direction: dir_label,
         packet_number: pn,
         payload_len: plain.length(),
         crypto_len,
+        crypto_bytes,
         inner_tls,
       })
     }

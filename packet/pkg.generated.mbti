@@ -57,6 +57,7 @@ pub(all) struct DissectedPacket {
   mqtt : @cloud.MqttPacket?
   grpc : @cloud.GrpcMessage?
   raw_data : Bytes
+  mut decrypted_hex : String?
   mut flow_id : Int32?
   mut is_retransmission : Bool
   mut is_out_of_order : Bool
