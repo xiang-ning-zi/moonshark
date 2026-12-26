@@ -482,3 +482,67 @@ test "Flow RFC 8446 TLS_CHACHA20_POLY1305_SHA256 coalesced NewSessionTicket + HT
   assert_true(has_5xx)
   assert_true(has_leak)
 }
+
+///|
+test "Flow decrypted TLS 1.3 raw non-HTTP app payload & post-handshake-only control record" {
+  let crand = "5555555555555555555555555555555555555555555555555555555555555555"
+  let csec = @bin.from_hex(
+    "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+  )
+  let ssec = @bin.from_hex(
+    "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+  )
+  let kl = @tls.parse_sslkeylog(
+    "CLIENT_TRAFFIC_SECRET_0 \{crand} \{@bin.to_hex(csec)}\nSERVER_TRAFFIC_SECRET_0 \{crand} \{@bin.to_hex(ssec)}\n",
+  )
+  let ch = @tls.build_tls_client_hello(
+    "raw.moonshark.io",
+    [],
+    [0x1301U],
+    [29U],
+    client_random=Some(@bin.from_hex(crand)),
+  )
+  let enc_raw = @tls.encrypt_tls13_record(
+    csec, 0UL, 23, b"CUSTOM_BINARY_PROTO_HELLO",
+  )
+  let enc_ticket = @tls.encrypt_tls13_record(
+    ssec, 0UL, 22, b"\x04\x00\x00\x01\x00",
+  )
+  let p1 = make_tcp_frame(
+    1, 1735400000UL, 0U, "10.9.1.1", "10.9.1.2", 56000U, 443U, 100U, 200U, 0x0018U,
+    65535U, ch,
+  )
+  let p2 = make_tcp_frame(
+    2,
+    1735400000UL,
+    3_000_000U,
+    "10.9.1.1",
+    "10.9.1.2",
+    56000U,
+    443U,
+    100U + ch.length().reinterpret_as_uint(),
+    200U,
+    0x0018U,
+    65535U,
+    enc_raw,
+  )
+  let p3 = make_tcp_frame(
+    3,
+    1735400000UL,
+    6_000_000U,
+    "10.9.1.2",
+    "10.9.1.1",
+    443U,
+    56000U,
+    200U,
+    100U +
+    ch.length().reinterpret_as_uint() +
+    enc_raw.length().reinterpret_as_uint(),
+    0x0018U,
+    65535U,
+    enc_ticket,
+  )
+  let _ = @flow.analyze_flows([p1, p2, p3], keylog=Some(kl))
+  assert_true(p2.info.contains("CUSTOM_BINARY_PROTO_HELLO"))
+  assert_true(p3.info.contains("Post-Handshake Control"))
+}

@@ -114,3 +114,54 @@ test "Copy as cURL: HTTP/1.1 & HTTP/2 HPACK shell-safe escaping, ports, and resp
   )
   assert_true(c2.contains("-H 'content-type: application/json'"))
 }
+
+///|
+test "HTTP/1.1 chunked hex extensions, REST methods & extended-length WebSocket opcodes" {
+  // Chunked body with uppercase/lowercase hex + chunk extension + invalid fallback
+  let chunked = b"0A;ext=1\r\n0123456789\r\n5\r\nabcde\r\n0\r\n\r\n"
+  assert_eq(
+    @http.decode_chunked_body(chunked, 0, chunked.length()),
+    "0123456789abcde",
+  )
+  let bad_chunk = b"ZZZ\r\nhello"
+  assert_eq(@http.decode_chunked_body(bad_chunk, 0, bad_chunk.length()), "")
+
+  // REST methods detection & parsing
+  for meth in ["PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"] {
+    let w = @bin.ByteWriter::new()
+    w.write_ascii("\{meth} /v1/item HTTP/1.1\r\nHost: api.io\r\n\r\n")
+    let raw = w.to_bytes()
+    assert_true(@http.looks_like_http(raw, 0, raw.length()))
+    let parsed = @http.parse_http(raw, 0, raw.length())
+    assert_eq(parsed.method_name, meth)
+  }
+
+  // Unmasked server WebSocket binary/close/ping/pong with 126 extended 16-bit payload length
+  let ws_w = @bin.ByteWriter::new()
+  ws_w.write_u8(0x82) // FIN + Binary
+  ws_w.write_u8(126) // Extended 16-bit length
+  ws_w.write_u16_be(130U)
+  for _i = 0; _i < 130; _i = _i + 1 {
+    ws_w.write_u8(0x41)
+  }
+  let ws_raw = ws_w.to_bytes()
+  let wf = @http.parse_websocket_frame(ws_raw, 0, ws_raw.length())
+  assert_eq(wf.opcode_name(), "Binary")
+  assert_eq(wf.masked, false)
+  assert_eq(wf.payload_len, 130)
+
+  for
+    pair in [
+      (0x88, "Close"),
+      (0x89, "Ping"),
+      (0x8A, "Pong"),
+      (0x80, "Continuation"),
+    ] {
+    let f = @http.parse_websocket_frame(
+      Bytes::makei(2, fn(i) { if i == 0 { pair.0.to_byte() } else { b'\x00' } }),
+      0,
+      2,
+    )
+    assert_eq(f.opcode_name(), pair.1)
+  }
+}

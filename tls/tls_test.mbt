@@ -139,3 +139,42 @@ test "TLS coalesced multi-record segment (ServerHello + Certificate) & weak ciph
   assert_eq(parsed.certs[0].subject_cn, Some("legacy.corp.local"))
   assert_true(parsed.summary().contains("Certificate(legacy.corp.local)"))
 }
+
+///|
+test "TLS cipher suite names, alert descriptions, version names & weak cipher audit tables" {
+  assert_eq(@tls.tls_version_name(0x0300U), "SSL 3.0")
+  assert_eq(@tls.tls_version_name(0x0301U), "TLS 1.0")
+  assert_eq(@tls.tls_version_name(0x0302U), "TLS 1.1")
+  assert_eq(@tls.tls_version_name(0x0303U), "TLS 1.2")
+  assert_eq(@tls.tls_version_name(0x0304U), "TLS 1.3")
+  assert_true(@tls.tls_version_name(0x9999U).contains("0x"))
+
+  for
+    cs in [
+      0x1301U, 0x1302U, 0x1303U, 0xC02FU, 0xC030U, 0xCCA8U, 0x002FU, 0x0035U, 0x0004U,
+      0x0005U, 0x000AU, 0x9999U,
+    ] {
+    assert_true(@tls.cipher_suite_name(cs).length() > 0)
+  }
+  assert_true(@tls.is_weak_cipher(0x0004U))
+  assert_true(@tls.is_weak_cipher(0x0005U))
+  assert_true(@tls.is_weak_cipher(0x000AU))
+  assert_eq(@tls.is_weak_cipher(0x1303U), false)
+
+  for
+    code in [
+      0, 10, 20, 40, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 70, 71, 80, 90, 112,
+      250,
+    ] {
+    assert_true(@tls.tls_alert_description_name(code).length() > 0)
+  }
+  // QUIC long header packet types (0-RTT, Handshake, Retry)
+  for
+    hdr_hex in [
+      "d3 00000001 04 aabbccdd 02 1122 00 4010", "e3 00000001 04 aabbccdd 02 1122 00 4010",
+      "f3 00000001 04 aabbccdd 02 1122 00 4010",
+    ] {
+    let q = @tls.parse_quic_long_header(@bin.from_hex(hdr_hex), 0, 15)
+    assert_true(q.summary().contains("QUIC"))
+  }
+}

@@ -69,7 +69,7 @@ jobs:
           moon build --target js --release
 
   studio-smoke:
-    name: studio v0.8 ESM smoke test
+    name: studio v0.9 ESM smoke test
     runs-on: ubuntu-latest
     needs: check
     steps:
@@ -77,7 +77,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Verify Studio v0.8 exports, 15 captures, RFC 9001 QUIC & RFC 8446 TLS 1.3 Keylog decrypt, Copy as cURL, BPF filter, local A/B Diff & 2k-pkt bench
+      - name: Verify Studio v0.9 exports, 15 captures, RFC 9001 QUIC & multi-cipher RFC 8446 TLS 1.3 (AES-128/256-GCM + HTTP/2 h2) Keylog decrypt, Copy as cURL, BPF, local A/B Diff & 2k-pkt bench
         run: |
           node --input-type=module -e '
             import {
@@ -104,12 +104,12 @@ jobs:
             const q = JSON.parse(analyze_sample_json("quic_v1_http3_decrypted", "quic.decrypted == true"));
             if (!q.ok || q.report.matched_packets !== 2) throw new Error("RFC 9001 QUIC decrypt check failed");
             const kl = get_demo_keylog();
-            const h = JSON.parse(analyze_sample_with_keylog_json("https_tls13_keylog_demo", "http", kl));
-            if (!h.ok || h.report.matched_packets !== 2 || !h.report.packets[0].curl.includes("curl -X POST")) {
-              throw new Error("RFC 8446 TLS 1.3 Keylog decrypt or Copy as cURL failed");
+            const h = JSON.parse(analyze_sample_with_keylog_json("https_tls13_keylog_demo", "http || http2", kl));
+            if (!h.ok || h.report.matched_packets !== 4 || !h.report.packets[0].curl.includes("curl -X POST") || !h.report.packets[2].curl.includes("curl --http2 -X POST")) {
+              throw new Error("Multi-cipher TLS 1.3 Keylog decrypt (HTTP/1.1 + HTTP/2 h2) or Copy as cURL failed");
             }
-            const hHex = JSON.parse(analyze_hex_with_keylog_json(get_sample_hex("https_tls13_keylog_demo"), "http", kl));
-            if (!hHex.ok || hHex.report.matched_packets !== 2) throw new Error("Local hex keylog decrypt failed");
+            const hHex = JSON.parse(analyze_hex_with_keylog_json(get_sample_hex("https_tls13_keylog_demo"), "http || http2", kl));
+            if (!hHex.ok || hHex.report.matched_packets !== 4) throw new Error("Local hex keylog decrypt failed");
             const bpf = JSON.parse(analyze_sample_json("incident_http_502", "src net 10.12.0.0/16 and tcp dst port 80"));
             if (!bpf.ok || bpf.report.matched_packets !== 4) throw new Error("BPF filter check failed");
             const f = JSON.parse(analyze_sample_json("incident_http_502", "ip.addr == 10.12.0.0/16 && tcp.port in {80, 443}"));
@@ -127,5 +127,5 @@ jobs:
             const mm = JSON.parse(export_mermaid_sequence("grpc_protobuf_microservices", "", ""));
             const bn = JSON.parse(run_synthetic_bench_json(2000));
             if (!md.ok || !csv.ok || !mm.ok || !bn.ok || bn.packets !== 2000) throw new Error("Export or bench failed");
-            console.log("Studio v0.8 ESM smoke test passed: 15/15 captures + RFC 9001 QUIC + RFC 8446 TLS 1.3 Keylog + cURL + local A/B Diff + 2k-pkt bench verified.");
+            console.log("Studio v0.9 ESM smoke test passed: 15/15 captures + RFC 9001 QUIC + Multi-Cipher TLS 1.3 (AES-128/256-GCM + HTTP/2 h2) + cURL + local A/B Diff + 2k-pkt bench verified.");
           '
