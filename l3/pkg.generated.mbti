@@ -1,0 +1,89 @@
+// Generated file, DON'T EDIT IT
+package "dianamichaelcruz-star/moonshark/l3"
+
+import {
+  "dianamichaelcruz-star/moonshark/bytes",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn build_ipv4_packet(UInt32, UInt32, Int32, Bytes, ttl? : Int32, identification? : UInt32, dont_fragment? : Bool) -> Bytes
+
+pub fn ip_protocol_name(Int32) -> String
+
+pub fn parse_icmp(Bytes, Int32, Int32, is_v6? : Bool, v6_src? : Bytes?, v6_dst? : Bytes?) -> IcmpPacket raise @bytes.ParseError
+
+pub fn parse_ipv4(Bytes, Int32, Int32) -> Ipv4Packet raise @bytes.ParseError
+
+pub fn parse_ipv6(Bytes, Int32, Int32) -> Ipv6Packet raise @bytes.ParseError
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct IcmpPacket {
+  is_v6 : Bool
+  icmp_type : Int32
+  code : Int32
+  checksum : UInt32
+  checksum_valid : Bool
+  identifier : UInt32?
+  sequence : UInt32?
+  offset : Int32
+  length : Int32
+}
+pub fn IcmpPacket::summary(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Ipv4Packet {
+  version : Int32
+  ihl : Int32
+  dscp : Int32
+  ecn : Int32
+  total_length : Int32
+  identification : UInt32
+  dont_fragment : Bool
+  more_fragments : Bool
+  fragment_offset : Int32
+  ttl : Int32
+  protocol : Int32
+  header_checksum : UInt32
+  checksum_valid : Bool
+  src_ip_raw : UInt32
+  dst_ip_raw : UInt32
+  src_ip : String
+  dst_ip : String
+  header_offset : Int32
+  header_len : Int32
+  payload_offset : Int32
+  payload_len : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Ipv6Packet {
+  version : Int32
+  traffic_class : Int32
+  flow_label : UInt32
+  payload_length : Int32
+  next_header : Int32
+  hop_limit : Int32
+  src_ip_bytes : Bytes
+  dst_ip_bytes : Bytes
+  src_ip : String
+  dst_ip : String
+  extension_headers : Array[Int32]
+  header_offset : Int32
+  header_len : Int32
+  payload_offset : Int32
+  payload_len : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum NetworkPacket {
+  Ipv4(Ipv4Packet)
+  Ipv6(Ipv6Packet)
+}
+
+// Type aliases
+
+// Traits
