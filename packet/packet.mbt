@@ -1,0 +1,730 @@
+///|
+/// A single dissected protocol layer with exact byte offsets for UI tree & hex-view highlighting.
+#derive(Eq, Debug)
+pub(all) struct ProtocolLayer {
+  name : String
+  summary : String
+  offset : Int32
+  length : Int32
+  fields : Array[(String, String)]
+}
+
+///|
+/// Full multi-layer dissected network packet (L2 -> L3 -> L4 -> L7).
+#derive(Eq, Debug)
+pub(all) struct DissectedPacket {
+  index : Int32
+  ts_sec : UInt64
+  ts_nsec : UInt32
+  ts_us : UInt64
+  relative_ms : Double
+  captured_len : Int32
+  original_len : Int32
+  file_offset : Int32
+  src : String
+  dst : String
+  protocol : String
+  info : String
+  layers : Array[ProtocolLayer]
+  link : @l2.LinkFrame?
+  arp : @l2.ArpPacket?
+  ipv4 : @l3.Ipv4Packet?
+  ipv6 : @l3.Ipv6Packet?
+  icmp : @l3.IcmpPacket?
+  tcp : @l4.TcpSegment?
+  udp : @l4.UdpDatagram?
+  dns : @dns.DnsMessage?
+  http : @http.HttpMessage?
+  ws : @http.WebSocketFrame?
+  tls : @tls.TlsRecord?
+  quic : @tls.QuicLongHeader?
+  raw_data : Bytes
+  mut flow_id : Int32?
+  mut is_retransmission : Bool
+  mut is_out_of_order : Bool
+  mut is_zero_window : Bool
+}
+
+///|
+fn format_tcp_options(opts : Array[@l4.TcpOption]) -> String {
+  let sb = StringBuilder()
+  for i = 0; i < opts.length(); i = i + 1 {
+    if i > 0 {
+      sb.write_string(", ")
+    }
+    match opts[i] {
+      Mss(v) => sb.write_string("MSS=\{v}")
+      WindowScale(s) => sb.write_string("WS=\{s}")
+      SackPermitted => sb.write_string("SACK_PERM")
+      Sack(blocks) => sb.write_string("SACK(\{blocks.length()} blocks)")
+      Timestamp(tsval~, tsecr~) =>
+        sb.write_string("TSval=\{tsval} TSecr=\{tsecr}")
+      Unknown(kind~, len~) => sb.write_string("Opt(\{kind}, \{len}B)")
+    }
+  }
+  sb.to_string()
+}
+
+///|
+/// Dissect a raw captured frame through L2, L3, L4, and L7 protocols.
+/// Never throws on malformed inner layers: records partial dissection cleanly.
+pub fn dissect_packet(
+  raw : @pcap.RawPacket,
+  base_ts_us~ : UInt64 = 0UL,
+) -> DissectedPacket {
+  let data = raw.data
+  let ts_us = raw.timestamp_us()
+  let rel_us = if base_ts_us > 0UL && ts_us >= base_ts_us {
+    ts_us - base_ts_us
+  } else {
+    0UL
+  }
+  let relative_ms = rel_us.to_double() / 1000.0
+  let layers : Array[ProtocolLayer] = []
+  let mut src = "unknown"
+  let mut dst = "unknown"
+  let mut protocol = raw.link_type.name()
+  let mut info = "Raw frame (\{data.length()} bytes)"
+
+  let mut link_opt : @l2.LinkFrame? = None
+  let mut arp_opt : @l2.ArpPacket? = None
+  let mut ipv4_opt : @l3.Ipv4Packet? = None
+  let mut ipv6_opt : @l3.Ipv6Packet? = None
+  let mut icmp_opt : @l3.IcmpPacket? = None
+  let mut tcp_opt : @l4.TcpSegment? = None
+  let mut udp_opt : @l4.UdpDatagram? = None
+  let mut dns_opt : @dns.DnsMessage? = None
+  let mut http_opt : @http.HttpMessage? = None
+  let mut ws_opt : @http.WebSocketFrame? = None
+  let mut tls_opt : @tls.TlsRecord? = None
+  let mut quic_opt : @tls.QuicLongHeader? = None
+
+  // Frame meta layer
+  layers.push({
+    name: "Frame",
+    summary: "Frame #\{raw.index}: \{data.length()} bytes on wire (\{raw.original_len} bytes)",
+    offset: 0,
+    length: data.length(),
+    fields: [
+      ("Frame Number", raw.index.to_string()),
+      ("Captured Length", "\{data.length()} bytes"),
+      ("Original Length", "\{raw.original_len} bytes"),
+      ("Link Type", raw.link_type.name()),
+      ("Timestamp (epoch sec)", "\{raw.ts_sec}.\{raw.ts_nsec}"),
+    ],
+  })
+
+  // L2
+  let link_res : Result[@l2.LinkFrame, @bin.ParseError] = Ok(
+    @l2.parse_link_frame(data, raw.link_type),
+  ) catch {
+    e => Err(e)
+  }
+  match link_res {
+    Err(e) => info = "L2 parse error: \{e}"
+    Ok(lf) => {
+      link_opt = Some(lf)
+      src = lf.src_mac
+      dst = lf.dst_mac
+      protocol = @l2.ethertype_name(lf.ethertype)
+      let l2_fields : Array[(String, String)] = [
+        ("Source MAC", lf.src_mac),
+        ("Destination MAC", lf.dst_mac),
+        ("EtherType", "\{@l2.ethertype_name(lf.ethertype)} (0x\{lf.ethertype})"),
+      ]
+      for v in lf.vlans {
+        l2_fields.push(("802.1Q VLAN", "VID=\{v.vid}, PCP=\{v.pcp}"))
+      }
+      if lf.header_len > 0 {
+        layers.push({
+          name: "Ethernet II",
+          summary: "Src: \{lf.src_mac}, Dst: \{lf.dst_mac}",
+          offset: lf.header_offset,
+          length: lf.header_len,
+          fields: l2_fields,
+        })
+      }
+
+      // L3 dispatch
+      match lf.ethertype {
+        0x0806U => {
+          let arp_res : Result[@l2.ArpPacket, @bin.ParseError] = Ok(
+            @l2.parse_arp(data, lf.payload_offset, lf.payload_len),
+          ) catch {
+            e => Err(e)
+          }
+          match arp_res {
+            Ok(a) => {
+              arp_opt = Some(a)
+              src = a.sender_ip
+              dst = a.target_ip
+              protocol = "ARP"
+              info = if a.opcode == 1U {
+                "Who has \{a.target_ip}? Tell \{a.sender_ip}"
+              } else {
+                "\{a.sender_ip} is at \{a.sender_mac}"
+              }
+              layers.push({
+                name: "ARP",
+                summary: "ARP \{a.opcode_name()}",
+                offset: a.offset,
+                length: a.length,
+                fields: [
+                  ("Opcode", "\{a.opcode_name()} (\{a.opcode})"),
+                  ("Sender MAC", a.sender_mac),
+                  ("Sender IP", a.sender_ip),
+                  ("Target MAC", a.target_mac),
+                  ("Target IP", a.target_ip),
+                ],
+              })
+            }
+            Err(e) => info = "Malformed ARP: \{e}"
+          }
+        }
+        0x0800U => {
+          let ip_res : Result[@l3.Ipv4Packet, @bin.ParseError] = Ok(
+            @l3.parse_ipv4(data, lf.payload_offset, lf.payload_len),
+          ) catch {
+            e => Err(e)
+          }
+          match ip_res {
+            Ok(ip) => {
+              ipv4_opt = Some(ip)
+              src = ip.src_ip
+              dst = ip.dst_ip
+              protocol = @l3.ip_protocol_name(ip.protocol)
+              info = "IPv4 \{ip.src_ip} -> \{ip.dst_ip} proto=\{protocol}"
+              layers.push({
+                name: "IPv4",
+                summary: "Src: \{ip.src_ip}, Dst: \{ip.dst_ip}, TTL: \{ip.ttl}",
+                offset: ip.header_offset,
+                length: ip.header_len,
+                fields: [
+                  ("Source Address", ip.src_ip),
+                  ("Destination Address", ip.dst_ip),
+                  ("Header Length", "\{ip.header_len} bytes (IHL=\{ip.ihl})"),
+                  ("Total Length", "\{ip.total_length} bytes"),
+                  ("TTL", ip.ttl.to_string()),
+                  (
+                    "Protocol",
+                    "\{@l3.ip_protocol_name(ip.protocol)} (\{ip.protocol})",
+                  ),
+                  (
+                    "Header Checksum",
+                    if ip.checksum_valid {
+                      "0x\{ip.header_checksum} [valid]"
+                    } else {
+                      "0x\{ip.header_checksum} [INVALID]"
+                    },
+                  ),
+                ],
+              })
+              dissect_l4(
+                data,
+                ip.protocol,
+                ip.payload_offset,
+                ip.payload_len,
+                Some(ip.src_ip_raw),
+                Some(ip.dst_ip_raw),
+                None,
+                None,
+                layers,
+                fn(p, i, ic, t, u, d, h, w, tl, q) {
+                  protocol = p
+                  info = i
+                  icmp_opt = ic
+                  tcp_opt = t
+                  udp_opt = u
+                  dns_opt = d
+                  http_opt = h
+                  ws_opt = w
+                  tls_opt = tl
+                  quic_opt = q
+                },
+              )
+            }
+            Err(e) => info = "Malformed IPv4: \{e}"
+          }
+        }
+        0x86DDU => {
+          let ip6_res : Result[@l3.Ipv6Packet, @bin.ParseError] = Ok(
+            @l3.parse_ipv6(data, lf.payload_offset, lf.payload_len),
+          ) catch {
+            e => Err(e)
+          }
+          match ip6_res {
+            Ok(ip6) => {
+              ipv6_opt = Some(ip6)
+              src = ip6.src_ip
+              dst = ip6.dst_ip
+              protocol = @l3.ip_protocol_name(ip6.next_header)
+              info = "IPv6 \{ip6.src_ip} -> \{ip6.dst_ip} next=\{protocol}"
+              layers.push({
+                name: "IPv6",
+                summary: "Src: \{ip6.src_ip}, Dst: \{ip6.dst_ip}, Hop Limit: \{ip6.hop_limit}",
+                offset: ip6.header_offset,
+                length: ip6.header_len,
+                fields: [
+                  ("Source Address", ip6.src_ip),
+                  ("Destination Address", ip6.dst_ip),
+                  ("Payload Length", "\{ip6.payload_length} bytes"),
+                  (
+                    "Next Header",
+                    "\{@l3.ip_protocol_name(ip6.next_header)} (\{ip6.next_header})",
+                  ),
+                  ("Hop Limit", ip6.hop_limit.to_string()),
+                ],
+              })
+              dissect_l4(
+                data,
+                ip6.next_header,
+                ip6.payload_offset,
+                ip6.payload_len,
+                None,
+                None,
+                Some(ip6.src_ip_bytes),
+                Some(ip6.dst_ip_bytes),
+                layers,
+                fn(p, i, ic, t, u, d, h, w, tl, q) {
+                  protocol = p
+                  info = i
+                  icmp_opt = ic
+                  tcp_opt = t
+                  udp_opt = u
+                  dns_opt = d
+                  http_opt = h
+                  ws_opt = w
+                  tls_opt = tl
+                  quic_opt = q
+                },
+              )
+            }
+            Err(e) => info = "Malformed IPv6: \{e}"
+          }
+        }
+        _ => ()
+      }
+    }
+  }
+
+  {
+    index: raw.index,
+    ts_sec: raw.ts_sec,
+    ts_nsec: raw.ts_nsec,
+    ts_us,
+    relative_ms,
+    captured_len: data.length(),
+    original_len: raw.original_len.reinterpret_as_int(),
+    file_offset: raw.file_offset,
+    src,
+    dst,
+    protocol,
+    info,
+    layers,
+    link: link_opt,
+    arp: arp_opt,
+    ipv4: ipv4_opt,
+    ipv6: ipv6_opt,
+    icmp: icmp_opt,
+    tcp: tcp_opt,
+    udp: udp_opt,
+    dns: dns_opt,
+    http: http_opt,
+    ws: ws_opt,
+    tls: tls_opt,
+    quic: quic_opt,
+    raw_data: data,
+    flow_id: None,
+    is_retransmission: false,
+    is_out_of_order: false,
+    is_zero_window: false,
+  }
+}
+
+///|
+fn dissect_l4(
+  data : Bytes,
+  proto : Int32,
+  offset : Int32,
+  len : Int32,
+  v4_src : UInt32?,
+  v4_dst : UInt32?,
+  v6_src : Bytes?,
+  v6_dst : Bytes?,
+  layers : Array[ProtocolLayer],
+  on_result : (
+    String,
+    String,
+    @l3.IcmpPacket?,
+    @l4.TcpSegment?,
+    @l4.UdpDatagram?,
+    @dns.DnsMessage?,
+    @http.HttpMessage?,
+    @http.WebSocketFrame?,
+    @tls.TlsRecord?,
+    @tls.QuicLongHeader?,
+  ) -> Unit,
+) -> Unit {
+  if proto == 1 || proto == 58 {
+    let is_v6 = proto == 58
+    let res : Result[@l3.IcmpPacket, @bin.ParseError] = Ok(
+      @l3.parse_icmp(data, offset, len, is_v6~, v6_src~, v6_dst~),
+    ) catch {
+      e => Err(e)
+    }
+    match res {
+      Ok(ic) => {
+        let pname = if is_v6 { "ICMPv6" } else { "ICMP" }
+        layers.push({
+          name: pname,
+          summary: ic.summary(),
+          offset: ic.offset,
+          length: ic.length,
+          fields: [
+            ("Type", ic.icmp_type.to_string()),
+            ("Code", ic.code.to_string()),
+            (
+              "Checksum",
+              if ic.checksum_valid {
+                "0x\{ic.checksum} [valid]"
+              } else {
+                "0x\{ic.checksum} [INVALID]"
+              },
+            ),
+            ("Summary", ic.summary()),
+          ],
+        })
+        on_result(
+          pname,
+          ic.summary(),
+          Some(ic),
+          None,
+          None,
+          None,
+          None,
+          None,
+          None,
+          None,
+        )
+      }
+      Err(_) => ()
+    }
+  } else if proto == 6 {
+    let res : Result[@l4.TcpSegment, @bin.ParseError] = Ok(
+      @l4.parse_tcp(data, offset, len, v4_src~, v4_dst~),
+    ) catch {
+      e => Err(e)
+    }
+    match res {
+      Ok(tcp) => {
+        let tcp_fields : Array[(String, String)] = [
+          ("Source Port", tcp.src_port.to_string()),
+          ("Destination Port", tcp.dst_port.to_string()),
+          ("Sequence Number", tcp.seq.to_string()),
+          ("Acknowledgment Number", tcp.ack.to_string()),
+          ("Flags", tcp.flags.label()),
+          ("Window Size", tcp.window.to_string()),
+          ("Payload Length", "\{tcp.payload_len} bytes"),
+        ]
+        match tcp.checksum_valid {
+          Some(true) =>
+            tcp_fields.push(("Checksum", "0x\{tcp.checksum} [valid]"))
+          Some(false) =>
+            tcp_fields.push(("Checksum", "0x\{tcp.checksum} [INVALID]"))
+          None => tcp_fields.push(("Checksum", "0x\{tcp.checksum}"))
+        }
+        if tcp.options.length() > 0 {
+          tcp_fields.push(("Options", format_tcp_options(tcp.options)))
+        }
+        layers.push({
+          name: "TCP",
+          summary: "\{tcp.src_port} -> \{tcp.dst_port} \{tcp.flags.label()} Seq=\{tcp.seq} Ack=\{tcp.ack} Win=\{tcp.window} Len=\{tcp.payload_len}",
+          offset: tcp.header_offset,
+          length: tcp.header_len,
+          fields: tcp_fields,
+        })
+
+        let mut top_proto = "TCP"
+        let mut top_info = "\{tcp.src_port} -> \{tcp.dst_port} \{tcp.flags.label()} Seq=\{tcp.seq} Ack=\{tcp.ack} Win=\{tcp.window} Len=\{tcp.payload_len}"
+        let mut http_opt : @http.HttpMessage? = None
+        let mut ws_opt : @http.WebSocketFrame? = None
+        let mut tls_opt : @tls.TlsRecord? = None
+
+        if tcp.payload_len > 0 {
+          if @tls.looks_like_tls(data, tcp.payload_offset, tcp.payload_len) {
+            let tls_res : Result[@tls.TlsRecord, @bin.ParseError] = Ok(
+              @tls.parse_tls_record(data, tcp.payload_offset, tcp.payload_len),
+            ) catch {
+              e => Err(e)
+            }
+            match tls_res {
+              Ok(tl) => {
+                tls_opt = Some(tl)
+                top_proto = "TLS"
+                top_info = tl.summary()
+                let tfields : Array[(String, String)] = [
+                  ("Version", tl.effective_version),
+                  ("Record Length", "\{tl.record_length} bytes"),
+                ]
+                match tl.sni {
+                  Some(s) => tfields.push(("SNI", s))
+                  None => ()
+                }
+                if tl.alpn.length() > 0 {
+                  let sb = StringBuilder()
+                  for i = 0; i < tl.alpn.length(); i = i + 1 {
+                    if i > 0 {
+                      sb.write_string(", ")
+                    }
+                    sb.write_string(tl.alpn[i])
+                  }
+                  tfields.push(("ALPN", sb.to_string()))
+                }
+                match tl.selected_cipher {
+                  Some(c) =>
+                    tfields.push(("Selected Cipher", @tls.cipher_suite_name(c)))
+                  None => ()
+                }
+                match tl.ja3_hash {
+                  Some(h) => tfields.push(("JA3 Fingerprint", h))
+                  None => ()
+                }
+                match tl.ja3_string {
+                  Some(js) => tfields.push(("JA3 String", js))
+                  None => ()
+                }
+                layers.push({
+                  name: "TLS",
+                  summary: tl.summary(),
+                  offset: tl.offset,
+                  length: tl.length,
+                  fields: tfields,
+                })
+              }
+              Err(_) => ()
+            }
+          } else if @http.looks_like_http(
+              data,
+              tcp.payload_offset,
+              tcp.payload_len,
+            ) {
+            let http_res : Result[@http.HttpMessage, @bin.ParseError] = Ok(
+              @http.parse_http(data, tcp.payload_offset, tcp.payload_len),
+            ) catch {
+              e => Err(e)
+            }
+            match http_res {
+              Ok(h) => {
+                http_opt = Some(h)
+                top_proto = "HTTP"
+                top_info = h.summary()
+                let hfields : Array[(String, String)] = []
+                if h.is_request {
+                  hfields.push(("Method", h.method_name))
+                  hfields.push(("URI", h.uri))
+                } else {
+                  hfields.push(("Status", "\{h.status_code} \{h.reason}"))
+                }
+                for kv in h.headers {
+                  hfields.push((kv.0, kv.1))
+                }
+                if h.body_preview.length() > 0 {
+                  hfields.push(("Body Preview", h.body_preview))
+                }
+                layers.push({
+                  name: "HTTP",
+                  summary: h.summary(),
+                  offset: h.offset,
+                  length: h.length,
+                  fields: hfields,
+                })
+              }
+              Err(_) => ()
+            }
+          } else if tcp.src_port == 8080U ||
+            tcp.dst_port == 8080U ||
+            tcp.src_port == 8765U ||
+            tcp.dst_port == 8765U {
+            let b0 = data[tcp.payload_offset].to_int()
+            let op = b0 & 0x0F
+            if (b0 & 0x70) == 0 &&
+              (op == 1 || op == 2 || op == 8 || op == 9 || op == 10) {
+              let ws_res : Result[@http.WebSocketFrame, @bin.ParseError] = Ok(
+                @http.parse_websocket_frame(
+                  data,
+                  tcp.payload_offset,
+                  tcp.payload_len,
+                ),
+              ) catch {
+                e => Err(e)
+              }
+              match ws_res {
+                Ok(w) => {
+                  ws_opt = Some(w)
+                  top_proto = "WebSocket"
+                  top_info = "WS \{w.opcode_name()} (\{w.payload_len}B) \{w.payload_text}"
+                  layers.push({
+                    name: "WebSocket",
+                    summary: top_info,
+                    offset: w.offset,
+                    length: w.length,
+                    fields: [
+                      ("FIN", w.fin.to_string()),
+                      ("Opcode", "\{w.opcode_name()} (\{w.opcode})"),
+                      ("Masked", w.masked.to_string()),
+                      ("Payload Length", w.payload_len.to_string()),
+                      ("Payload", w.payload_text),
+                    ],
+                  })
+                }
+                Err(_) => ()
+              }
+            }
+          }
+        }
+
+        on_result(
+          top_proto,
+          top_info,
+          None,
+          Some(tcp),
+          None,
+          None,
+          http_opt,
+          ws_opt,
+          tls_opt,
+          None,
+        )
+      }
+      Err(_) => ()
+    }
+  } else if proto == 17 {
+    let res : Result[@l4.UdpDatagram, @bin.ParseError] = Ok(
+      @l4.parse_udp(data, offset, len, v4_src~, v4_dst~),
+    ) catch {
+      e => Err(e)
+    }
+    match res {
+      Ok(udp) => {
+        let ufields : Array[(String, String)] = [
+          ("Source Port", udp.src_port.to_string()),
+          ("Destination Port", udp.dst_port.to_string()),
+          ("Length", "\{udp.length} bytes"),
+          ("Payload Length", "\{udp.payload_len} bytes"),
+        ]
+        match udp.checksum_valid {
+          Some(true) => ufields.push(("Checksum", "0x\{udp.checksum} [valid]"))
+          Some(false) =>
+            ufields.push(("Checksum", "0x\{udp.checksum} [INVALID]"))
+          None => ufields.push(("Checksum", "0x\{udp.checksum}"))
+        }
+        layers.push({
+          name: "UDP",
+          summary: "\{udp.src_port} -> \{udp.dst_port} Len=\{udp.payload_len}",
+          offset: udp.header_offset,
+          length: udp.header_len,
+          fields: ufields,
+        })
+
+        let mut top_proto = "UDP"
+        let mut top_info = "\{udp.src_port} -> \{udp.dst_port} Len=\{udp.payload_len}"
+        let mut dns_opt : @dns.DnsMessage? = None
+        let mut quic_opt : @tls.QuicLongHeader? = None
+
+        if udp.payload_len > 0 {
+          if udp.src_port == 53U ||
+            udp.dst_port == 53U ||
+            udp.src_port == 5353U ||
+            udp.dst_port == 5353U {
+            let dns_res : Result[@dns.DnsMessage, @bin.ParseError] = Ok(
+              @dns.parse_dns(data, udp.payload_offset, udp.payload_len),
+            ) catch {
+              e => Err(e)
+            }
+            match dns_res {
+              Ok(d) => {
+                dns_opt = Some(d)
+                top_proto = "DNS"
+                top_info = d.summary()
+                let dfields : Array[(String, String)] = [
+                  ("Transaction ID", "0x\{d.tx_id}"),
+                  ("Kind", if d.is_response { "Response" } else { "Query" }),
+                  ("RCODE", "\{@dns.rcode_name(d.rcode)} (\{d.rcode})"),
+                ]
+                for q in d.questions {
+                  dfields.push(
+                    ("Question", "\{@dns.rtype_name(q.qtype)} \{q.name}"),
+                  )
+                }
+                for a in d.answers {
+                  dfields.push(
+                    (
+                      "Answer",
+                      "\{a.name} \{@dns.rtype_name(a.rtype)} TTL=\{a.ttl} -> \{a.rdata_summary}",
+                    ),
+                  )
+                }
+                layers.push({
+                  name: "DNS",
+                  summary: d.summary(),
+                  offset: d.offset,
+                  length: d.length,
+                  fields: dfields,
+                })
+              }
+              Err(_) => ()
+            }
+          } else if @tls.looks_like_quic_long(
+              data,
+              udp.payload_offset,
+              udp.payload_len,
+            ) {
+            let q_res : Result[@tls.QuicLongHeader, @bin.ParseError] = Ok(
+              @tls.parse_quic_long_header(
+                data,
+                udp.payload_offset,
+                udp.payload_len,
+              ),
+            ) catch {
+              e => Err(e)
+            }
+            match q_res {
+              Ok(q) => {
+                quic_opt = Some(q)
+                top_proto = "QUIC"
+                top_info = "\{q.version_name} \{q.packet_type} DCID=\{q.dcid_hex}"
+                layers.push({
+                  name: "QUIC",
+                  summary: top_info,
+                  offset: q.offset,
+                  length: q.length,
+                  fields: [
+                    ("Version", q.version_name),
+                    ("Packet Type", q.packet_type),
+                    ("DCID", q.dcid_hex),
+                    ("SCID", q.scid_hex),
+                    ("Token Length", q.token_len.to_string()),
+                  ],
+                })
+              }
+              Err(_) => ()
+            }
+          }
+        }
+        on_result(
+          top_proto,
+          top_info,
+          None,
+          None,
+          Some(udp),
+          dns_opt,
+          None,
+          None,
+          None,
+          quic_opt,
+        )
+      }
+      Err(_) => ()
+    }
+  }
+}

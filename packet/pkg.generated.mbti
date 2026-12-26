@@ -1,0 +1,66 @@
+// Generated file, DON'T EDIT IT
+package "dianamichaelcruz-star/moonshark/packet"
+
+import {
+  "dianamichaelcruz-star/moonshark/dns",
+  "dianamichaelcruz-star/moonshark/http",
+  "dianamichaelcruz-star/moonshark/l2",
+  "dianamichaelcruz-star/moonshark/l3",
+  "dianamichaelcruz-star/moonshark/l4",
+  "dianamichaelcruz-star/moonshark/pcap",
+  "dianamichaelcruz-star/moonshark/tls",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn dissect_packet(@pcap.RawPacket, base_ts_us? : UInt64) -> DissectedPacket
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct DissectedPacket {
+  index : Int32
+  ts_sec : UInt64
+  ts_nsec : UInt32
+  ts_us : UInt64
+  relative_ms : Double
+  captured_len : Int32
+  original_len : Int32
+  file_offset : Int32
+  src : String
+  dst : String
+  protocol : String
+  info : String
+  layers : Array[ProtocolLayer]
+  link : @l2.LinkFrame?
+  arp : @l2.ArpPacket?
+  ipv4 : @l3.Ipv4Packet?
+  ipv6 : @l3.Ipv6Packet?
+  icmp : @l3.IcmpPacket?
+  tcp : @l4.TcpSegment?
+  udp : @l4.UdpDatagram?
+  dns : @dns.DnsMessage?
+  http : @http.HttpMessage?
+  ws : @http.WebSocketFrame?
+  tls : @tls.TlsRecord?
+  quic : @tls.QuicLongHeader?
+  raw_data : Bytes
+  mut flow_id : Int32?
+  mut is_retransmission : Bool
+  mut is_out_of_order : Bool
+  mut is_zero_window : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ProtocolLayer {
+  name : String
+  summary : String
+  offset : Int32
+  length : Int32
+  fields : Array[(String, String)]
+}
+
+// Type aliases
+
+// Traits
