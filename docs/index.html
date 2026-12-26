@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MoonShark Studio v2 — Pure MoonBit Zero-Upload PCAP/PCAPNG Analyzer</title>
+  <title>MoonShark Studio v3 — Pure MoonBit Zero-Upload PCAP/PCAPNG Analyzer</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -36,10 +36,10 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
       flex-wrap: wrap;
     }
-    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
     .brand h1 { margin: 0; font-size: 19px; letter-spacing: 0.4px; }
     .pill {
       font-size: 11px;
@@ -85,6 +85,8 @@
       border-color: var(--accent);
       color: #fff;
     }
+    .btn-ok { border-color: rgba(52, 211, 153, 0.45); color: #6ee7b7; }
+    .btn-purple { border-color: rgba(129, 140, 248, 0.5); color: #c7d2fe; }
     .drop-zone {
       border: 1px dashed var(--accent);
       background: rgba(56, 189, 248, 0.06);
@@ -214,6 +216,9 @@
     .p-HTTP2 { background: rgba(16, 185, 129, 0.25); color: #34d399; }
     .p-DNS { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
     .p-DHCP { background: rgba(232, 121, 249, 0.22); color: #f0abfc; }
+    .p-Redis { background: rgba(248, 113, 113, 0.22); color: #fca5a5; }
+    .p-PostgreSQL { background: rgba(96, 165, 250, 0.22); color: #93c5fd; }
+    .p-SSH { background: rgba(250, 204, 21, 0.22); color: #fde047; }
     .p-TCP { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
     .p-UDP { background: rgba(251, 191, 36, 0.18); color: #fde68a; }
     .p-QUIC { background: rgba(244, 114, 182, 0.2); color: #f9a8d4; }
@@ -236,7 +241,7 @@
     }
     .visual-grid {
       display: grid;
-      grid-template-columns: 1.8fr 1fr;
+      grid-template-columns: 1.55fr 1fr;
       gap: 14px;
       align-items: start;
     }
@@ -288,27 +293,54 @@
     .sev-WARNING { color: var(--warn); font-weight: 700; }
     .sev-INFO { color: var(--accent); font-weight: 700; }
     .flow-card {
-      padding: 12px 14px;
+      padding: 14px;
       border-bottom: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
     }
-    pre.stream-box {
+    .follow-box {
       background: #080d1a;
       border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 300px;
+      overflow: auto;
+    }
+    .turn-row {
       border-radius: 6px;
-      padding: 8px 10px;
+      padding: 7px 10px;
       font-family: var(--mono);
       font-size: 11.5px;
-      overflow-x: auto;
-      margin: 0;
-      color: #cbd5e1;
-      max-height: 120px;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .turn-cli {
+      background: rgba(248, 113, 113, 0.10);
+      border-left: 3px solid #f87171;
+      color: #fecaca;
+    }
+    .turn-srv {
+      background: rgba(56, 189, 248, 0.10);
+      border-left: 3px solid #38bdf8;
+      color: #bae6fd;
+    }
+    .turn-meta {
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-bottom: 3px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
     .svg-wrap { padding: 12px; overflow: auto; background: #090e1c; }
     .ladder-row { cursor: pointer; }
     .ladder-row:hover rect.row-bg { fill: rgba(56, 189, 248, 0.10); }
+    .topo-node { cursor: pointer; }
+    .topo-node:hover circle { stroke-width: 3; filter: brightness(1.2); }
     .bar-row { margin-bottom: 10px; }
     .bar-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; font-family: var(--mono); }
     .bar-track { height: 10px; background: #0b1224; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
@@ -330,6 +362,20 @@
       color: var(--ok);
       font-size: 12px;
       line-height: 1.6;
+      white-space: pre-wrap;
+    }
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: #172554;
+      color: #e0f2fe;
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+      z-index: 99;
     }
     .hidden { display: none !important; }
   </style>
@@ -337,20 +383,23 @@
 <body>
   <header>
     <div class="brand">
-      <h1>🦈 MoonShark Studio</h1>
+      <h1>🦈 MoonShark Studio v3</h1>
       <span class="pill">100% Pure MoonBit · Zero FFI</span>
       <span class="pill pill-green">Zero-Upload Client-Side</span>
-      <span class="pill pill-purple">JA3 / JA4 · DHCP · HTTP/2 · CIDR DSL</span>
+      <span class="pill pill-purple">L2–L7 · Redis/PG/SSH · JA3/JA4 · CIDR DSL</span>
     </div>
     <div class="row">
-      <button class="action-btn" id="downloadPcapBtn">⬇ Download Current Capture</button>
+      <button class="action-btn btn-ok" id="exportFilteredBtn" title="tshark -Y 过滤切包导出为新 .pcapng">✂ 导出过滤后 .pcapng</button>
+      <button class="action-btn btn-purple" id="exportMdBtn" title="导出并复制 Markdown 排障报告">📝 导出 Markdown 报告</button>
+      <button class="action-btn" id="downloadPcapBtn">⬇ 原始抓包</button>
+      <a class="action-btn" style="text-decoration:none" href="https://mooncakes.io/docs/xiang-ning-zi/moonshark" target="_blank">mooncakes.io ↗</a>
       <a class="action-btn" style="text-decoration:none" href="https://github.com/xiang-ning-zi/moonshark" target="_blank">GitHub ↗</a>
     </div>
   </header>
 
   <section class="toolbar">
     <div class="row" id="sampleButtons">
-      <span style="font-size:12px;color:var(--muted)">内置真实故障样例（7套）：</span>
+      <span style="font-size:12px;color:var(--muted)">内置真实故障样例（9套）：</span>
     </div>
     <div class="row">
       <label class="drop-zone" id="dropZone">
@@ -361,7 +410,7 @@
         <input
           id="filterInput"
           class="filter-input"
-          placeholder='Wireshark 过滤表达式，如：ip.addr == 10.12.0.0/16 && tcp.port in {80, 443} || tls.alert'
+          placeholder='Wireshark 过滤表达式：如 ip.addr == 10.40.0.0/16 && (redis.is_error || pg.sqlstate == "40P01")'
         />
         <button class="action-btn" id="applyFilterBtn">应用过滤</button>
         <button class="action-btn" id="clearFilterBtn">清除</button>
@@ -369,24 +418,24 @@
     </div>
     <div class="row" style="font-size:11.5px;color:var(--muted)">
       <span>快捷过滤：</span>
+      <button class="sample-btn quick-f" data-q='redis.is_error || pg.is_error'>Redis / PG 故障</button>
+      <button class="sample-btn quick-f" data-q="ssh || ipv6">SSH / IPv6 审计</button>
       <button class="sample-btn quick-f" data-q="ip.addr == 10.12.0.0/16 && tcp.port in {80, 443}">CIDR + 集合 in</button>
       <button class="sample-btn quick-f" data-q="tcp.retrans || tcp.zero_window || tcp.flags.rst">TCP 异常</button>
-      <button class="sample-btn quick-f" data-q="http.status >= 500 || http2.error">HTTP 5xx / H2 错误</button>
       <button class="sample-btn quick-f" data-q='tls.ja4 startswith "t13d" || tls.alert'>TLS JA4 / 告警</button>
       <button class="sample-btn quick-f" data-q='dhcp || http2.type in {"SETTINGS", "GOAWAY"}'>DHCP / HTTP/2</button>
-      <button class="sample-btn quick-f" data-q="dns.rcode == 3 || quic">DNS NXDOMAIN / QUIC</button>
       <span id="filterErr" class="filter-err"></span>
       <span id="filterAstBadge" class="ast-bar hidden"></span>
     </div>
   </section>
 
-  <div class="stats-bar" id="statsBar">正在加载纯 MoonBit 解析引擎...</div>
+  <div class="stats-bar" id="statsBar">正在加载纯 MoonBit v0.3.0 解析引擎...</div>
 
   <div class="tabs">
     <div class="tab active" data-tab="packets">📦 分包与字节级解析</div>
-    <div class="tab" data-tab="visual">📊 交互时序图与基准测试</div>
+    <div class="tab" data-tab="visual">📊 时序图 · 网络拓扑 · 基准压测</div>
     <div class="tab" data-tab="diagnostics">🚨 自动故障诊断 (<span id="diagBadge">0</span>)</div>
-    <div class="tab" data-tab="flows">🔀 TCP 流重组 (<span id="flowBadge">0</span>)</div>
+    <div class="tab" data-tab="flows">🔀 Follow TCP Stream 红蓝流重组 (<span id="flowBadge">0</span>)</div>
   </div>
 
   <main>
@@ -433,12 +482,21 @@
     </section>
 
     <section id="tab-visual" class="visual-grid hidden">
-      <div class="card">
-        <div class="card-hdr">
-          <span>Interactive Packet Sequence Ladder Diagram（点击任意时序箭头跳转至该帧字节详情）</span>
-          <span style="font-size:11px;color:var(--accent)">红/橙虚线 = 异常帧</span>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="card">
+          <div class="card-hdr">
+            <span>Interactive Packet Sequence Ladder Diagram（点击箭头直达帧字节详情）</span>
+            <span style="font-size:11px;color:var(--accent)">红虚线 = 异常帧</span>
+          </div>
+          <div class="svg-wrap" id="sequenceSvgWrap"></div>
         </div>
-        <div class="svg-wrap" id="sequenceSvgWrap"></div>
+        <div class="card">
+          <div class="card-hdr">
+            <span>🕸 Interactive Host Communication Topology Graph（点击节点过滤该主机流量）</span>
+            <span style="font-size:11px;color:#fca5a5">红弧 = 含异常/攻击连接</span>
+          </div>
+          <div class="svg-wrap" id="topologySvgWrap"></div>
+        </div>
       </div>
       <div style="display:flex;flex-direction:column;gap:14px">
         <div class="card">
@@ -448,8 +506,8 @@
         <div class="card">
           <div class="card-hdr"><span>⚡ Live In-Browser MoonBit Benchmark</span></div>
           <div class="bench-box">
-            <div>直接在当前浏览器中反复调用纯 MoonBit 解析引擎，对 5,000 个真实封装数据包执行完整 L2–L7 解码、TCP 流重组与 12 类异常诊断：</div>
-            <button class="action-btn" id="runBenchBtn" style="align-self:flex-start;border-color:var(--ok);color:var(--ok)">▶ 运行 5,000 包吞吐量实测</button>
+            <div>直接在当前浏览器中反复调用纯 MoonBit v0.3.0 解析引擎，对 5,000 个真实封装数据包执行完整 L2–L7 解码、TCP 流重组与 15 类异常诊断：</div>
+            <button class="action-btn btn-ok" id="runBenchBtn" style="align-self:flex-start">▶ 运行 5,000 包吞吐量实测</button>
             <div id="benchResult" class="bench-result hidden"></div>
           </div>
         </div>
@@ -457,15 +515,19 @@
     </section>
 
     <section id="tab-diagnostics" class="card hidden">
-      <div class="card-hdr"><span>Automated Network & Security Anomaly Diagnostics（12 Detectors · 点击帧号直达）</span></div>
+      <div class="card-hdr"><span>Automated Network, Database & Security Diagnostics（15 Detectors · 点击帧号直达）</span></div>
       <div class="table-scroll" id="diagList"></div>
     </section>
 
     <section id="tab-flows" class="card hidden">
-      <div class="card-hdr"><span>Stateful Bidirectional TCP Streams & RFC 1982 Sequence Reassembly</span></div>
+      <div class="card-hdr">
+        <span>Wireshark-Style Follow TCP Stream（红 = Client→Server · 蓝 = Server→Client · 支持 ASCII / Hex 切换）</span>
+      </div>
       <div class="table-scroll" id="flowList"></div>
     </section>
   </main>
+
+  <div id="toast" class="toast hidden"></div>
 
   <script type="module">
     import {
@@ -473,12 +535,15 @@
       analyze_sample_json,
       analyze_hex_json,
       get_sample_hex,
+      export_filtered_pcapng_hex,
+      export_markdown_report,
     } from "./moonshark_engine.js";
 
     let currentSource = { kind: "sample", id: "incident_http_502", hex: "" };
     let currentReport = null;
     let selectedPktIndex = 0;
     let selectedLayerIdx = 1;
+    const flowDisplayMode = new Map(); // flow_id -> "ascii" | "hex"
 
     const sampleButtonsEl = document.getElementById("sampleButtons");
     const filterInput = document.getElementById("filterInput");
@@ -491,7 +556,9 @@
     const diagList = document.getElementById("diagList");
     const flowList = document.getElementById("flowList");
     const sequenceSvgWrap = document.getElementById("sequenceSvgWrap");
+    const topologySvgWrap = document.getElementById("topologySvgWrap");
     const protoBars = document.getElementById("protoBars");
+    const toastEl = document.getElementById("toast");
 
     const PROTO_COLORS = {
       TLS: "#818cf8",
@@ -499,6 +566,9 @@
       HTTP2: "#10b981",
       DNS: "#38bdf8",
       DHCP: "#e879f9",
+      Redis: "#f87171",
+      PostgreSQL: "#60a5fa",
+      SSH: "#facc15",
       TCP: "#94a3b8",
       UDP: "#fbbf24",
       QUIC: "#f472b6",
@@ -508,23 +578,36 @@
       ICMPv6: "#fb923c",
     };
 
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove("hidden");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 2800);
+    }
+
     function esc(s) {
       return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
     function bytesToHex(u8) {
       let out = "";
-      for (let i = 0; i < u8.length; i++) {
-        out += u8[i].toString(16).padStart(2, "0");
-      }
+      for (let i = 0; i < u8.length; i++) out += u8[i].toString(16).padStart(2, "0");
       return out;
     }
 
     function hexToBytes(hex) {
       const len = hex.length >> 1;
       const out = new Uint8Array(len);
-      for (let i = 0; i < len; i++) {
-        out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+      for (let i = 0; i < len; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+      return out;
+    }
+
+    function formatSpacedHex(hex) {
+      let out = "";
+      for (let i = 0; i < hex.length; i += 2) {
+        if (i > 0) out += (i % 32 === 0) ? "\n" : " ";
+        out += hex.slice(i, i + 2);
       }
       return out;
     }
@@ -579,6 +662,17 @@
       renderAll();
     }
 
+    function getAnomalousFrameSet() {
+      const set = new Set();
+      if (!currentReport) return set;
+      for (const d of currentReport.diagnostics) {
+        if (d.severity === "CRITICAL" || d.severity === "WARNING") {
+          for (const fno of d.packet_indices) set.add(fno);
+        }
+      }
+      return set;
+    }
+
     function renderAll() {
       const r = currentReport;
       if (!r) return;
@@ -625,6 +719,7 @@
 
       renderPacketDetail();
       renderSequenceDiagram();
+      renderTopologyGraph();
       renderProtoBars();
       renderDiagnostics();
       renderFlows();
@@ -695,13 +790,7 @@
         sequenceSvgWrap.innerHTML = '<div style="padding:16px;color:var(--muted)">当前过滤条件下无数据包可绘制时序图。</div>';
         return;
       }
-      // Build set of anomalous frame indices from diagnostics + packet flags
-      const anomFrames = new Set();
-      for (const d of currentReport.diagnostics) {
-        if (d.severity === "CRITICAL" || d.severity === "WARNING") {
-          for (const fno of d.packet_indices) anomFrames.add(fno);
-        }
-      }
+      const anomFrames = getAnomalousFrameSet();
       const hosts = [];
       const hostIdx = new Map();
       for (const p of pkts) {
@@ -712,14 +801,14 @@
           }
         }
       }
-      const colW = Math.max(175, Math.min(240, 760 / Math.max(hosts.length, 2)));
+      const colW = Math.max(175, Math.min(235, 760 / Math.max(hosts.length, 2)));
       const leftPad = 88;
       const topPad = 48;
       const rowH = 38;
       const width = leftPad + hosts.length * colW + 40;
       const height = topPad + pkts.length * rowH + 28;
-
       const hostX = (h) => leftPad + hostIdx.get(h) * colW + colW * 0.5;
+
       let svg = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg" style="font-family:var(--mono)">`;
       svg += `<defs>
         <marker id="arr-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -730,7 +819,6 @@
         </marker>
       </defs>`;
 
-      // Host headers & lifelines
       hosts.forEach((h, idx) => {
         const x = leftPad + idx * colW + colW * 0.5;
         svg += `<rect x="${x - 74}" y="10" width="148" height="26" rx="6" fill="#17213b" stroke="#334a7a" />`;
@@ -738,7 +826,6 @@
         svg += `<line x1="${x}" y1="36" x2="${x}" y2="${height - 12}" stroke="#253459" stroke-dasharray="4 4" />`;
       });
 
-      // Packet rows
       pkts.forEach((p, i) => {
         const y = topPad + i * rowH + 18;
         const x1 = hostX(p.src);
@@ -769,6 +856,87 @@
       });
     }
 
+    function renderTopologyGraph() {
+      const pkts = currentReport.packets;
+      if (pkts.length === 0) {
+        topologySvgWrap.innerHTML = '<div style="padding:16px;color:var(--muted)">无主机通信拓扑数据。</div>';
+        return;
+      }
+      const anomFrames = getAnomalousFrameSet();
+      const nodeStats = new Map();
+      const edgeMap = new Map();
+      for (const p of pkts) {
+        const isAnom = p.is_retransmission || p.is_out_of_order || p.is_zero_window || anomFrames.has(p.index);
+        for (const h of [p.src, p.dst]) {
+          if (!nodeStats.has(h)) nodeStats.set(h, { count: 0, anom: false });
+          const st = nodeStats.get(h);
+          st.count++;
+          if (isAnom) st.anom = true;
+        }
+        const key = p.src <= p.dst ? `${p.src}|||${p.dst}` : `${p.dst}|||${p.src}`;
+        if (!edgeMap.has(key)) edgeMap.set(key, { a: p.src <= p.dst ? p.src : p.dst, b: p.src <= p.dst ? p.dst : p.src, count: 0, protos: new Set(), anom: false });
+        const e = edgeMap.get(key);
+        e.count++;
+        e.protos.add(p.protocol);
+        if (isAnom) e.anom = true;
+      }
+
+      const nodes = [...nodeStats.keys()];
+      const W = 720, H = 310, cx = W / 2, cy = H / 2;
+      const rx = Math.min(250, 90 + nodes.length * 26);
+      const ry = Math.min(108, 65 + nodes.length * 9);
+      const pos = new Map();
+      nodes.forEach((h, i) => {
+        if (nodes.length === 1) {
+          pos.set(h, { x: cx, y: cy });
+        } else if (nodes.length === 2) {
+          pos.set(h, { x: i === 0 ? cx - 180 : cx + 180, y: cy });
+        } else {
+          const angle = (i / nodes.length) * Math.PI * 2 - Math.PI / 2;
+          pos.set(h, { x: cx + Math.cos(angle) * rx, y: cy + Math.sin(angle) * ry });
+        }
+      });
+
+      let svg = `<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="font-family:var(--mono)">`;
+      // Edges
+      for (const e of edgeMap.values()) {
+        const p1 = pos.get(e.a), p2 = pos.get(e.b);
+        const color = e.anom ? "#f87171" : "#38bdf8";
+        const sw = Math.min(4.5, 1.5 + Math.log2(e.count + 1));
+        const dash = e.anom ? 'stroke-dasharray="6 4"' : "";
+        svg += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${color}" stroke-opacity="0.72" stroke-width="${sw}" ${dash} />`;
+        const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+        const lbl = `${[...e.protos].slice(0, 3).join("/")} (${e.count})`;
+        svg += `<rect x="${mx - 52}" y="${my - 10}" width="104" height="17" rx="4" fill="#0d1426" stroke="${color}" stroke-opacity="0.4" />`;
+        svg += `<text x="${mx}" y="${my + 2}" text-anchor="middle" fill="${color}" font-size="10">${esc(lbl)}</text>`;
+      }
+      // Nodes
+      for (const h of nodes) {
+        const p = pos.get(h);
+        const st = nodeStats.get(h);
+        const stroke = st.anom ? "#f87171" : "#34d399";
+        const fill = st.anom ? "#2a121b" : "#11223a";
+        const shortH = h.length > 18 ? h.slice(0, 17) + "…" : h;
+        svg += `<g class="topo-node" data-host="${esc(h)}">`;
+        svg += `<circle cx="${p.x}" cy="${p.y}" r="22" fill="${fill}" stroke="${stroke}" stroke-width="2" />`;
+        svg += `<text x="${p.x}" y="${p.y + 4}" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">${st.count}</text>`;
+        svg += `<rect x="${p.x - 62}" y="${p.y + 26}" width="124" height="18" rx="4" fill="#17213b" stroke="#253459" />`;
+        svg += `<text x="${p.x}" y="${p.y + 39}" text-anchor="middle" fill="#e6edf7" font-size="10.5">${esc(shortH)}</text>`;
+        svg += `</g>`;
+      }
+      svg += `</svg>`;
+      topologySvgWrap.innerHTML = svg;
+      topologySvgWrap.querySelectorAll(".topo-node").forEach((g) => {
+        g.onclick = () => {
+          const host = g.dataset.host;
+          filterInput.value = `ip.addr == ${host}`;
+          switchTab("packets");
+          runAnalysis();
+          showToast(`已按主机过滤：ip.addr == ${host}`);
+        };
+      });
+    }
+
     function renderProtoBars() {
       const counts = [...currentReport.protocol_counts].sort((a, b) => b.count - a.count);
       const total = Math.max(1, currentReport.total_packets);
@@ -790,7 +958,7 @@
     function renderDiagnostics() {
       const diags = currentReport.diagnostics;
       if (diags.length === 0) {
-        diagList.innerHTML = '<div style="padding:16px;color:var(--ok)">✅ 未检测到网络异常，当前抓包健康！</div>';
+        diagList.innerHTML = '<div style="padding:16px;color:var(--ok)">✅ 未检测到网络或数据库异常，当前抓包健康！</div>';
         return;
       }
       diagList.innerHTML = diags
@@ -815,24 +983,102 @@
         return;
       }
       flowList.innerHTML = flows
-        .map(
-          (f) => `
-        <div class="flow-card">
-          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
-            <strong>Flow #${f.id}: ${esc(f.client_ip)}:${f.client_port} ⇄ ${esc(f.server_ip)}:${f.server_port}</strong>
-            <span class="pill">${esc(f.state)} · ${f.total_packets} pkts · RTT=${f.handshake_rtt_ms !== null ? f.handshake_rtt_ms.toFixed(1) + "ms" : "N/A"}</span>
-          </div>
-          <div style="font-size:12px;color:var(--muted)">
-            C→S: ${f.client_bytes}B · S→C: ${f.server_bytes}B · Retrans: ${f.retransmissions} · OOO: ${f.out_of_order} · ZeroWin: ${f.zero_windows} · RST: ${f.rst_count}
-            ${f.sni ? ` · SNI: <strong style="color:#a5b4fc">${esc(f.sni)}</strong>` : ""}
-            ${f.http_host ? ` · Host: <strong style="color:#6ee7b7">${esc(f.http_host)}</strong>` : ""}
-          </div>
-          ${f.client_stream_preview ? `<pre class="stream-box">C→S Stream:\n${esc(f.client_stream_preview)}</pre>` : ""}
-          ${f.server_stream_preview ? `<pre class="stream-box">S→C Stream:\n${esc(f.server_stream_preview)}</pre>` : ""}
-        </div>`
-        )
+        .map((f) => {
+          const mode = flowDisplayMode.get(f.id) || "ascii";
+          const turns = f.stream_turns || [];
+          const turnsHtml = turns.length === 0
+            ? '<div style="color:var(--muted);font-size:12px;padding:6px">该连接仅含握手/控制包，无应用层载荷数据。</div>'
+            : turns.map((t) => `
+                <div class="turn-row ${t.is_client ? "turn-cli" : "turn-srv"}">
+                  <div class="turn-meta">
+                    <span>${t.is_client ? "🔴 Client → Server" : "🔵 Server → Client"} · Seq=${t.seq} · ${t.byte_len}B</span>
+                    <span class="frame-chip" data-fno="${t.packet_index}">Frame #${t.packet_index}</span>
+                  </div>
+                  <div>${esc(mode === "hex" ? formatSpacedHex(t.hex) : t.text)}</div>
+                </div>`).join("");
+          return `
+          <div class="flow-card">
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center">
+              <strong>Flow #${f.id}: ${esc(f.client_ip)}:${f.client_port} ⇄ ${esc(f.server_ip)}:${f.server_port}</strong>
+              <div class="row">
+                <span class="pill">${esc(f.state)} · ${f.total_packets} pkts · RTT=${f.handshake_rtt_ms !== null ? f.handshake_rtt_ms.toFixed(1) + "ms" : "N/A"}</span>
+                <button class="sample-btn flow-mode-btn ${mode === "ascii" ? "active" : ""}" data-fid="${f.id}" data-mode="ascii">ASCII</button>
+                <button class="sample-btn flow-mode-btn ${mode === "hex" ? "active" : ""}" data-fid="${f.id}" data-mode="hex">Hex</button>
+                <button class="sample-btn flow-copy-btn" data-fid="${f.id}">📋 复制流</button>
+              </div>
+            </div>
+            <div style="font-size:12px;color:var(--muted)">
+              C→S: ${f.client_bytes}B · S→C: ${f.server_bytes}B · Retrans: ${f.retransmissions} · OOO: ${f.out_of_order} · ZeroWin: ${f.zero_windows} · RST: ${f.rst_count}
+              ${f.sni ? ` · SNI: <strong style="color:#a5b4fc">${esc(f.sni)}</strong>` : ""}
+              ${f.http_host ? ` · Host: <strong style="color:#6ee7b7">${esc(f.http_host)}</strong>` : ""}
+            </div>
+            <div class="follow-box">${turnsHtml}</div>
+          </div>`;
+        })
         .join("");
+
+      flowList.querySelectorAll(".frame-chip").forEach((el) => {
+        el.onclick = () => jumpToFrameNumber(Number(el.dataset.fno));
+      });
+      flowList.querySelectorAll(".flow-mode-btn").forEach((btn) => {
+        btn.onclick = () => {
+          flowDisplayMode.set(Number(btn.dataset.fid), btn.dataset.mode);
+          renderFlows();
+        };
+      });
+      flowList.querySelectorAll(".flow-copy-btn").forEach((btn) => {
+        btn.onclick = async () => {
+          const f = currentReport.flows.find((x) => x.id === Number(btn.dataset.fid));
+          if (!f) return;
+          const transcript = (f.stream_turns || [])
+            .map((t) => `[${t.is_client ? "C->S" : "S->C"} Frame #${t.packet_index}]\n${t.text}`)
+            .join("\n\n");
+          try {
+            await navigator.clipboard.writeText(transcript);
+            showToast(`已复制 Flow #${f.id} 完整对话流！`);
+          } catch (_) {
+            showToast("复制失败，请手动选中复制");
+          }
+        };
+      });
     }
+
+    // Export filtered PCAPNG (tshark -Y ... -w out.pcapng in browser)
+    document.getElementById("exportFilteredBtn").onclick = () => {
+      const q = filterInput.value.trim();
+      const sid = currentSource.kind === "sample" ? currentSource.id : "";
+      const hex = currentSource.kind === "file" ? currentSource.hex : "";
+      const res = JSON.parse(export_filtered_pcapng_hex(sid, hex, q));
+      if (!res.ok) {
+        showToast("切包导出失败：" + res.error);
+        return;
+      }
+      const blob = new Blob([hexToBytes(res.hex)], { type: "application/octet-stream" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${currentSource.id}_filtered_${res.matched}pkts.pcapng`;
+      a.click();
+      showToast(`✅ 已导出过滤后的 .pcapng（共 ${res.matched} 个匹配数据包）`);
+    };
+
+    // Export Markdown incident report
+    document.getElementById("exportMdBtn").onclick = async () => {
+      const q = filterInput.value.trim();
+      const sid = currentSource.kind === "sample" ? currentSource.id : "";
+      const hex = currentSource.kind === "file" ? currentSource.hex : "";
+      const res = JSON.parse(export_markdown_report(sid, hex, q));
+      if (!res.ok) {
+        showToast("报告导出失败：" + res.error);
+        return;
+      }
+      const blob = new Blob([res.markdown], { type: "text/markdown;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${currentSource.id}_incident_report.md`;
+      a.click();
+      try { await navigator.clipboard.writeText(res.markdown); } catch (_) {}
+      showToast("✅ 已下载 Markdown 排障报告并同步复制到剪贴板！");
+    };
 
     // Live 5,000-packet browser benchmark
     document.getElementById("runBenchBtn").onclick = () => {
@@ -840,8 +1086,8 @@
       box.classList.remove("hidden");
       box.textContent = "正在运行 5,000 包基准测试...";
       setTimeout(() => {
-        const hex = get_sample_hex("incident_http_502"); // 10 packets per run
-        const runs = 500; // 500 * 10 = 5,000 packets
+        const hex = get_sample_hex("incident_http_502");
+        const runs = 500;
         const t0 = performance.now();
         let totalPkts = 0;
         let totalDiags = 0;
@@ -853,7 +1099,7 @@
         const ms = performance.now() - t0;
         const pps = Math.round((totalPkts / ms) * 1000);
         box.textContent =
-          `✅ 完成！共全栈解析 + 重组 + 诊断 ${totalPkts.toLocaleString()} 个数据包（检出 ${totalDiags.toLocaleString()} 条异常）\n` +
+          `✅ 完成！共全栈解析 + 重组 + 15 类诊断 ${totalPkts.toLocaleString()} 个数据包（检出 ${totalDiags.toLocaleString()} 条异常）\n` +
           `⏱ 总耗时：${ms.toFixed(1)} ms  |  单次 10-pkt PCAPNG：${(ms / runs).toFixed(3)} ms\n` +
           `🚀 纯 MoonBit 浏览器端实测吞吐：${pps.toLocaleString()} packets/sec（含完整 JSON 序列化）`;
       }, 20);
@@ -921,7 +1167,7 @@
       if (e.dataTransfer.files[0]) loadLocalFile(e.dataTransfer.files[0]);
     };
 
-    // Download active sample as real .pcap / .pcapng
+    // Download original capture
     document.getElementById("downloadPcapBtn").onclick = () => {
       const hex = currentSource.kind === "sample" ? get_sample_hex(currentSource.id) : currentSource.hex;
       if (!hex) return;
