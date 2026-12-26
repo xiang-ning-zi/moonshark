@@ -506,6 +506,9 @@ fn extract_field(pkt : @packet.DissectedPacket, field : String) -> FieldValue {
     "ws" | "websocket" => VBool(pkt.ws is Some(_))
     "tls" => VBool(pkt.tls is Some(_))
     "quic" => VBool(pkt.quic is Some(_))
+    "redis" => VBool(pkt.redis is Some(_))
+    "pg" | "postgres" | "postgresql" => VBool(pkt.postgres is Some(_))
+    "ssh" => VBool(pkt.ssh is Some(_))
 
     // Frame fields
     "frame.number" => VInt(pkt.index)
@@ -749,6 +752,93 @@ fn extract_field(pkt : @packet.DissectedPacket, field : String) -> FieldValue {
             Some(e) => VStr(e)
             None => VNone
           }
+        None => VNone
+      }
+    // Redis fields
+    "redis.cmd" =>
+      match pkt.redis {
+        Some(r) =>
+          match r.command {
+            Some(c) => VStr(c)
+            None => VNone
+          }
+        None => VNone
+      }
+    "redis.key" =>
+      match pkt.redis {
+        Some(r) =>
+          match r.key {
+            Some(k) => VStr(k)
+            None => VNone
+          }
+        None => VNone
+      }
+    "redis.is_error" =>
+      match pkt.redis {
+        Some(r) => VBool(r.is_error)
+        None => VNone
+      }
+    "redis.error" =>
+      match pkt.redis {
+        Some(r) =>
+          match r.error_message {
+            Some(em) => VStr(em)
+            None => VNone
+          }
+        None => VNone
+      }
+    // PostgreSQL fields
+    "pg.type" =>
+      match pkt.postgres {
+        Some(p) => VStr(p.msg_type)
+        None => VNone
+      }
+    "pg.query" =>
+      match pkt.postgres {
+        Some(p) =>
+          match p.query {
+            Some(q) => VStr(q)
+            None => VNone
+          }
+        None => VNone
+      }
+    "pg.sqlstate" =>
+      match pkt.postgres {
+        Some(p) =>
+          match p.sqlstate {
+            Some(s) => VStr(s)
+            None => VNone
+          }
+        None => VNone
+      }
+    "pg.is_error" =>
+      match pkt.postgres {
+        Some(p) => VBool(p.is_error)
+        None => VNone
+      }
+    "pg.error" =>
+      match pkt.postgres {
+        Some(p) =>
+          match p.error_message {
+            Some(em) => VStr(em)
+            None => VNone
+          }
+        None => VNone
+      }
+    // SSH fields
+    "ssh.version" =>
+      match pkt.ssh {
+        Some(s) => VStr(s.protocol_version)
+        None => VNone
+      }
+    "ssh.software" =>
+      match pkt.ssh {
+        Some(s) => VStr(s.software)
+        None => VNone
+      }
+    "ssh.legacy" =>
+      match pkt.ssh {
+        Some(s) => VBool(s.is_legacy_v1)
         None => VNone
       }
     // Checksum flags

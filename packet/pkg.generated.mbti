@@ -3,6 +3,7 @@ package "xiang-ning-zi/moonshark/packet"
 
 import {
   "moonbitlang/core/debug",
+  "xiang-ning-zi/moonshark/db",
   "xiang-ning-zi/moonshark/dhcp",
   "xiang-ning-zi/moonshark/dns",
   "xiang-ning-zi/moonshark/http",
@@ -48,6 +49,9 @@ pub(all) struct DissectedPacket {
   ws : @http.WebSocketFrame?
   tls : @tls.TlsRecord?
   quic : @tls.QuicLongHeader?
+  redis : @db.RedisMessage?
+  postgres : @db.PostgresMessage?
+  ssh : @db.SshBanner?
   raw_data : Bytes
   mut flow_id : Int32?
   mut is_retransmission : Bool

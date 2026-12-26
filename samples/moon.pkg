@@ -9,4 +9,5 @@ import {
   "xiang-ning-zi/moonshark/dhcp",
   "xiang-ning-zi/moonshark/http",
   "xiang-ning-zi/moonshark/tls",
+  "xiang-ning-zi/moonshark/db",
 }

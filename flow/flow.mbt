@@ -29,6 +29,19 @@ pub(all) struct Diagnostic {
 }
 
 ///|
+/// A single chronological payload segment in a bidirectional TCP conversation
+/// (used for Wireshark-style red/blue "Follow TCP Stream" reconstruction).
+#derive(Eq, Debug)
+pub(all) struct StreamTurn {
+  packet_index : Int32
+  is_client : Bool
+  seq : UInt32
+  byte_len : Int32
+  text : String
+  hex : String
+}
+
+///|
 /// Summary of a tracked bidirectional TCP flow with reassembled payloads and health metrics.
 #derive(Eq, Debug)
 pub(all) struct TcpFlow {
@@ -51,6 +64,7 @@ pub(all) struct TcpFlow {
   http_host : String?
   client_stream_preview : String
   server_stream_preview : String
+  stream_turns : Array[StreamTurn]
 }
 
 ///|
@@ -105,6 +119,7 @@ priv struct FlowBuilder {
   mut rst_count : Int32
   mut sni : String?
   mut http_host : String?
+  stream_turns : Array[StreamTurn]
 }
 
 ///|
@@ -185,6 +200,9 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
   let http2_err_pkts : Array[Int32] = []
   let tls_fatal_pkts : Array[Int32] = []
   let dhcp_nak_pkts : Array[Int32] = []
+  let redis_err_pkts : Array[Int32] = []
+  let pg_err_pkts : Array[Int32] = []
+  let legacy_ssh_pkts : Array[Int32] = []
   let dns_nx_pkts : Array[Int32] = []
   let syn_targets : Map[String, Array[Int32]] = Map([])
 
@@ -259,6 +277,24 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
       None => ()
     }
 
+    // Redis error reply check (-ERR / -OOM / -WRONGTYPE / -NOAUTH)
+    match pkt.redis {
+      Some(rd) => if rd.is_error { redis_err_pkts.push(pkt.index) }
+      None => ()
+    }
+
+    // PostgreSQL ErrorResponse check (deadlock, max connections, SQL error)
+    match pkt.postgres {
+      Some(pg) => if pg.is_error { pg_err_pkts.push(pkt.index) }
+      None => ()
+    }
+
+    // Legacy SSHv1 banner security check
+    match pkt.ssh {
+      Some(sh) => if sh.is_legacy_v1 { legacy_ssh_pkts.push(pkt.index) }
+      None => ()
+    }
+
     // Stateful TCP tracking
     match pkt.tcp {
       Some(tcp) => {
@@ -295,6 +331,7 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
               rst_count: 0,
               sni: None,
               http_host: None,
+              stream_turns: [],
             })
             new_id
           }
@@ -381,8 +418,33 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
             for k = 0; k < tcp.payload_len; k = k + 1 {
               chunk_w.write_byte(pkt.raw_data[tcp.payload_offset + k])
             }
-            tracker.chunks.push((tcp.seq, chunk_w.to_bytes()))
+            let chunk_bytes = chunk_w.to_bytes()
+            tracker.chunks.push((tcp.seq, chunk_bytes))
             tracker.bytes += tcp.payload_len
+            if fb.stream_turns.length() < 40 {
+              let preview_len = if chunk_bytes.length() > 256 {
+                256
+              } else {
+                chunk_bytes.length()
+              }
+              let hex_w = @bin.ByteWriter::new(capacity=preview_len)
+              for k = 0; k < preview_len; k = k + 1 {
+                hex_w.write_byte(chunk_bytes[k])
+              }
+              let slice_bytes = hex_w.to_bytes()
+              fb.stream_turns.push({
+                packet_index: pkt.index,
+                is_client: is_c2s,
+                seq: tcp.seq,
+                byte_len: tcp.payload_len,
+                text: @bin.bytes_to_ascii_lossy(
+                  slice_bytes,
+                  0,
+                  slice_bytes.length(),
+                ),
+                hex: @bin.to_hex(slice_bytes),
+              })
+            }
           }
         }
         if !tracker.initialized || seq_lt(tracker.highest_end_seq, seq_end) {
@@ -453,6 +515,7 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
       http_host: fb.http_host,
       client_stream_preview: reassemble_preview(fb.c2s.chunks, 400),
       server_stream_preview: reassemble_preview(fb.s2c.chunks, 400),
+      stream_turns: fb.stream_turns,
     })
   }
 
@@ -534,6 +597,36 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
       title: "DHCP NAK Lease Rejections (\{dhcp_nak_pkts.length()} frames)",
       detail: "DHCP server rejected a client's IP lease request (stale lease, subnet mismatch, or rogue server).",
       packet_indices: dhcp_nak_pkts,
+      flow_id: None,
+    })
+  }
+  if redis_err_pkts.length() > 0 {
+    diagnostics.push({
+      severity: Critical,
+      category: "Redis Health",
+      title: "Redis Server Errors (\{redis_err_pkts.length()} replies)",
+      detail: "Redis returned RESP error replies (e.g. OOM maxmemory exhaustion, WRONGTYPE, or NOAUTH).",
+      packet_indices: redis_err_pkts,
+      flow_id: None,
+    })
+  }
+  if pg_err_pkts.length() > 0 {
+    diagnostics.push({
+      severity: Critical,
+      category: "Database Health",
+      title: "PostgreSQL Error Responses (\{pg_err_pkts.length()} errors)",
+      detail: "PostgreSQL backend emitted ErrorResponse frames (e.g. deadlock 40P01, connection saturation 53300, or fatal query failure).",
+      packet_indices: pg_err_pkts,
+      flow_id: None,
+    })
+  }
+  if legacy_ssh_pkts.length() > 0 {
+    diagnostics.push({
+      severity: Warning,
+      category: "SSH Security",
+      title: "Legacy SSHv1 Protocol Banner Detected (\{legacy_ssh_pkts.length()} frames)",
+      detail: "Endpoint advertised deprecated SSH-1.x compatibility (vulnerable to MITM and weak ciphers); enforce SSH-2.0 only.",
+      packet_indices: legacy_ssh_pkts,
       flow_id: None,
     })
   }

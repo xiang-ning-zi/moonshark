@@ -1,9 +1,9 @@
 ///|
-test "web_api: list_samples_json returns 7 valid JSON sample records" {
+test "web_api: list_samples_json returns 9 valid JSON sample records" {
   let txt = @web_api.list_samples_json()
   let parsed = @json.parse(txt)
   match parsed {
-    @json.Json::Array(arr) => assert_eq(arr.length(), 7)
+    @json.Json::Array(arr) => assert_eq(arr.length(), 9)
     _ => abort("expected JSON array")
   }
 }

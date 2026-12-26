@@ -38,6 +38,16 @@ pub(all) enum Severity {
 pub fn Severity::label(Self) -> String
 
 #derive(Eq, @debug.Debug)
+pub(all) struct StreamTurn {
+  packet_index : Int32
+  is_client : Bool
+  seq : UInt32
+  byte_len : Int32
+  text : String
+  hex : String
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) struct TcpFlow {
   id : Int32
   client_ip : String
@@ -58,6 +68,7 @@ pub(all) struct TcpFlow {
   http_host : String?
   client_stream_preview : String
   server_stream_preview : String
+  stream_turns : Array[StreamTurn]
 }
 
 // Type aliases

@@ -40,6 +40,9 @@ pub(all) struct DissectedPacket {
   ws : @http.WebSocketFrame?
   tls : @tls.TlsRecord?
   quic : @tls.QuicLongHeader?
+  redis : @db.RedisMessage?
+  postgres : @db.PostgresMessage?
+  ssh : @db.SshBanner?
   raw_data : Bytes
   mut flow_id : Int32?
   mut is_retransmission : Bool
@@ -102,6 +105,9 @@ pub fn dissect_packet(
   let mut ws_opt : @http.WebSocketFrame? = None
   let mut tls_opt : @tls.TlsRecord? = None
   let mut quic_opt : @tls.QuicLongHeader? = None
+  let mut redis_opt : @db.RedisMessage? = None
+  let mut postgres_opt : @db.PostgresMessage? = None
+  let mut ssh_opt : @db.SshBanner? = None
 
   // Frame meta layer
   layers.push({
@@ -233,7 +239,7 @@ pub fn dissect_packet(
                 None,
                 None,
                 layers,
-                fn(p, i, ic, t, u, d, dh, h, h2, w, tl, q) {
+                fn(p, i, ic, t, u, d, dh, h, h2, w, tl, q, rd, pg, sh) {
                   protocol = p
                   info = i
                   icmp_opt = ic
@@ -246,6 +252,9 @@ pub fn dissect_packet(
                   ws_opt = w
                   tls_opt = tl
                   quic_opt = q
+                  redis_opt = rd
+                  postgres_opt = pg
+                  ssh_opt = sh
                 },
               )
             }
@@ -291,7 +300,7 @@ pub fn dissect_packet(
                 Some(ip6.src_ip_bytes),
                 Some(ip6.dst_ip_bytes),
                 layers,
-                fn(p, i, ic, t, u, d, dh, h, h2, w, tl, q) {
+                fn(p, i, ic, t, u, d, dh, h, h2, w, tl, q, rd, pg, sh) {
                   protocol = p
                   info = i
                   icmp_opt = ic
@@ -304,6 +313,9 @@ pub fn dissect_packet(
                   ws_opt = w
                   tls_opt = tl
                   quic_opt = q
+                  redis_opt = rd
+                  postgres_opt = pg
+                  ssh_opt = sh
                 },
               )
             }
@@ -343,6 +355,9 @@ pub fn dissect_packet(
     ws: ws_opt,
     tls: tls_opt,
     quic: quic_opt,
+    redis: redis_opt,
+    postgres: postgres_opt,
+    ssh: ssh_opt,
     raw_data: data,
     flow_id: None,
     is_retransmission: false,
@@ -375,6 +390,9 @@ fn dissect_l4(
     @http.WebSocketFrame?,
     @tls.TlsRecord?,
     @tls.QuicLongHeader?,
+    @db.RedisMessage?,
+    @db.PostgresMessage?,
+    @db.SshBanner?,
   ) -> Unit,
 ) -> Unit {
   if proto == 1 || proto == 58 {
@@ -410,6 +428,9 @@ fn dissect_l4(
           pname,
           ic.summary(),
           Some(ic),
+          None,
+          None,
+          None,
           None,
           None,
           None,
@@ -464,6 +485,9 @@ fn dissect_l4(
         let mut http2_opt : @http.Http2Frame? = None
         let mut ws_opt : @http.WebSocketFrame? = None
         let mut tls_opt : @tls.TlsRecord? = None
+        let mut redis_opt : @db.RedisMessage? = None
+        let mut postgres_opt : @db.PostgresMessage? = None
+        let mut ssh_opt : @db.SshBanner? = None
 
         if tcp.payload_len > 0 {
           if @tls.looks_like_tls(data, tcp.payload_offset, tcp.payload_len) {
@@ -604,6 +628,137 @@ fn dissect_l4(
               }
               Err(_) => ()
             }
+          } else if @db.looks_like_ssh(
+              data,
+              tcp.payload_offset,
+              tcp.payload_len,
+            ) {
+            let ssh_res : Result[@db.SshBanner, @bin.ParseError] = Ok(
+              @db.parse_ssh_banner(data, tcp.payload_offset, tcp.payload_len),
+            ) catch {
+              e => Err(e)
+            }
+            match ssh_res {
+              Ok(sh) => {
+                ssh_opt = Some(sh)
+                top_proto = "SSH"
+                top_info = sh.summary()
+                layers.push({
+                  name: "SSH",
+                  summary: sh.summary(),
+                  offset: sh.offset,
+                  length: sh.length,
+                  fields: [
+                    ("Protocol Version", sh.protocol_version),
+                    ("Software", sh.software),
+                    ("Legacy SSHv1", sh.is_legacy_v1.to_string()),
+                    ("Raw Banner", sh.raw_banner),
+                  ],
+                })
+              }
+              Err(_) => ()
+            }
+          } else if (
+              tcp.src_port == 6379U ||
+              tcp.dst_port == 6379U ||
+              tcp.src_port == 6380U ||
+              tcp.dst_port == 6380U
+            ) &&
+            @db.looks_like_redis(data, tcp.payload_offset, tcp.payload_len) {
+            let rd_res : Result[@db.RedisMessage, @bin.ParseError] = Ok(
+              @db.parse_redis(data, tcp.payload_offset, tcp.payload_len),
+            ) catch {
+              e => Err(e)
+            }
+            match rd_res {
+              Ok(rd) => {
+                redis_opt = Some(rd)
+                top_proto = "Redis"
+                top_info = rd.summary()
+                let rfields : Array[(String, String)] = [
+                  ("RESP Type", rd.resp_type),
+                  ("Is Command", rd.is_command.to_string()),
+                ]
+                match rd.command {
+                  Some(c) => rfields.push(("Command", c))
+                  None => ()
+                }
+                match rd.key {
+                  Some(k) => rfields.push(("Key", k))
+                  None => ()
+                }
+                match rd.error_message {
+                  Some(em) => rfields.push(("Error", em))
+                  None => ()
+                }
+                rfields.push(("Summary", rd.summary_text))
+                layers.push({
+                  name: "Redis",
+                  summary: rd.summary(),
+                  offset: rd.offset,
+                  length: rd.length,
+                  fields: rfields,
+                })
+              }
+              Err(_) => ()
+            }
+          } else if (
+              tcp.src_port == 5432U ||
+              tcp.dst_port == 5432U ||
+              tcp.src_port == 6432U ||
+              tcp.dst_port == 6432U
+            ) &&
+            @db.looks_like_postgres(data, tcp.payload_offset, tcp.payload_len) {
+            let is_srv = tcp.src_port == 5432U || tcp.src_port == 6432U
+            let pg_res : Result[@db.PostgresMessage, @bin.ParseError] = Ok(
+              @db.parse_postgres(
+                data,
+                tcp.payload_offset,
+                tcp.payload_len,
+                is_server_port=is_srv,
+              ),
+            ) catch {
+              e => Err(e)
+            }
+            match pg_res {
+              Ok(pg) => {
+                postgres_opt = Some(pg)
+                top_proto = "PostgreSQL"
+                top_info = pg.summary()
+                let pfields : Array[(String, String)] = [
+                  ("Direction", pg.direction),
+                  ("Message Type", pg.msg_type),
+                ]
+                match pg.query {
+                  Some(q) => pfields.push(("SQL Query", q))
+                  None => ()
+                }
+                match pg.tag {
+                  Some(tg) => pfields.push(("Tag", tg))
+                  None => ()
+                }
+                match pg.severity {
+                  Some(sv) => pfields.push(("Severity", sv))
+                  None => ()
+                }
+                match pg.sqlstate {
+                  Some(st) => pfields.push(("SQLSTATE", st))
+                  None => ()
+                }
+                match pg.error_message {
+                  Some(em) => pfields.push(("Error Message", em))
+                  None => ()
+                }
+                layers.push({
+                  name: "PostgreSQL",
+                  summary: pg.summary(),
+                  offset: pg.offset,
+                  length: pg.length,
+                  fields: pfields,
+                })
+              }
+              Err(_) => ()
+            }
           } else if tcp.src_port == 8080U ||
             tcp.dst_port == 8080U ||
             tcp.src_port == 8765U ||
@@ -659,6 +814,9 @@ fn dissect_l4(
           ws_opt,
           tls_opt,
           None,
+          redis_opt,
+          postgres_opt,
+          ssh_opt,
         )
       }
       Err(_) => ()
@@ -839,6 +997,9 @@ fn dissect_l4(
           None,
           None,
           quic_opt,
+          None,
+          None,
+          None,
         )
       }
       Err(_) => ()

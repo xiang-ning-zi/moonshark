@@ -53,6 +53,18 @@ pub fn list_samples() -> Array[SampleInfo] {
       description: "Enterprise subnet trace featuring DHCP DISCOVER/OFFER/REQUEST/ACK/NAK lease exchange followed by HTTP/2 Preface, SETTINGS, and GOAWAY rate-limit abort.",
       format: "PCAPNG",
     },
+    {
+      id: "db_redis_postgres_outage",
+      title: "Redis OOM + PostgreSQL Deadlock (40P01) Backend Outage",
+      description: "Production microservice data-tier failure showing Redis GET/SET hitting OOM maxmemory limit alongside PostgreSQL SELECT/UPDATE deadlock (SQLSTATE 40P01) and abrupt RST.",
+      format: "PCAPNG",
+    },
+    {
+      id: "ssh_vlan_ipv6_corp",
+      title: "802.1Q VLAN + IPv6/ICMPv6 + Legacy SSH-1.99 Security Audit",
+      description: "Dual-stack enterprise core capture with 802.1Q VLAN-tagged SSH-2.0 and deprecated SSH-1.99 banners plus IPv6 Neighbor Discovery and IPv6 HTTP traffic.",
+      format: "PCAPNG",
+    },
   ]
 }
 
@@ -1031,6 +1043,311 @@ pub fn sample_dhcp_http2_enterprise() -> Bytes {
 }
 
 ///|
+/// Generate a production Redis OOM + PostgreSQL Deadlock (40P01) outage trace in PCAPNG format.
+pub fn sample_db_redis_postgres_outage() -> Bytes {
+  let t0 = 1735147000UL
+  let r_get = @db.build_redis_command(["GET", "session:u98412"])
+  let r_hit = @db.build_redis_reply('$', "{\"uid\":98412,\"tier\":\"vip\"}")
+  let r_set = @db.build_redis_command([
+    "SET", "cart:u98412", "items=14", "EX", "300",
+  ])
+  let r_oom = @db.build_redis_reply(
+    '-', "OOM command not allowed when used memory > 'maxmemory'",
+  )
+
+  let pg_sel = @db.build_pg_query(
+    "SELECT balance FROM wallets WHERE user_id = 98412 FOR UPDATE;",
+  )
+  let pg_ok = @db.build_pg_command_complete("SELECT 1")
+  let pg_upd = @db.build_pg_query(
+    "UPDATE wallets SET balance = balance - 49.90 WHERE user_id = 98412;",
+  )
+  let pg_deadlock = @db.build_pg_error(
+    "ERROR", "40P01", "deadlock detected on relation wallets",
+  )
+
+  let rc0 = 10001U
+  let rs0 = 20001U
+  let rc1 = rc0 + r_get.length().reinterpret_as_uint()
+  let rs1 = rs0 + r_hit.length().reinterpret_as_uint()
+  let rc2 = rc1 + r_set.length().reinterpret_as_uint()
+
+  let pc0 = 30001U
+  let ps0 = 40001U
+  let pc1 = pc0 + pg_sel.length().reinterpret_as_uint()
+  let ps1 = ps0 + pg_ok.length().reinterpret_as_uint()
+  let pc2 = pc1 + pg_upd.length().reinterpret_as_uint()
+  let ps2 = ps1 + pg_deadlock.length().reinterpret_as_uint()
+
+  let pkts = [
+    // Flow 0: Microservice -> Redis (10.40.1.10 -> 10.40.2.63:6379)
+    @pcap.make_raw_packet(
+      1,
+      t0,
+      0U,
+      tcp_eth(
+        "10.40.1.10", "10.40.2.63", 51000U, 6379U, 10000U, 0U, 0x0002U, 65535U, b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      2,
+      t0,
+      1_200_000U,
+      tcp_eth(
+        "10.40.2.63", "10.40.1.10", 6379U, 51000U, 20000U, rc0, 0x0012U, 65535U,
+        b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      3,
+      t0,
+      1_500_000U,
+      tcp_eth(
+        "10.40.1.10", "10.40.2.63", 51000U, 6379U, rc0, rs0, 0x0010U, 65535U, b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      4,
+      t0,
+      3_000_000U,
+      tcp_eth(
+        "10.40.1.10", "10.40.2.63", 51000U, 6379U, rc0, rs0, 0x0018U, 65535U, r_get,
+      ),
+    ),
+    @pcap.make_raw_packet(
+      5,
+      t0,
+      4_500_000U,
+      tcp_eth(
+        "10.40.2.63", "10.40.1.10", 6379U, 51000U, rs0, rc1, 0x0018U, 65535U, r_hit,
+      ),
+    ),
+    @pcap.make_raw_packet(
+      6,
+      t0,
+      6_000_000U,
+      tcp_eth(
+        "10.40.1.10", "10.40.2.63", 51000U, 6379U, rc1, rs1, 0x0018U, 65535U, r_set,
+      ),
+    ),
+    @pcap.make_raw_packet(
+      7,
+      t0,
+      7_500_000U,
+      tcp_eth(
+        "10.40.2.63", "10.40.1.10", 6379U, 51000U, rs1, rc2, 0x0018U, 65535U, r_oom,
+      ),
+      comment=Some("Redis maxmemory OOM failure"),
+    ),
+    // Flow 1: Microservice -> PostgreSQL (10.40.1.10 -> 10.40.3.54:5432)
+    @pcap.make_raw_packet(
+      8,
+      t0,
+      10_000_000U,
+      tcp_eth(
+        "10.40.1.10", "10.40.3.54", 51001U, 5432U, 30000U, 0U, 0x0002U, 65535U, b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      9,
+      t0,
+      12_000_000U,
+      tcp_eth(
+        "10.40.3.54", "10.40.1.10", 5432U, 51001U, 40000U, pc0, 0x0012U, 65535U,
+        b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      10,
+      t0,
+      12_400_000U,
+      tcp_eth(
+        "10.40.1.10", "10.40.3.54", 51001U, 5432U, pc0, ps0, 0x0010U, 65535U, b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      11,
+      t0,
+      14_000_000U,
+      tcp_eth(
+        "10.40.1.10", "10.40.3.54", 51001U, 5432U, pc0, ps0, 0x0018U, 65535U, pg_sel,
+      ),
+    ),
+    @pcap.make_raw_packet(
+      12,
+      t0,
+      18_000_000U,
+      tcp_eth(
+        "10.40.3.54", "10.40.1.10", 5432U, 51001U, ps0, pc1, 0x0018U, 65535U, pg_ok,
+      ),
+    ),
+    @pcap.make_raw_packet(
+      13,
+      t0,
+      20_000_000U,
+      tcp_eth(
+        "10.40.1.10", "10.40.3.54", 51001U, 5432U, pc1, ps1, 0x0018U, 65535U, pg_upd,
+      ),
+    ),
+    @pcap.make_raw_packet(
+      14,
+      t0,
+      85_000_000U,
+      tcp_eth(
+        "10.40.3.54", "10.40.1.10", 5432U, 51001U, ps1, pc2, 0x0018U, 65535U, pg_deadlock,
+      ),
+      comment=Some("PostgreSQL SQLSTATE 40P01 deadlock detected"),
+    ),
+    @pcap.make_raw_packet(
+      15,
+      t0,
+      86_000_000U,
+      tcp_eth(
+        "10.40.3.54", "10.40.1.10", 5432U, 51001U, ps2, pc2, 0x0004U, 0U, b"",
+      ),
+    ),
+  ]
+  @pcapng.write_pcapng(pkts, if_name="eth0-db-tier", user_appl="MoonShark/0.3")
+}
+
+///|
+fn vlan_tcp_eth(
+  vid : Int32,
+  src_ip : String,
+  dst_ip : String,
+  sport : UInt32,
+  dport : UInt32,
+  seq : UInt32,
+  ack : UInt32,
+  flags : UInt32,
+  payload : Bytes,
+) -> Bytes {
+  let s = ip4(src_ip)
+  let d = ip4(dst_ip)
+  let seg = @l4.build_tcp_segment(
+    s, d, sport, dport, seq, ack, flags, 65535U, payload,
+  )
+  let ip = @l3.build_ipv4_packet(s, d, 6, seg)
+  let w = @bin.ByteWriter::new(capacity=18 + ip.length())
+  w.write_bytes(mac("aabbccddeeff"))
+  w.write_bytes(mac("001122334455"))
+  w.write_u16_be(0x8100U)
+  w.write_u16_be((vid & 0x0FFF).reinterpret_as_uint())
+  w.write_u16_be(0x0800U)
+  w.write_bytes(ip)
+  w.to_bytes()
+}
+
+///|
+/// Generate an 802.1Q VLAN + IPv6/ICMPv6 + SSH-2.0 / Legacy SSH-1.99 security audit PCAPNG trace.
+pub fn sample_ssh_vlan_ipv6_corp() -> Bytes {
+  let t0 = 1735148000UL
+  let ssh_cli = @db.build_ssh_banner("2.0", "OpenSSH_9.6p1")
+  let ssh_legacy = @db.build_ssh_banner("1.99", "OpenSSH_3.9p1-legacy-switch")
+  let c0 = 1001U
+  let s0 = 2001U
+  let c1 = c0 + ssh_cli.length().reinterpret_as_uint()
+
+  // IPv6 ICMPv6 Neighbor Solicitation
+  let src6 = @bin.from_hex("20010db8000000000000000000000010") catch {
+    _ => b""
+  }
+  let dst6 = @bin.from_hex("20010db8000000000000000000000020") catch {
+    _ => b""
+  }
+  let icmp0 = @bin.from_hex("87 00 0000 00000000") catch { _ => b"" }
+  let cs6 = @bin.ipv6_pseudo_checksum(src6, dst6, 58U, icmp0, 0, 8)
+  let v6_icmp = @bin.ByteWriter::new(capacity=70)
+  v6_icmp.write_bytes(mac("333300000001"))
+  v6_icmp.write_bytes(mac("001122334455"))
+  v6_icmp.write_u16_be(0x86DDU)
+  v6_icmp.write_u32_be(0x60000000U)
+  v6_icmp.write_u16_be(8U)
+  v6_icmp.write_u8(58)
+  v6_icmp.write_u8(255)
+  v6_icmp.write_bytes(src6)
+  v6_icmp.write_bytes(dst6)
+  v6_icmp.write_u8(135)
+  v6_icmp.write_u8(0)
+  v6_icmp.write_u16_be(cs6)
+  v6_icmp.write_u32_be(0U)
+
+  // IPv6 TCP HTTP GET
+  let http_v6 = ascii_bytes(
+    "GET /healthz HTTP/1.1\r\nHost: ipv6-edge.corp.internal\r\n\r\n",
+  )
+  let tcp_v6 = @bin.ByteWriter::new(capacity=20 + http_v6.length())
+  tcp_v6.write_u16_be(54000U)
+  tcp_v6.write_u16_be(80U)
+  tcp_v6.write_u32_be(5001U)
+  tcp_v6.write_u32_be(6001U)
+  tcp_v6.write_u16_be(0x5018U)
+  tcp_v6.write_u16_be(65535U)
+  tcp_v6.write_u16_be(0U)
+  tcp_v6.write_u16_be(0U)
+  tcp_v6.write_bytes(http_v6)
+  let tcp_v6_b = tcp_v6.to_bytes()
+  let v6_http = @bin.ByteWriter::new(capacity=54 + tcp_v6_b.length())
+  v6_http.write_bytes(mac("aabbccddeeff"))
+  v6_http.write_bytes(mac("001122334455"))
+  v6_http.write_u16_be(0x86DDU)
+  v6_http.write_u32_be(0x60000000U)
+  v6_http.write_u16_be(tcp_v6_b.length().reinterpret_as_uint())
+  v6_http.write_u8(6)
+  v6_http.write_u8(64)
+  v6_http.write_bytes(src6)
+  v6_http.write_bytes(dst6)
+  v6_http.write_bytes(tcp_v6_b)
+
+  let pkts = [
+    @pcap.make_raw_packet(
+      1,
+      t0,
+      0U,
+      vlan_tcp_eth(
+        100, "10.99.0.5", "10.99.0.254", 58200U, 22U, 1000U, 0U, 0x0002U, b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      2,
+      t0,
+      2_000_000U,
+      vlan_tcp_eth(
+        100, "10.99.0.254", "10.99.0.5", 22U, 58200U, 2000U, c0, 0x0012U, b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      3,
+      t0,
+      2_500_000U,
+      vlan_tcp_eth(
+        100, "10.99.0.5", "10.99.0.254", 58200U, 22U, c0, s0, 0x0010U, b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      4,
+      t0,
+      4_000_000U,
+      vlan_tcp_eth(
+        100, "10.99.0.5", "10.99.0.254", 58200U, 22U, c0, s0, 0x0018U, ssh_cli,
+      ),
+    ),
+    @pcap.make_raw_packet(
+      5,
+      t0,
+      6_000_000U,
+      vlan_tcp_eth(
+        100, "10.99.0.254", "10.99.0.5", 22U, 58200U, s0, c1, 0x0018U, ssh_legacy,
+      ),
+      comment=Some("Legacy SSH-1.99 banner detected on VLAN 100 core switch"),
+    ),
+    @pcap.make_raw_packet(6, t0, 10_000_000U, v6_icmp.to_bytes()),
+    @pcap.make_raw_packet(7, t0, 14_000_000U, v6_http.to_bytes()),
+  ]
+  @pcapng.write_pcapng(pkts, if_name="bond0.100", user_appl="MoonShark/0.3")
+}
+
+///|
 /// Look up and generate a built-in diagnostic capture by its scenario ID.
 pub fn generate_sample_by_id(id : String) -> Bytes? {
   match id {
@@ -1041,6 +1358,8 @@ pub fn generate_sample_by_id(id : String) -> Bytes? {
     "websocket_realtime" => Some(sample_websocket_realtime())
     "tls_fatal_cert_expired" => Some(sample_tls_fatal_cert_expired())
     "dhcp_http2_enterprise" => Some(sample_dhcp_http2_enterprise())
+    "db_redis_postgres_outage" => Some(sample_db_redis_postgres_outage())
+    "ssh_vlan_ipv6_corp" => Some(sample_ssh_vlan_ipv6_corp())
     _ => None
   }
 }
