@@ -1,0 +1,60 @@
+// Generated file, DON'T EDIT IT
+package "dianamichaelcruz-star/moonshark/dns"
+
+import {
+  "dianamichaelcruz-star/moonshark/bytes",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn build_dns_query(UInt32, String, UInt32) -> Bytes
+
+pub fn build_dns_response_a(UInt32, String, Int32, UInt32?, ttl? : UInt32) -> Bytes
+
+pub fn parse_dns(Bytes, Int32, Int32) -> DnsMessage raise @bytes.ParseError
+
+pub fn rcode_name(Int32) -> String
+
+pub fn rtype_name(UInt32) -> String
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct DnsMessage {
+  tx_id : UInt32
+  is_response : Bool
+  opcode : Int32
+  authoritative : Bool
+  truncated : Bool
+  recursion_desired : Bool
+  recursion_available : Bool
+  rcode : Int32
+  questions : Array[DnsQuestion]
+  answers : Array[DnsRecord]
+  authorities : Array[DnsRecord]
+  additionals : Array[DnsRecord]
+  offset : Int32
+  length : Int32
+}
+pub fn DnsMessage::summary(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DnsQuestion {
+  name : String
+  qtype : UInt32
+  qclass : UInt32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DnsRecord {
+  name : String
+  rtype : UInt32
+  rclass : UInt32
+  ttl : UInt32
+  rdata_summary : String
+}
+
+// Type aliases
+
+// Traits
