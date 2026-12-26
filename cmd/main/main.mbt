@@ -78,7 +78,7 @@ fn main {
           i += 1
         }
       "--help" | "-h" => {
-        println("MoonShark v1.0.0 — Pure MoonBit Network Capture Analyzer")
+        println("MoonShark v0.4.0 — Pure MoonBit Network Capture Analyzer")
         println("Usage:")
         println("  moon run cmd/main -- --list")
         println(

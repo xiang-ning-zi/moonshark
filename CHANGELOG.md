@@ -2,7 +2,7 @@
 
 All notable changes to **MoonShark** are documented in this file.
 
-## [1.0.0] - 2026-12-26
+## [0.4.0] - 2026-12-26 (Grand Finals Edition)
 
 ### Added
 - **Cloud-Native, IoT & Threat-Intel Protocols (`cloud/` + `bytes/entropy.mbt`)**:

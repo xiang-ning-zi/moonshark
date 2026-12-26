@@ -1,7 +1,7 @@
-# 🦈 MoonShark v1.0
+# 🦈 MoonShark v0.4
 
 [![MoonShark CI](https://github.com/xiang-ning-zi/moonshark/actions/workflows/stable_check.yml/badge.svg)](https://github.com/xiang-ning-zi/moonshark/actions/workflows/stable_check.yml)
-[![mooncakes.io](https://img.shields.io/badge/mooncakes.io-xiang--ning--zi%2Fmoonshark%20v1.0.0-f59e0b.svg)](https://mooncakes.io/docs/xiang-ning-zi/moonshark)
+[![mooncakes.io](https://img.shields.io/badge/mooncakes.io-xiang--ning--zi%2Fmoonshark%20v0.4.0-f59e0b.svg)](https://mooncakes.io/docs/xiang-ning-zi/moonshark)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Pure MoonBit](https://img.shields.io/badge/MoonBit-100%25%20Zero--FFI-38bdf8.svg)](https://www.moonbitlang.com/)
 
