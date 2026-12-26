@@ -1,0 +1,68 @@
+// Generated file, DON'T EDIT IT
+package "dianamichaelcruz-star/moonshark/pcap"
+
+import {
+  "dianamichaelcruz-star/moonshark/bytes",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn is_classic_pcap(Bytes) -> Bool
+
+pub fn make_raw_packet(Int32, UInt64, UInt32, Bytes, link_type? : LinkType, comment? : String?) -> RawPacket
+
+pub fn parse_pcap(Bytes) -> PcapCapture raise @bytes.ParseError
+
+pub fn write_pcap(Array[RawPacket], link_type? : LinkType, little_endian? : Bool, nanosecond_precision? : Bool, snaplen? : UInt32) -> Bytes
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum LinkType {
+  NullLoopback
+  Ethernet
+  RawIp
+  LinuxSll
+  LinuxSll2
+  Ieee80211
+  Unknown(UInt32)
+}
+pub fn LinkType::from_u32(UInt32) -> Self
+pub fn LinkType::name(Self) -> String
+pub fn LinkType::to_u32(Self) -> UInt32
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PcapCapture {
+  header : PcapHeader
+  packets : Array[RawPacket]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PcapHeader {
+  little_endian : Bool
+  nanosecond_precision : Bool
+  version_major : UInt32
+  version_minor : UInt32
+  snaplen : UInt32
+  link_type : LinkType
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawPacket {
+  index : Int32
+  ts_sec : UInt64
+  ts_nsec : UInt32
+  interface_id : UInt32
+  link_type : LinkType
+  captured_len : UInt32
+  original_len : UInt32
+  file_offset : Int32
+  comment : String?
+  data : Bytes
+}
+pub fn RawPacket::timestamp_us(Self) -> UInt64
+
+// Type aliases
+
+// Traits
