@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MoonShark Studio v0.6 — Pure MoonBit Zero-Upload PCAP/PCAPNG Analyzer</title>
+  <title>MoonShark Studio v0.7 — Pure MoonBit Zero-Upload PCAP/PCAPNG & RFC 9001 QUIC Decryptor</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -426,10 +426,10 @@
 <body>
   <header>
     <div class="brand">
-      <h1>🦈 MoonShark Studio v0.6</h1>
+      <h1>🦈 MoonShark Studio v0.7</h1>
       <span class="pill">100% Pure MoonBit Core · Zero FFI</span>
-      <span class="pill pill-green">23 Detectors · 31 Upstream Fixtures · 245 Tests</span>
-      <span class="pill pill-purple">X.509 · Stateful HPACK · VXLAN · IPv4 Frag · A/B Diff</span>
+      <span class="pill pill-green">23 Detectors · 31 Upstream Fixtures · 251 Tests</span>
+      <span class="pill pill-purple">RFC 9001 QUIC Decrypt · X.509 · Stateful HPACK · BPF · A/B Diff</span>
     </div>
     <div class="row">
       <button class="action-btn btn-ok" id="exportFilteredBtn" title="tshark -Y 过滤切包导出为新 .pcapng">✂ 切包 .pcapng</button>
@@ -445,7 +445,7 @@
 
   <section class="toolbar">
     <div class="row" id="sampleButtons">
-      <span style="font-size:12px;color:var(--muted)">内置 13 套实战故障、PKI 证书审计与攻防抓包：</span>
+      <span style="font-size:12px;color:var(--muted)">内置 14 套实战抓包（含 RFC 9001 QUIC 解密 / X.509 / HPACK / 红蓝攻防）：</span>
     </div>
     <div class="row">
       <label class="drop-zone" id="dropZone">
@@ -456,7 +456,7 @@
         <input
           id="filterInput"
           class="filter-input"
-          placeholder='按 / 快速聚焦 · 85+ 字段：如 x509 || http2.status >= 500 || ip.frag || dns.high_entropy'
+          placeholder='Wireshark 或 tcpdump BPF 语法：如 quic.decrypted || host 10.12.0.21 and tcp port 80'
         />
         <button class="action-btn" id="applyFilterBtn">应用过滤</button>
         <button class="action-btn" id="clearFilterBtn">清除</button>
@@ -464,19 +464,19 @@
     </div>
     <div class="row" style="font-size:11.5px;color:var(--muted)">
       <span>快捷过滤：</span>
-      <button class="sample-btn quick-f" data-q="x509 && (tls.cert.expired == true || tls.cert.self_signed == true)">X.509 证书风险</button>
+      <button class="sample-btn quick-f" data-q="quic.decrypted == true">🔓 QUIC 解密包</button>
+      <button class="sample-btn quick-f" data-q="udp dst port 443 or udp dst port 4789">BPF 语法示例</button>
+      <button class="sample-btn quick-f" data-q="x509 && (tls.cert.expired == true || tls.cert.self_signed == true || tls.weak == true)">X.509 / 弱TLS</button>
       <button class="sample-btn quick-f" data-q='http2.method == "POST" || http2.status >= 500'>HPACK HTTP/2</button>
-      <button class="sample-btn quick-f" data-q="ip.frag == true || http.chunked == true">IPv4 分片 / Chunked</button>
       <button class="sample-btn quick-f" data-q="dns.high_entropy || mqtt.cleartext_pwd || ssh.legacy">安全威胁</button>
       <button class="sample-btn quick-f" data-q="redis.is_error || pg.is_error || mysql.is_error">三大数据库报错</button>
-      <button class="sample-btn quick-f" data-q="ip.addr == 10.12.0.0/16 && tcp.port in {80, 443}">CIDR + 集合 in</button>
       <button class="sample-btn quick-f" data-q="frame.anomaly == true || tcp.flags.rst">TCP 异常</button>
       <span id="filterErr" class="filter-err"></span>
       <span id="filterAstBadge" class="ast-bar hidden"></span>
     </div>
   </section>
 
-  <div class="stats-bar" id="statsBar">正在加载纯 MoonBit v0.6.0 解析引擎...</div>
+  <div class="stats-bar" id="statsBar">正在加载纯 MoonBit v0.7.0 解析与加密解密引擎...</div>
 
   <div class="tabs">
     <div class="tab-group">
@@ -620,7 +620,7 @@
       diff_samples_json,
     } from "./moonshark_engine.js";
 
-    let currentSource = { kind: "sample", id: "tls_x509_hpack_ipfrag", hex: "" };
+    let currentSource = { kind: "sample", id: "quic_v1_http3_decrypted", hex: "" };
     let currentReport = null;
     let selectedPktIndex = 0;
     let selectedLayerIdx = 1;
@@ -744,8 +744,9 @@
         filterAstBadge.classList.add("hidden");
       }
       document.getElementById("parseTimeMs").textContent = `MoonBit 解析耗时：${elapsed} ms`;
-      selectedPktIndex = 0;
-      selectedLayerIdx = currentReport.packets.length > 0 ? Math.min(1, currentReport.packets[0].layers.length - 1) : 0;
+      const defaultIdx = currentSource.kind === "sample" && currentSource.id === "quic_v1_http3_decrypted" && currentReport.packets.length > 2 ? 2 : 0;
+      selectedPktIndex = defaultIdx;
+      selectedLayerIdx = currentReport.packets.length > 0 ? Math.max(0, currentReport.packets[selectedPktIndex].layers.length - 1) : 0;
       renderAll();
     }
 

@@ -148,3 +148,35 @@ test "end-to-end Scenario #13: X.509 cert audit + RFC 7541 HPACK HTTP/2 + Chunke
   let json_txt = @moonshark.report_to_json(report)
   let _ = @json.parse(json_txt)
 }
+
+///|
+test "end-to-end Scenario #14: RFC 9001 AES-128-GCM QUIC v1 decryption + BPF filter + coalesced TLS + VXLAN" {
+  let report = @moonshark.analyze_sample("quic_v1_http3_decrypted")
+  assert_eq(report.format, "PCAPNG")
+  assert_eq(report.total_packets, 9)
+
+  // Both encrypted QUIC v1 Initial frames (#3 h3.moonbitlang.cn & #4 RFC 9001 §A.2 example.com) decrypted!
+  let dec_q = @moonshark.analyze_sample(
+    "quic_v1_http3_decrypted",
+    filter_query="quic.decrypted == true",
+  )
+  assert_eq(dec_q.matched_packets, 2)
+  assert_eq(dec_q.packets[0].tls.unwrap().sni, Some("h3.moonbitlang.cn"))
+  assert_eq(dec_q.packets[1].tls.unwrap().sni, Some("example.com"))
+
+  // Classic tcpdump BPF syntax works seamlessly on the same capture!
+  let bpf_q = @moonshark.analyze_sample(
+    "quic_v1_http3_decrypted",
+    filter_query="udp dst port 443 or udp dst port 4789",
+  )
+  assert_eq(bpf_q.matched_packets, 3)
+
+  // Coalesced weak RC4 ServerHello + X.509 cert triggers Detector #23
+  let weak_q = @moonshark.analyze_sample(
+    "quic_v1_http3_decrypted",
+    filter_query="tls.weak == true && tls.records == 2 && x509",
+  )
+  assert_eq(weak_q.matched_packets, 1)
+
+  let _ = @json.parse(@moonshark.report_to_json(report))
+}

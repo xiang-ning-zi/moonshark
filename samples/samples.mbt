@@ -89,6 +89,12 @@ pub fn list_samples() -> Array[SampleInfo] {
       description: "Deep protocol suite exercising pure-MoonBit ASN.1 DER X.509 certificate chain inspection (expired/self-signed alert), Huffman HPACK HTTP/2 HEADERS, chunked HTTP/1.1 body reassembly, and 2-packet IPv4 fragment reassembly.",
       format: "PCAPNG",
     },
+    {
+      id: "quic_v1_http3_decrypted",
+      title: "RFC 9001 Encrypted QUIC v1/HTTP3 Decryption (AES-128-GCM) + Coalesced TLS + VXLAN",
+      description: "Decrypts genuine RFC 9001 AES-128-GCM encrypted QUIC v1 Initial packets (incl. official IETF RFC 9001 Appendix A.2) purely in MoonBit to reveal hidden TLS 1.3 SNI/ALPN(h3)/JA4, alongside coalesced weak-cipher TLS+X.509 and VXLAN.",
+      format: "PCAPNG",
+    },
   ]
 }
 
@@ -1963,6 +1969,196 @@ pub fn sample_tls_x509_hpack_ipfrag() -> Bytes {
 }
 
 ///|
+/// Generate Flagship Scenario #14: Genuine RFC 9001 AES-128-GCM Encrypted QUIC v1 Initial
+/// Decryption (incl. official IETF RFC 9001 §A.2 packet) + Coalesced Weak-TLS/X.509 + VXLAN.
+pub fn sample_quic_v1_http3_decrypted() -> Bytes {
+  let t0 = 1735165000UL
+
+  // 1. Encrypted HTTP/3 QUIC v1 Client Initial carrying TLS 1.3 ClientHello (SNI=h3.moonbitlang.cn, ALPN=h3)
+  let h3_ch = @tls.build_tls_client_hello(
+    "h3.moonbitlang.cn",
+    ["h3", "h3-29"],
+    [0x1301U, 0x1302U, 0x1303U],
+    [29U, 23U],
+    include_grease=true,
+  )
+  let quic_h3 = @tls.build_encrypted_quic_initial(
+    @bin.from_hex("1122334455667788") catch {
+      _ => b"\x11\x22\x33\x44\x55\x66\x77\x88"
+    },
+    @bin.from_hex("aabbccdd") catch {
+      _ => b"\xaa\xbb\xcc\xdd"
+    },
+    1UL,
+    h3_ch,
+    min_udp_bytes=320,
+  )
+
+  // 2. Official IETF RFC 9001 Appendix A.2 Client Initial (DCID=8394c8f03e515708, PN=2, SNI=example.com)
+  let rfc_a2_hs = @bin.from_hex(
+    "010000ed0303ebf8fa56f12939b9584a3896472ec40bb863cfd3e868" +
+    "04fe3a47f06a2b69484c00000413011302010000c000000010000e00000b6578" +
+    "616d706c652e636f6dff01000100000a00080006001d00170018001000070005" +
+    "04616c706e000500050100000000003300260024001d00209370b2c9caa47fba" +
+    "baf4559fedba753de171fa71f50f1ce15d43e994ec74d748002b000302030400" +
+    "0d0010000e0403050306030203080408050806002d00020101001c0002400100" +
+    "3900320408ffffffffffffffff05048000ffff07048000ffff08011001048000" +
+    "75300901100f088394c8f03e51570806048000ffff",
+  ) catch {
+    _ => h3_ch
+  }
+  let quic_ietf = @tls.build_encrypted_quic_initial(
+    @bin.from_hex("8394c8f03e515708") catch {
+      _ => b"\x83\x94\xc8\xf0\x3e\x51\x57\x08"
+    },
+    b"",
+    2UL,
+    rfc_a2_hs,
+    min_udp_bytes=1200,
+  )
+
+  // 3. Coalesced TLS 1.2 ServerHello (weak RC4 cipher 0x0005) + X.509 Certificate in a single TCP segment
+  let sh_w = @bin.ByteWriter::new(capacity=64)
+  sh_w.write_u8(22)
+  sh_w.write_u16_be(0x0303U)
+  sh_w.write_u16_be(42U)
+  sh_w.write_u8(2) // ServerHello
+  sh_w.write_u24_be(38U)
+  sh_w.write_u16_be(0x0303U)
+  sh_w.write_zeros(32)
+  sh_w.write_u8(0)
+  sh_w.write_u16_be(0x0005U) // TLS_RSA_WITH_RC4_128_SHA (weak!)
+  sh_w.write_u8(0)
+  let fallback_cert = @x509.build_test_x509_cert(
+    "legacy-edge.moonbitlang.cn",
+    "MoonBit Edge CA",
+    "250101000000Z",
+    "271231235959Z",
+    ["legacy-edge.moonbitlang.cn"],
+    org="MoonBit Cloud Edge",
+  )
+  let cert_rec = @tls.build_tls_certificate([fallback_cert])
+  let coalesced_w = @bin.ByteWriter::new(
+    capacity=sh_w.to_bytes().length() + cert_rec.length(),
+  )
+  coalesced_w.write_bytes(sh_w.to_bytes())
+  coalesced_w.write_bytes(cert_rec)
+  let coalesced_tls = coalesced_w.to_bytes()
+
+  // 4. RFC 7348 VXLAN Tunnel Packet (VNI=10042) carrying inner Ethernet + IPv4
+  let inner_ip = @l3.build_ipv4_packet(
+    ip4("172.16.10.5"),
+    ip4("172.16.20.9"),
+    1,
+    b"\x08\x00\xf7\xff\x00\x01\x00\x01",
+  )
+  let inner_eth = @l2.build_ethernet_frame(
+    mac("112233445566"),
+    mac("665544332211"),
+    0x0800U,
+    inner_ip,
+  )
+  let vxlan_w = @bin.ByteWriter::new(capacity=8 + inner_eth.length())
+  vxlan_w.write_u8(0x08) // VNI valid flag
+  vxlan_w.write_zeros(3)
+  vxlan_w.write_u24_be(10042U) // VNI = 10042
+  vxlan_w.write_u8(0)
+  vxlan_w.write_bytes(inner_eth)
+  let vxlan_payload = vxlan_w.to_bytes()
+
+  let pkts = [
+    @pcap.make_raw_packet(
+      1,
+      t0,
+      0U,
+      udp_eth(
+        "10.95.0.10",
+        "10.95.0.2",
+        54300U,
+        53U,
+        @dns.build_dns_query(0x9001U, "h3.moonbitlang.cn", 1U),
+      ),
+    ),
+    @pcap.make_raw_packet(
+      2,
+      t0,
+      3_000_000U,
+      udp_eth(
+        "10.95.0.2",
+        "10.95.0.10",
+        53U,
+        54300U,
+        @dns.build_dns_response_a(
+          0x9001U,
+          "h3.moonbitlang.cn",
+          0,
+          Some(ip4("104.21.44.88")),
+          ttl=120U,
+        ),
+      ),
+    ),
+    @pcap.make_raw_packet(
+      3,
+      t0,
+      6_000_000U,
+      udp_eth("10.95.0.10", "104.21.44.88", 54321U, 443U, quic_h3),
+      comment=Some("RFC 9001 AES-128-GCM Encrypted HTTP/3 QUIC v1 Initial"),
+    ),
+    @pcap.make_raw_packet(
+      4,
+      t0,
+      9_500_000U,
+      udp_eth("10.95.0.10", "104.21.44.88", 54322U, 443U, quic_ietf),
+      comment=Some("Official IETF RFC 9001 Appendix A.2 Client Initial (1200B)"),
+    ),
+    @pcap.make_raw_packet(
+      5,
+      t0,
+      14_000_000U,
+      tcp_eth(
+        "10.95.0.10", "10.95.2.44", 55100U, 443U, 10000U, 0U, 0x0002U, 65535U, b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      6,
+      t0,
+      18_000_000U,
+      tcp_eth(
+        "10.95.2.44", "10.95.0.10", 443U, 55100U, 20000U, 10001U, 0x0012U, 65535U,
+        b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      7,
+      t0,
+      19_000_000U,
+      tcp_eth(
+        "10.95.0.10", "10.95.2.44", 55100U, 443U, 10001U, 20001U, 0x0010U, 65535U,
+        b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      8,
+      t0,
+      23_000_000U,
+      tcp_eth(
+        "10.95.2.44", "10.95.0.10", 443U, 55100U, 20001U, 10001U, 0x0018U, 65535U,
+        coalesced_tls,
+      ),
+      comment=Some("Coalesced TLS ServerHello (weak RC4) + X.509 Certificate"),
+    ),
+    @pcap.make_raw_packet(
+      9,
+      t0,
+      28_000_000U,
+      udp_eth("10.95.8.1", "10.95.8.2", 49152U, 4789U, vxlan_payload),
+      comment=Some("RFC 7348 VXLAN Tunnel VNI=10042"),
+    ),
+  ]
+  @pcapng.write_pcapng(pkts, if_name="quic0", user_appl="MoonShark/0.7")
+}
+
+///|
 /// Look up and generate a built-in diagnostic capture by its scenario ID.
 pub fn generate_sample_by_id(id : String) -> Bytes? {
   match id {
@@ -1979,6 +2175,7 @@ pub fn generate_sample_by_id(id : String) -> Bytes? {
     "security_pentest_exfil" => Some(sample_security_pentest_exfil())
     "grpc_protobuf_microservices" => Some(sample_grpc_protobuf_microservices())
     "tls_x509_hpack_ipfrag" => Some(sample_tls_x509_hpack_ipfrag())
+    "quic_v1_http3_decrypted" => Some(sample_quic_v1_http3_decrypted())
     _ => None
   }
 }

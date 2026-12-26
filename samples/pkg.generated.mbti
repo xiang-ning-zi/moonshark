@@ -24,6 +24,8 @@ pub fn sample_incident_http_502() -> Bytes
 
 pub fn sample_mysql_mqtt_iot_breach() -> Bytes
 
+pub fn sample_quic_v1_http3_decrypted() -> Bytes
+
 pub fn sample_security_pentest_exfil() -> Bytes
 
 pub fn sample_ssh_vlan_ipv6_corp() -> Bytes

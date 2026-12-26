@@ -1,7 +1,7 @@
 ///|
-test "comprehensive: all 13 built-in captures produce mathematically valid JSON via @json.parse" {
+test "comprehensive: all 14 built-in captures produce mathematically valid JSON via @json.parse" {
   let samples = @moonshark.list_builtin_samples()
-  assert_eq(samples.length(), 13)
+  assert_eq(samples.length(), 14)
   for s in samples {
     let report = @moonshark.analyze_sample(s.id)
     assert_true(report.total_packets > 0)
