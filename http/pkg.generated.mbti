@@ -68,6 +68,7 @@ pub(all) struct Http2Frame {
   length : Int32
 }
 pub fn Http2Frame::summary(Self) -> String
+pub fn Http2Frame::to_curl(Self, String, UInt32) -> String?
 
 #derive(Eq, @debug.Debug)
 pub(all) struct HttpMessage {
@@ -88,6 +89,7 @@ pub(all) struct HttpMessage {
   length : Int32
 }
 pub fn HttpMessage::summary(Self) -> String
+pub fn HttpMessage::to_curl(Self, String, UInt32, is_https? : Bool) -> String?
 
 #derive(Eq, @debug.Debug)
 pub(all) struct WebSocketFrame {

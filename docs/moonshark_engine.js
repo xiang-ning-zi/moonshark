@@ -196,6 +196,14 @@ function _M0TPB5EntryGsbE(param0, param1, param2, param3, param4, param5) {
   this.key = param4;
   this.value = param5;
 }
+function _M0TPB5EntryGszE(param0, param1, param2, param3, param4, param5) {
+  this.prev = param0;
+  this.next = param1;
+  this.psl = param2;
+  this.hash = param3;
+  this.key = param4;
+  this.value = param5;
+}
 function _M0TPB5EntryGsRPB3MapGjiEE(param0, param1, param2, param3, param4, param5) {
   this.prev = param0;
   this.next = param1;
@@ -1083,7 +1091,7 @@ function _M0DTPB6ResultGRP317xiang_2dning_2dzi9moonshark4x50915X509CertificateRP
   this._0 = param0;
 }
 _M0DTPB6ResultGRP317xiang_2dning_2dzi9moonshark4x50915X509CertificateRP317xiang_2dning_2dzi9moonshark5bytes10ParseErrorE2Ok.prototype.$tag = 1;
-function _M0TP317xiang_2dning_2dzi9moonshark3tls9TlsRecord(param0, param1, param2, param3, param4, param5, param6, param7, param8, param9, param10, param11, param12, param13, param14, param15, param16, param17, param18, param19, param20, param21, param22) {
+function _M0TP317xiang_2dning_2dzi9moonshark3tls9TlsRecord(param0, param1, param2, param3, param4, param5, param6, param7, param8, param9, param10, param11, param12, param13, param14, param15, param16, param17, param18, param19, param20, param21, param22, param23) {
   this.content_type = param0;
   this.record_version = param1;
   this.record_length = param2;
@@ -1103,10 +1111,11 @@ function _M0TP317xiang_2dning_2dzi9moonshark3tls9TlsRecord(param0, param1, param
   this.alert_level = param16;
   this.alert_description = param17;
   this.certs = param18;
-  this.record_count = param19;
-  this.is_weak_tls = param20;
-  this.offset = param21;
-  this.length = param22;
+  this.client_random_hex = param19;
+  this.record_count = param20;
+  this.is_weak_tls = param21;
+  this.offset = param22;
+  this.length = param23;
 }
 function _M0DTPB6ResultGRP317xiang_2dning_2dzi9moonshark3tls9TlsRecordRP317xiang_2dning_2dzi9moonshark5bytes10ParseErrorE3Err(param0) {
   this._0 = param0;
@@ -1143,6 +1152,30 @@ function _M0TP317xiang_2dning_2dzi9moonshark3tls14QuicLongHeader(param0, param1,
   this.decrypted = param6;
   this.offset = param7;
   this.length = param8;
+}
+function _M0TP317xiang_2dning_2dzi9moonshark3tls9TlsKeyLog(param0, param1, param2, param3) {
+  this.client_traffic_secrets = param0;
+  this.server_traffic_secrets = param1;
+  this.client_handshake_secrets = param2;
+  this.server_handshake_secrets = param3;
+}
+function _M0TPB9ArrayViewGUszEE(param0, param1, param2) {
+  this.buf = param0;
+  this.start = param1;
+  this.end = param2;
+}
+function _M0DTPB6ResultGzRP317xiang_2dning_2dzi9moonshark5bytes10ParseErrorE3Err(param0) {
+  this._0 = param0;
+}
+_M0DTPB6ResultGzRP317xiang_2dning_2dzi9moonshark5bytes10ParseErrorE3Err.prototype.$tag = 0;
+function _M0DTPB6ResultGzRP317xiang_2dning_2dzi9moonshark5bytes10ParseErrorE2Ok(param0) {
+  this._0 = param0;
+}
+_M0DTPB6ResultGzRP317xiang_2dning_2dzi9moonshark5bytes10ParseErrorE2Ok.prototype.$tag = 1;
+function _M0TP317xiang_2dning_2dzi9moonshark3tls20DecryptedTls13Record(param0, param1, param2) {
+  this.inner_content_type = param0;
+  this.seq_num = param1;
+  this.plaintext = param2;
 }
 function _M0DTPB6ResultGRP317xiang_2dning_2dzi9moonshark2l310IcmpPacketRP317xiang_2dning_2dzi9moonshark5bytes10ParseErrorE3Err(param0) {
   this._0 = param0;
@@ -1567,18 +1600,26 @@ function _M0TP317xiang_2dning_2dzi9moonshark4flow12CaptureStats(param0, param1, 
   this.rtt_max_ms = param5;
   this.avg_packet_bytes = param6;
 }
-function _M0TP317xiang_2dning_2dzi9moonshark4flow10DirTracker(param0, param1, param2, param3, param4, param5) {
+function _M0TP317xiang_2dning_2dzi9moonshark4flow10DirTracker(param0, param1, param2, param3, param4, param5, param6, param7, param8, param9) {
   this.initialized = param0;
   this.highest_end_seq = param1;
   this.seen_seqs = param2;
   this.chunks = param3;
   this.bytes = param4;
   this.hpack = param5;
+  this.tls_app_seq = param6;
+  this.pending_tls_pkt = param7;
+  this.pending_tls_needed = param8;
+  this.pending_tls_buf = param9;
 }
 function _M0TPB9ArrayViewGUjiEE(param0, param1, param2) {
   this.buf = param0;
   this.start = param1;
   this.end = param2;
+}
+function _M0TPB5ArrayGzE(param0, param1) {
+  this.buf = param0;
+  this.len = param1;
 }
 function _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4flow11FlowBuilderE(param0, param1) {
   this.buf = param0;
@@ -1610,7 +1651,7 @@ function _M0TP317xiang_2dning_2dzi9moonshark2l315IpFragmentInput(param0, param1,
   this.more_fragments = param8;
   this.payload = param9;
 }
-function _M0TP317xiang_2dning_2dzi9moonshark4flow11FlowBuilder(param0, param1, param2, param3, param4, param5, param6, param7, param8, param9, param10, param11, param12, param13, param14, param15, param16, param17, param18, param19, param20, param21) {
+function _M0TP317xiang_2dning_2dzi9moonshark4flow11FlowBuilder(param0, param1, param2, param3, param4, param5, param6, param7, param8, param9, param10, param11, param12, param13, param14, param15, param16, param17, param18, param19, param20, param21, param22) {
   this.id = param0;
   this.client_ip = param1;
   this.client_port = param2;
@@ -1632,7 +1673,8 @@ function _M0TP317xiang_2dning_2dzi9moonshark4flow11FlowBuilder(param0, param1, p
   this.rst_count = param18;
   this.sni = param19;
   this.http_host = param20;
-  this.stream_turns = param21;
+  this.client_random = param21;
+  this.stream_turns = param22;
 }
 function _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4flow10StreamTurnE(param0, param1) {
   this.buf = param0;
@@ -1758,15 +1800,18 @@ function _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark7samples10SampleInfoE(para
   this.len = param1;
 }
 var $bytes_literal$11 = new Uint8Array([0,0,0,0,0,0]);
+function _M0DTPC16option6OptionGOzE4None() {}
+_M0DTPC16option6OptionGOzE4None.prototype.$tag = 0;
+var _M0DTPC16option6OptionGOzE4None__ = new _M0DTPC16option6OptionGOzE4None();
+function _M0DTPC16option6OptionGOzE4Some(param0) {
+  this._0 = param0;
+}
+_M0DTPC16option6OptionGOzE4Some.prototype.$tag = 1;
 function _M0TPB5ArrayGUisEE(param0, param1) {
   this.buf = param0;
   this.len = param1;
 }
 function _M0TPB5ArrayGUimEE(param0, param1) {
-  this.buf = param0;
-  this.len = param1;
-}
-function _M0TPB5ArrayGzE(param0, param1) {
   this.buf = param0;
   this.len = param1;
 }
@@ -1811,6 +1856,13 @@ function _M0DTPC16result6ResultGRP217xiang_2dning_2dzi9moonshark14AnalysisReport
   this._0 = param0;
 }
 _M0DTPC16result6ResultGRP217xiang_2dning_2dzi9moonshark14AnalysisReportRP317xiang_2dning_2dzi9moonshark5bytes10ParseErrorE2Ok.prototype.$tag = 1;
+function _M0DTPC16option6OptionGORP317xiang_2dning_2dzi9moonshark3tls9TlsKeyLogE4None() {}
+_M0DTPC16option6OptionGORP317xiang_2dning_2dzi9moonshark3tls9TlsKeyLogE4None.prototype.$tag = 0;
+var _M0DTPC16option6OptionGORP317xiang_2dning_2dzi9moonshark3tls9TlsKeyLogE4None__ = new _M0DTPC16option6OptionGORP317xiang_2dning_2dzi9moonshark3tls9TlsKeyLogE4None();
+function _M0DTPC16option6OptionGORP317xiang_2dning_2dzi9moonshark3tls9TlsKeyLogE4Some(param0) {
+  this._0 = param0;
+}
+_M0DTPC16option6OptionGORP317xiang_2dning_2dzi9moonshark3tls9TlsKeyLogE4Some.prototype.$tag = 1;
 function _M0DTPC16result6ResultGUziERPC15error5ErrorE3Err(param0) {
   this._0 = param0;
 }
@@ -1857,6 +1909,14 @@ function _M0TP217xiang_2dning_2dzi9moonshark11CaptureDiff(param0, param1, param2
   this.protocol_deltas = param20;
   this.verdict = param21;
 }
+function _M0DTPC16result6ResultGRP217xiang_2dning_2dzi9moonshark11CaptureDiffRPC15error5ErrorE3Err(param0) {
+  this._0 = param0;
+}
+_M0DTPC16result6ResultGRP217xiang_2dning_2dzi9moonshark11CaptureDiffRPC15error5ErrorE3Err.prototype.$tag = 0;
+function _M0DTPC16result6ResultGRP217xiang_2dning_2dzi9moonshark11CaptureDiffRPC15error5ErrorE2Ok(param0) {
+  this._0 = param0;
+}
+_M0DTPC16result6ResultGRP217xiang_2dning_2dzi9moonshark11CaptureDiffRPC15error5ErrorE2Ok.prototype.$tag = 1;
 var _M0FP092moonbitlang_2fcore_2fbuiltin_2fStringBuilder_24as_24_40moonbitlang_2fcore_2fbuiltin_2eLogger = { method_0: _M0IPB13StringBuilderPB6Logger13write__string, method_1: _M0IP016_24default__implPB6Logger16write__substringGRPB13StringBuilderE, method_2: _M0IPB13StringBuilderPB6Logger11write__view, method_3: _M0IPB13StringBuilderPB6Logger11write__char, method_4: _M0IP016_24default__implPB6Logger28write__string__interpolationGRPB13StringBuilderE, method_5: _M0IP016_24default__implPB6Logger5writeGRPB13StringBuilderE };
 function _M0FP15Error10to__string(_e) {
   const _f = _M0FP15Error10_2amethods[_e.$tag]._1;
@@ -1875,299 +1935,315 @@ var _M0FP317xiang_2dning_2dzi9moonshark5bytes6md5__k = [-680876936, -389564586, 
 var _M0FP317xiang_2dning_2dzi9moonshark5bytes9aes__sbox = [99, 124, 119, 123, 242, 107, 111, 197, 48, 1, 103, 43, 254, 215, 171, 118, 202, 130, 201, 125, 250, 89, 71, 240, 173, 212, 162, 175, 156, 164, 114, 192, 183, 253, 147, 38, 54, 63, 247, 204, 52, 165, 229, 241, 113, 216, 49, 21, 4, 199, 35, 195, 24, 150, 5, 154, 7, 18, 128, 226, 235, 39, 178, 117, 9, 131, 44, 26, 27, 110, 90, 160, 82, 59, 214, 179, 41, 227, 47, 132, 83, 209, 0, 237, 32, 252, 177, 91, 106, 203, 190, 57, 74, 76, 88, 207, 208, 239, 170, 251, 67, 77, 51, 133, 69, 249, 2, 127, 80, 60, 159, 168, 81, 163, 64, 143, 146, 157, 56, 245, 188, 182, 218, 33, 16, 255, 243, 210, 205, 12, 19, 236, 95, 151, 68, 23, 196, 167, 126, 61, 100, 93, 25, 115, 96, 129, 79, 220, 34, 42, 144, 136, 70, 238, 184, 20, 222, 94, 11, 219, 224, 50, 58, 10, 73, 6, 36, 92, 194, 211, 172, 98, 145, 149, 228, 121, 231, 200, 55, 109, 141, 213, 78, 169, 108, 86, 244, 234, 101, 122, 174, 8, 186, 120, 37, 46, 28, 166, 180, 198, 232, 221, 116, 31, 75, 189, 139, 138, 112, 62, 181, 102, 72, 3, 246, 14, 97, 53, 87, 185, 134, 193, 29, 158, 225, 248, 152, 17, 105, 217, 142, 148, 155, 30, 135, 233, 206, 85, 40, 223, 140, 161, 137, 13, 191, 230, 66, 104, 65, 153, 45, 15, 176, 84, 187, 22];
 var _M0FP317xiang_2dning_2dzi9moonshark5bytes9aes__rcon = [1, 2, 4, 8, 16, 32, 64, 128, 27, 54];
 var _M0FP317xiang_2dning_2dzi9moonshark4http23hpack__huffman__lengths = [13, 23, 28, 28, 28, 28, 28, 28, 28, 24, 30, 28, 28, 30, 28, 28, 28, 28, 28, 28, 28, 28, 30, 28, 28, 28, 28, 28, 28, 28, 28, 28, 6, 10, 10, 12, 13, 6, 8, 11, 10, 10, 8, 11, 8, 6, 6, 6, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 7, 8, 15, 6, 12, 10, 13, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8, 7, 8, 13, 19, 13, 14, 6, 15, 5, 6, 5, 6, 5, 6, 6, 6, 5, 7, 7, 6, 6, 6, 5, 6, 7, 6, 5, 5, 6, 7, 7, 7, 7, 7, 15, 11, 14, 13, 28, 20, 22, 20, 20, 22, 22, 22, 23, 22, 23, 23, 23, 23, 23, 24, 23, 24, 24, 22, 23, 24, 23, 23, 23, 23, 21, 22, 23, 22, 23, 23, 24, 22, 21, 20, 22, 22, 23, 23, 21, 23, 22, 22, 24, 21, 22, 23, 23, 21, 21, 22, 21, 23, 22, 23, 23, 20, 22, 22, 22, 23, 22, 22, 23, 26, 26, 20, 19, 22, 23, 22, 25, 26, 26, 26, 27, 27, 26, 24, 25, 19, 21, 26, 27, 27, 26, 27, 24, 21, 21, 26, 26, 28, 27, 27, 27, 20, 24, 20, 21, 22, 21, 21, 23, 22, 22, 25, 25, 24, 24, 26, 23, 26, 27, 26, 26, 27, 27, 27, 27, 27, 28, 27, 27, 27, 27, 27, 26];
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4067 = { _0: ":authority", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4068 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4067;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4069 = { _0: ":method", _1: "GET" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4070 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4069;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4071 = { _0: ":method", _1: "POST" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4072 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4071;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4073 = { _0: ":path", _1: "/" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4074 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4073;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4075 = { _0: ":path", _1: "/index.html" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4076 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4075;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4077 = { _0: ":scheme", _1: "http" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4078 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4077;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4079 = { _0: ":scheme", _1: "https" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4080 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4079;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4081 = { _0: ":status", _1: "200" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4082 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4081;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4083 = { _0: ":status", _1: "204" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4084 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4083;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4085 = { _0: ":status", _1: "206" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4086 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4085;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4087 = { _0: ":status", _1: "304" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4088 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4087;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4089 = { _0: ":status", _1: "400" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4090 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4089;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4091 = { _0: ":status", _1: "404" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4092 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4091;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4093 = { _0: ":status", _1: "500" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4094 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4093;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4095 = { _0: "accept-charset", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4096 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4095;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4097 = { _0: "accept-encoding", _1: "gzip, deflate" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4098 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4097;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4099 = { _0: "accept-language", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4100 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4099;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4101 = { _0: "accept-ranges", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4102 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4101;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4103 = { _0: "accept", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4104 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4103;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4105 = { _0: "access-control-allow-origin", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4106 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4105;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4107 = { _0: "age", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4108 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4107;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4109 = { _0: "allow", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4110 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4109;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4111 = { _0: "authorization", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4112 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4111;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4113 = { _0: "cache-control", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4114 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4113;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4115 = { _0: "content-disposition", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4116 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4115;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4117 = { _0: "content-encoding", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4118 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4117;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4119 = { _0: "content-language", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4120 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4119;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4121 = { _0: "content-length", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4122 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4121;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4123 = { _0: "content-location", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4124 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4123;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4125 = { _0: "content-range", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4126 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4125;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4127 = { _0: "content-type", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4128 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4127;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4129 = { _0: "cookie", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4130 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4129;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4131 = { _0: "date", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4132 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4131;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4133 = { _0: "etag", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4134 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4133;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4135 = { _0: "expect", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4136 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4135;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4137 = { _0: "expires", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4138 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4137;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4139 = { _0: "from", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4140 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4139;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4141 = { _0: "host", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4142 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4141;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4143 = { _0: "if-match", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4144 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4143;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4145 = { _0: "if-modified-since", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4146 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4145;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4147 = { _0: "if-none-match", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4148 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4147;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4149 = { _0: "if-range", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4150 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4149;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4151 = { _0: "if-unmodified-since", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4152 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4151;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4153 = { _0: "last-modified", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4154 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4153;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4155 = { _0: "link", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4156 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4155;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4157 = { _0: "location", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4158 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4157;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4159 = { _0: "max-forwards", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4160 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4159;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4161 = { _0: "proxy-authenticate", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4162 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4161;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4163 = { _0: "proxy-authorization", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4164 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4163;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4165 = { _0: "range", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4166 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4165;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4167 = { _0: "referer", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4168 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4167;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4169 = { _0: "refresh", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4170 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4169;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4171 = { _0: "retry-after", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4172 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4171;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4173 = { _0: "server", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4174 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4173;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4175 = { _0: "set-cookie", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4176 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4175;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4177 = { _0: "strict-transport-security", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4178 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4177;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4179 = { _0: "transfer-encoding", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4180 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4179;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4181 = { _0: "user-agent", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4182 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4181;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4183 = { _0: "vary", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4184 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4183;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4185 = { _0: "via", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4186 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4185;
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4187 = { _0: "www-authenticate", _1: "" };
-var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4188 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4187;
-var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7675 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("incident_http_502", "HTTP 502 Outage + Slow Handshake + Retransmission + Zero-Window", "Production checkout API outage exhibiting DNS resolution, 235ms SYN RTT, TCP retransmission, HTTP 502 Bad Gateway, zero-window stall, and abrupt RST.", "PCAPNG");
-var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7676 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("tls_ja3_handshake", "TLS 1.3 Handshake + SNI/ALPN + JA3 Fingerprint", "Full HTTPS connection to api.moonbitlang.cn with GREASE-protected TLS 1.3 ClientHello, JA3 hash calculation, ServerHello cipher negotiation, and clean FIN teardown.", "PCAP");
-var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7677 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("syn_flood_security", "SYN Flood Attack Detection + ARP & ICMP Baseline", "Mixed corporate LAN trace with ARP resolution, ICMP ping, a healthy HTTPS flow, and a 6-source SYN flood targeting 10.0.10.80:443.", "PCAP");
-var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7678 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("dns_nxdomain_storm", "DNS NXDOMAIN Storm + QUIC v1 Initial", "Microservice cluster trace showing normal mooncakes.io DNS lookup alongside 4 NXDOMAIN/SERVFAIL failures and an HTTP/3 QUIC v1 Initial packet.", "PCAPNG");
-var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7679 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("websocket_realtime", "WebSocket Masked Frames + Out-of-Order TCP Recovery", "Realtime telemetry socket carrying HTTP Upgrade, RFC 6455 masked client text & ping/pong frames, and out-of-order TCP delivery.", "PCAP");
-var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7680 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("tls_fatal_cert_expired", "TLS 1.3 Fatal Alert (certificate_expired) + JA3/JA4 Fingerprint", "Client connects to expired-api.corp.internal, emits TLS 1.3 ClientHello (with JA3 & JA4 hashes), receives Fatal certificate_expired alert and abrupt RST.", "PCAPNG");
-var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7681 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("dhcp_http2_enterprise", "DHCP DORA + NAK + HTTP/2 GOAWAY (ENHANCE_YOUR_CALM)", "Enterprise subnet trace featuring DHCP DISCOVER/OFFER/REQUEST/ACK/NAK lease exchange followed by HTTP/2 Preface, SETTINGS, and GOAWAY rate-limit abort.", "PCAPNG");
-var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7682 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("db_redis_postgres_outage", "Redis OOM + PostgreSQL Deadlock (40P01) Backend Outage", "Production microservice data-tier failure showing Redis GET/SET hitting OOM maxmemory limit alongside PostgreSQL SELECT/UPDATE deadlock (SQLSTATE 40P01) and abrupt RST.", "PCAPNG");
-var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7683 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("ssh_vlan_ipv6_corp", "802.1Q VLAN + IPv6/ICMPv6 + Legacy SSH-1.99 Security Audit", "Dual-stack enterprise core capture with 802.1Q VLAN-tagged SSH-2.0 and deprecated SSH-1.99 banners plus IPv6 Neighbor Discovery and IPv6 HTTP traffic.", "PCAPNG");
-var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7684 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("mysql_mqtt_iot_breach", "MySQL Lock Timeout (#1205) + MQTT IoT Cleartext Password & Auth Refusal", "Industrial backend capture featuring MySQL 8.0 greeting, inventory UPDATE hitting ERR #1205 lock wait timeout, and MQTT IoT CONNECT exposing cleartext password with CONNACK Not Authorized.", "PCAPNG");
-var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7685 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("security_pentest_exfil", "Nmap Port Scan + High-Entropy DNS Exfiltration + Cleartext Bearer/Redis AUTH Leak", "Red-team intrusion scenario combining a 6-port TCP SYN scan, high-entropy DNS tunneling exfiltration (>4.0 bits/char), HTTP Bearer secret exposure, and cleartext Redis AUTH.", "PCAPNG");
-var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7686 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("grpc_protobuf_microservices", "Cloud-Native HTTP/2 + Schemaless gRPC/Protobuf Microservice RPCs", "Service mesh capture decoding HTTP/2 preface, SETTINGS, schemaless gRPC length-prefixed Protobuf request/response fields, and WINDOW_UPDATE flow control.", "PCAPNG");
-var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7687 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("tls_x509_hpack_ipfrag", "X.509v3 Cert Audit + RFC 7541 HPACK HTTP/2 + Chunked HTTP + IPv4 Fragments", "Deep protocol suite exercising pure-MoonBit ASN.1 DER X.509 certificate chain inspection (expired/self-signed alert), Huffman HPACK HTTP/2 HEADERS, chunked HTTP/1.1 body reassembly, and 2-packet IPv4 fragment reassembly.", "PCAPNG");
-var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7688 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("quic_v1_http3_decrypted", "RFC 9001 Encrypted QUIC v1/HTTP3 Decryption (AES-128-GCM) + Coalesced TLS + VXLAN", "Decrypts genuine RFC 9001 AES-128-GCM encrypted QUIC v1 Initial packets (incl. official IETF RFC 9001 Appendix A.2) purely in MoonBit to reveal hidden TLS 1.3 SNI/ALPN(h3)/JA4, alongside coalesced weak-cipher TLS+X.509 and VXLAN.", "PCAPNG");
-var _M0FPB4seed = _M0FPB12random__seed();
-var _M0FP317xiang_2dning_2dzi9moonshark4flow23compute__capture__statsN6recordS7054 = new _M0TPC16string10StringView("TCP:", 0, 4);
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4195 = { _0: ":authority", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4196 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4195;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4197 = { _0: ":method", _1: "GET" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4198 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4197;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4199 = { _0: ":method", _1: "POST" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4200 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4199;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4201 = { _0: ":path", _1: "/" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4202 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4201;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4203 = { _0: ":path", _1: "/index.html" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4204 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4203;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4205 = { _0: ":scheme", _1: "http" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4206 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4205;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4207 = { _0: ":scheme", _1: "https" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4208 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4207;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4209 = { _0: ":status", _1: "200" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4210 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4209;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4211 = { _0: ":status", _1: "204" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4212 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4211;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4213 = { _0: ":status", _1: "206" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4214 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4213;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4215 = { _0: ":status", _1: "304" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4216 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4215;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4217 = { _0: ":status", _1: "400" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4218 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4217;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4219 = { _0: ":status", _1: "404" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4220 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4219;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4221 = { _0: ":status", _1: "500" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4222 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4221;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4223 = { _0: "accept-charset", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4224 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4223;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4225 = { _0: "accept-encoding", _1: "gzip, deflate" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4226 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4225;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4227 = { _0: "accept-language", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4228 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4227;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4229 = { _0: "accept-ranges", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4230 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4229;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4231 = { _0: "accept", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4232 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4231;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4233 = { _0: "access-control-allow-origin", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4234 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4233;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4235 = { _0: "age", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4236 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4235;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4237 = { _0: "allow", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4238 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4237;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4239 = { _0: "authorization", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4240 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4239;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4241 = { _0: "cache-control", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4242 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4241;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4243 = { _0: "content-disposition", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4244 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4243;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4245 = { _0: "content-encoding", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4246 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4245;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4247 = { _0: "content-language", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4248 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4247;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4249 = { _0: "content-length", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4250 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4249;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4251 = { _0: "content-location", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4252 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4251;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4253 = { _0: "content-range", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4254 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4253;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4255 = { _0: "content-type", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4256 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4255;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4257 = { _0: "cookie", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4258 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4257;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4259 = { _0: "date", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4260 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4259;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4261 = { _0: "etag", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4262 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4261;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4263 = { _0: "expect", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4264 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4263;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4265 = { _0: "expires", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4266 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4265;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4267 = { _0: "from", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4268 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4267;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4269 = { _0: "host", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4270 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4269;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4271 = { _0: "if-match", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4272 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4271;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4273 = { _0: "if-modified-since", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4274 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4273;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4275 = { _0: "if-none-match", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4276 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4275;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4277 = { _0: "if-range", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4278 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4277;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4279 = { _0: "if-unmodified-since", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4280 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4279;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4281 = { _0: "last-modified", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4282 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4281;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4283 = { _0: "link", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4284 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4283;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4285 = { _0: "location", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4286 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4285;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4287 = { _0: "max-forwards", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4288 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4287;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4289 = { _0: "proxy-authenticate", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4290 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4289;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4291 = { _0: "proxy-authorization", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4292 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4291;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4293 = { _0: "range", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4294 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4293;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4295 = { _0: "referer", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4296 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4295;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4297 = { _0: "refresh", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4298 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4297;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4299 = { _0: "retry-after", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4300 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4299;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4301 = { _0: "server", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4302 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4301;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4303 = { _0: "set-cookie", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4304 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4303;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4305 = { _0: "strict-transport-security", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4306 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4305;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4307 = { _0: "transfer-encoding", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4308 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4307;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4309 = { _0: "user-agent", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4310 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4309;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4311 = { _0: "vary", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4312 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4311;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4313 = { _0: "via", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4314 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4313;
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4315 = { _0: "www-authenticate", _1: "" };
+var _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4316 = _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN5tupleS4315;
+var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8074 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("incident_http_502", "HTTP 502 Outage + Slow Handshake + Retransmission + Zero-Window", "Production checkout API outage exhibiting DNS resolution, 235ms SYN RTT, TCP retransmission, HTTP 502 Bad Gateway, zero-window stall, and abrupt RST.", "PCAPNG");
+var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8075 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("tls_ja3_handshake", "TLS 1.3 Handshake + SNI/ALPN + JA3 Fingerprint", "Full HTTPS connection to api.moonbitlang.cn with GREASE-protected TLS 1.3 ClientHello, JA3 hash calculation, ServerHello cipher negotiation, and clean FIN teardown.", "PCAP");
+var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8076 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("syn_flood_security", "SYN Flood Attack Detection + ARP & ICMP Baseline", "Mixed corporate LAN trace with ARP resolution, ICMP ping, a healthy HTTPS flow, and a 6-source SYN flood targeting 10.0.10.80:443.", "PCAP");
+var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8077 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("dns_nxdomain_storm", "DNS NXDOMAIN Storm + QUIC v1 Initial", "Microservice cluster trace showing normal mooncakes.io DNS lookup alongside 4 NXDOMAIN/SERVFAIL failures and an HTTP/3 QUIC v1 Initial packet.", "PCAPNG");
+var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8078 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("websocket_realtime", "WebSocket Masked Frames + Out-of-Order TCP Recovery", "Realtime telemetry socket carrying HTTP Upgrade, RFC 6455 masked client text & ping/pong frames, and out-of-order TCP delivery.", "PCAP");
+var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8079 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("tls_fatal_cert_expired", "TLS 1.3 Fatal Alert (certificate_expired) + JA3/JA4 Fingerprint", "Client connects to expired-api.corp.internal, emits TLS 1.3 ClientHello (with JA3 & JA4 hashes), receives Fatal certificate_expired alert and abrupt RST.", "PCAPNG");
+var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8080 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("dhcp_http2_enterprise", "DHCP DORA + NAK + HTTP/2 GOAWAY (ENHANCE_YOUR_CALM)", "Enterprise subnet trace featuring DHCP DISCOVER/OFFER/REQUEST/ACK/NAK lease exchange followed by HTTP/2 Preface, SETTINGS, and GOAWAY rate-limit abort.", "PCAPNG");
+var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8081 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("db_redis_postgres_outage", "Redis OOM + PostgreSQL Deadlock (40P01) Backend Outage", "Production microservice data-tier failure showing Redis GET/SET hitting OOM maxmemory limit alongside PostgreSQL SELECT/UPDATE deadlock (SQLSTATE 40P01) and abrupt RST.", "PCAPNG");
+var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8082 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("ssh_vlan_ipv6_corp", "802.1Q VLAN + IPv6/ICMPv6 + Legacy SSH-1.99 Security Audit", "Dual-stack enterprise core capture with 802.1Q VLAN-tagged SSH-2.0 and deprecated SSH-1.99 banners plus IPv6 Neighbor Discovery and IPv6 HTTP traffic.", "PCAPNG");
+var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8083 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("mysql_mqtt_iot_breach", "MySQL Lock Timeout (#1205) + MQTT IoT Cleartext Password & Auth Refusal", "Industrial backend capture featuring MySQL 8.0 greeting, inventory UPDATE hitting ERR #1205 lock wait timeout, and MQTT IoT CONNECT exposing cleartext password with CONNACK Not Authorized.", "PCAPNG");
+var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8084 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("security_pentest_exfil", "Nmap Port Scan + High-Entropy DNS Exfiltration + Cleartext Bearer/Redis AUTH Leak", "Red-team intrusion scenario combining a 6-port TCP SYN scan, high-entropy DNS tunneling exfiltration (>4.0 bits/char), HTTP Bearer secret exposure, and cleartext Redis AUTH.", "PCAPNG");
+var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8085 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("grpc_protobuf_microservices", "Cloud-Native HTTP/2 + Schemaless gRPC/Protobuf Microservice RPCs", "Service mesh capture decoding HTTP/2 preface, SETTINGS, schemaless gRPC length-prefixed Protobuf request/response fields, and WINDOW_UPDATE flow control.", "PCAPNG");
+var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8086 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("tls_x509_hpack_ipfrag", "X.509v3 Cert Audit + RFC 7541 HPACK HTTP/2 + Chunked HTTP + IPv4 Fragments", "Deep protocol suite exercising pure-MoonBit ASN.1 DER X.509 certificate chain inspection (expired/self-signed alert), Huffman HPACK HTTP/2 HEADERS, chunked HTTP/1.1 body reassembly, and 2-packet IPv4 fragment reassembly.", "PCAPNG");
+var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8087 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("quic_v1_http3_decrypted", "RFC 9001 Encrypted QUIC v1/HTTP3 Decryption (AES-128-GCM) + Coalesced TLS + VXLAN", "Decrypts genuine RFC 9001 AES-128-GCM encrypted QUIC v1 Initial packets (incl. official IETF RFC 9001 Appendix A.2) purely in MoonBit to reveal hidden TLS 1.3 SNI/ALPN(h3)/JA4, alongside coalesced weak-cipher TLS+X.509 and VXLAN.", "PCAPNG");
+var _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8088 = new _M0TP317xiang_2dning_2dzi9moonshark7samples10SampleInfo("https_tls13_keylog_demo", "Encrypted TLS 1.3 HTTPS + SSLKEYLOGFILE Live Decryption (AES-128-GCM)", "Real RFC 8446 TLS 1.3 AES-128-GCM encrypted HTTPS API outage. Load the matching SSLKEYLOGFILE to decrypt Application Data live into plaintext HTTP POST/502, Follow-TCP stream, and Copy-as-cURL.", "PCAPNG");
+var _M0MPC16string10StringView4findN6constrS1269 = 0;
+var _M0FP317xiang_2dning_2dzi9moonshark6filter14eval__str__cmpN6recordS7272 = new _M0TPC16string10StringView("/", 0, 1);
+var _M0FP317xiang_2dning_2dzi9moonshark6filter14extract__fieldN6constrS6834 = new _M0DTP317xiang_2dning_2dzi9moonshark6filter10FieldValue5VBool(false);
 var _M0FP317xiang_2dning_2dzi9moonshark4http15huffman__tables = _M0FP317xiang_2dning_2dzi9moonshark4http22build__huffman__tables();
-var _M0MPC16string10StringView4findN6constrS1240 = 0;
-var _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6constrS7208 = false;
-var _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6constrS7209 = false;
-var _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7210 = new _M0TPC16string10StringView("password=", 0, 9);
-var _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7211 = new _M0TPC16string10StringView("api_key=", 0, 8);
-var _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7212 = new _M0TPC16string10StringView("secret=", 0, 7);
-var _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7213 = new _M0TPC16string10StringView("token=", 0, 6);
-var _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7214 = new _M0TPC16string10StringView("basic ", 0, 6);
-var _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7215 = new _M0TPC16string10StringView("bearer ", 0, 7);
-var _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7216 = new _M0TPC16string10StringView("5", 0, 1);
-var _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7217 = new _M0TPC16string10StringView("basic ", 0, 6);
-var _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7218 = new _M0TPC16string10StringView("bearer ", 0, 7);
-var _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6constrS7219 = "Fatal";
-var _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6constrS7220 = 6;
-var _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6constrS7221 = "AUTH";
-var _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7222 = new _M0TPC16string10StringView("HPACK ", 0, 6);
-var _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7223 = new _M0TPC16string10StringView("5", 0, 1);
-var _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7224 = new _M0TPC16string10StringView("basic ", 0, 6);
-var _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7225 = new _M0TPC16string10StringView("bearer ", 0, 7);
-var _M0FP317xiang_2dning_2dzi9moonshark6filter14eval__str__cmpN6recordS6971 = new _M0TPC16string10StringView("/", 0, 1);
-var _M0FP317xiang_2dning_2dzi9moonshark6filter14extract__fieldN6constrS6533 = new _M0DTP317xiang_2dning_2dzi9moonshark6filter10FieldValue5VBool(false);
-var _M0FP317xiang_2dning_2dzi9moonshark2db18parse__ssh__bannerN6recordS3491 = new _M0TPC16string10StringView("1.", 0, 2);
-var _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5054 = { _0: "unknown", _1: 0 };
-var _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5055 = { _0: "unknown", _1: 0 };
-var _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5056 = { _0: "unknown", _1: 0 };
-var _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5057 = { _0: "unknown", _1: 0 };
-var _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5058 = { _0: "unknown", _1: 0 };
-var _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5059 = { _0: "Ed25519", _1: 256 };
-var _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5060 = { _0: "Ed448", _1: 456 };
-var _M0FP317xiang_2dning_2dzi9moonshark4http11parse__httpN6recordS4387 = new _M0TPC16string10StringView("HTTP/", 0, 5);
-var _M0FP317xiang_2dning_2dzi9moonshark4http11parse__httpN6recordS4388 = new _M0TPC16string10StringView("chunked", 0, 7);
-var _M0FP317xiang_2dning_2dzi9moonshark6packet11dissect__l4N5tupleS5735 = { _0: "Security Warning", _1: "Deprecated TLS Version or Weak Cipher" };
-var _M0FP317xiang_2dning_2dzi9moonshark6packet11dissect__l4N5tupleS5736 = { _0: "Security Warning", _1: "Cleartext Password Sent" };
-var _M0FP317xiang_2dning_2dzi9moonshark6packet11dissect__l4N5tupleS5737 = { _0: "Transport", _1: "QUIC CRYPTO Frame (RFC 9001 Decrypted)" };
-var _M0FP317xiang_2dning_2dzi9moonshark6pcapng19parse__any__captureN6constrS7670 = "capture0";
-var _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6357 = new _M0DTP317xiang_2dning_2dzi9moonshark6filter7Literal4Bool(true);
-var _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6358 = new _M0DTP317xiang_2dning_2dzi9moonshark6filter7Literal4Bool(false);
-var _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6359 = 0;
-var _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6360 = 1;
-var _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6361 = 2;
-var _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6362 = 3;
-var _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6363 = 4;
-var _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6364 = 5;
-var _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6365 = 6;
-var _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6366 = 7;
-var _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6367 = new _M0DTP317xiang_2dning_2dzi9moonshark6filter7Literal4Bool(true);
-var _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6368 = new _M0DTP317xiang_2dning_2dzi9moonshark6filter7Literal4Bool(false);
-var _M0FP317xiang_2dning_2dzi9moonshark6filter18strip__bpf__prefixN6recordS6419 = new _M0TPC16string10StringView("bpf:", 0, 4);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__tls__ja3__handshakeN2t0S7749 = 1735141000n;
-var _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN6constrS7788 = "Server rejected handshake: certificate_expired";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN6constrS7789 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN6constrS7788);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN6constrS7790 = "eth0-edge";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN6constrS7791 = "MoonShark/0.2";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN2t0S7792 = 1735145000n;
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS7907 = "High-entropy DNS tunneling exfiltration payload";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS7908 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS7907);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS7909 = "Cleartext HTTP Bearer token + api_key query param";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS7910 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS7909);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS7911 = "Cleartext Redis AUTH command";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS7912 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS7911);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS7913 = "ids0-tap";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS7914 = "MoonShark/1.0";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN2t0S7915 = 1735150000n;
-var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7797 = "dev-laptop";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7798 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7797);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7799 = 3600;
-var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7800 = new _M0DTPC16option6OptionGOjE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7799);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7801 = "dev-laptop";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7802 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7801);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7803 = 3600;
-var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7804 = new _M0DTPC16option6OptionGOjE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7803);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7805 = "Stale lease rejected with DHCP NAK";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7806 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7805);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7807 = "HTTP/2 rate limit triggered GOAWAY ENHANCE_YOUR_CALM";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7808 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7807);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7809 = "vlan20-corp";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7810 = "MoonShark/0.2";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN2t0S7811 = 1735146000n;
-var _M0FP317xiang_2dning_2dzi9moonshark4x50931build__test__x509__cert_2einnerN16oid__sha256__rsaS5189 = $bytes_literal$0;
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS7969 = { _0: ":method", _1: "POST" };
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS7970 = { _0: ":scheme", _1: "https" };
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS7971 = { _0: ":path", _1: "/v2/billing/settle" };
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS7972 = { _0: ":authority", _1: "pay.moonshark.io" };
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS7973 = { _0: "content-type", _1: "application/grpc" };
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS7974 = { _0: ":status", _1: "503" };
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS7975 = { _0: "server", _1: "moonshark-edge/0.5" };
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS7976 = "Expired self-signed X.509 v3 certificate";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS7977 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS7976);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS7978 = "Final IPv4 fragment completes id=0xCAFE";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS7979 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS7978);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS7980 = "edge0";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS7981 = "MoonShark/0.5";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN2t0S7982 = 1735155000n;
-var _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN6constrS7863 = "Legacy SSH-1.99 banner detected on VLAN 100 core switch";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN6constrS7864 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN6constrS7863);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN6constrS7865 = "bond0.100";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN6constrS7866 = "MoonShark/0.3";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN2t0S7867 = 1735148000n;
-var _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN6constrS7767 = "cni0";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN6constrS7768 = "MoonShark/0.1";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN2t0S7769 = 1735143000n;
-var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8009 = "RFC 9001 AES-128-GCM Encrypted HTTP/3 QUIC v1 Initial";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8010 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8009);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8011 = "Official IETF RFC 9001 Appendix A.2 Client Initial (1200B)";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8012 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8011);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8013 = "Coalesced TLS ServerHello (weak RC4) + X.509 Certificate";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8014 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8013);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8015 = "RFC 7348 VXLAN Tunnel VNI=10042";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8016 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8015);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8017 = "quic0";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8018 = "MoonShark/0.7";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN2t0S8019 = 1735165000n;
-var _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN6constrS7826 = "Redis maxmemory OOM failure";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN6constrS7827 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN6constrS7826);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN6constrS7828 = "PostgreSQL SQLSTATE 40P01 deadlock detected";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN6constrS7829 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN6constrS7828);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN6constrS7830 = "eth0-db-tier";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN6constrS7831 = "MoonShark/0.3";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S7832 = 1735147000n;
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS7887 = "factory_ops";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS7888 = "ProdMqtt#2026!";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS7889 = "MySQL ERR #1205 lock wait timeout";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS7890 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS7889);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS7891 = "MQTT CONNECT sent cleartext password";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS7892 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS7891);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS7893 = "eth0-iot";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS7894 = "MoonShark/1.0";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S7895 = 1735149000n;
-var _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS7734 = "High 235ms SYN-ACK latency";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS7735 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS7734);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS7736 = "Retransmitted POST request after timeout";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS7737 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS7736);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS7738 = "Backend receive buffer full (Zero Window)";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS7739 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS7738);
-var _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS7740 = "eth0-prod";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS7741 = "MoonShark/0.1";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N2t0S7742 = 1735140000n;
-var _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__websocket__realtimeN2t0S7774 = 1735144000n;
-var _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__syn__flood__securityN2t0S7759 = 1735142000n;
-var _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS7927 = { _0: 1, _1: "checkout-svc" };
-var _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS7928 = { _0: 2, _1: "ord-2026-99812" };
-var _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS7929 = { _0: 3, _1: "CNY" };
-var _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS7930 = { _0: 4, _1: 12000n };
-var _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS7931 = { _0: 1, _1: "APPROVED" };
-var _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS7932 = { _0: 2, _1: "tx-88a7f2c1" };
-var _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS7933 = { _0: 3, _1: 200n };
-var _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN6constrS7934 = "envoy0";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN6constrS7935 = "MoonShark/1.0";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN2t0S7936 = 1735151000n;
-var _M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__captureN5tupleS7949 = { _0: 1, _1: "ping-svc" };
-var _M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__captureN5tupleS7950 = { _0: 2, _1: 1n };
-var _M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__captureN6constrS7951 = "bench0";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__captureN6constrS7952 = "MoonShark/1.0";
-var _M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__captureN2t0S7953 = 1735160000n;
+var _M0FP317xiang_2dning_2dzi9moonshark2db18parse__ssh__bannerN6recordS3619 = new _M0TPC16string10StringView("1.", 0, 2);
+var _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5239 = { _0: "unknown", _1: 0 };
+var _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5240 = { _0: "unknown", _1: 0 };
+var _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5241 = { _0: "unknown", _1: 0 };
+var _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5242 = { _0: "unknown", _1: 0 };
+var _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5243 = { _0: "unknown", _1: 0 };
+var _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5244 = { _0: "Ed25519", _1: 256 };
+var _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5245 = { _0: "Ed448", _1: 456 };
+var _M0FP317xiang_2dning_2dzi9moonshark4http11parse__httpN6recordS4551 = new _M0TPC16string10StringView("HTTP/", 0, 5);
+var _M0FP317xiang_2dning_2dzi9moonshark4http11parse__httpN6recordS4552 = new _M0TPC16string10StringView("chunked", 0, 7);
+var _M0FP317xiang_2dning_2dzi9moonshark6packet11dissect__l4N5tupleS6036 = { _0: "Security Warning", _1: "Deprecated TLS Version or Weak Cipher" };
+var _M0FP317xiang_2dning_2dzi9moonshark6packet11dissect__l4N5tupleS6037 = { _0: "Security Warning", _1: "Cleartext Password Sent" };
+var _M0FP317xiang_2dning_2dzi9moonshark6packet11dissect__l4N5tupleS6038 = { _0: "Transport", _1: "QUIC CRYPTO Frame (RFC 9001 Decrypted)" };
+var _M0FP317xiang_2dning_2dzi9moonshark6pcapng19parse__any__captureN6constrS8069 = "capture0";
+var _M0FPB4seed = _M0FPB12random__seed();
+var _M0FP317xiang_2dning_2dzi9moonshark3tls16parse__sslkeylogN6recordS5943 = new _M0TPC16string10StringView("#", 0, 1);
+var _M0FP317xiang_2dning_2dzi9moonshark4flow23compute__capture__statsN6recordS7355 = new _M0TPC16string10StringView("TCP:", 0, 4);
+var _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6constrS7509 = false;
+var _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6constrS7510 = false;
+var _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7511 = new _M0TPC16string10StringView("password=", 0, 9);
+var _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7512 = new _M0TPC16string10StringView("api_key=", 0, 8);
+var _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7513 = new _M0TPC16string10StringView("secret=", 0, 7);
+var _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7514 = new _M0TPC16string10StringView("token=", 0, 6);
+var _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7515 = new _M0TPC16string10StringView("basic ", 0, 6);
+var _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7516 = new _M0TPC16string10StringView("bearer ", 0, 7);
+var _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7517 = new _M0TPC16string10StringView("5", 0, 1);
+var _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7518 = new _M0TPC16string10StringView("basic ", 0, 6);
+var _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7519 = new _M0TPC16string10StringView("bearer ", 0, 7);
+var _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6constrS7520 = "Fatal";
+var _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6constrS7521 = 6;
+var _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6constrS7522 = "AUTH";
+var _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7523 = new _M0TPC16string10StringView("HPACK ", 0, 6);
+var _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7524 = new _M0TPC16string10StringView("5", 0, 1);
+var _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7525 = new _M0TPC16string10StringView("basic ", 0, 6);
+var _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7526 = new _M0TPC16string10StringView("bearer ", 0, 7);
+var _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7527 = new _M0TPC16string10StringView("basic ", 0, 6);
+var _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7528 = new _M0TPC16string10StringView("bearer ", 0, 7);
+var _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6658 = new _M0DTP317xiang_2dning_2dzi9moonshark6filter7Literal4Bool(true);
+var _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6659 = new _M0DTP317xiang_2dning_2dzi9moonshark6filter7Literal4Bool(false);
+var _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6660 = 0;
+var _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6661 = 1;
+var _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6662 = 2;
+var _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6663 = 3;
+var _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6664 = 4;
+var _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6665 = 5;
+var _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6666 = 6;
+var _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6667 = 7;
+var _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6668 = new _M0DTP317xiang_2dning_2dzi9moonshark6filter7Literal4Bool(true);
+var _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6669 = new _M0DTP317xiang_2dning_2dzi9moonshark6filter7Literal4Bool(false);
+var _M0FP317xiang_2dning_2dzi9moonshark6filter18strip__bpf__prefixN6recordS6720 = new _M0TPC16string10StringView("bpf:", 0, 4);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__tls__ja3__handshakeN6constrS8149 = true;
+var _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__tls__ja3__handshakeN2t0S8150 = 1735141000n;
+var _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN6constrS8189 = true;
+var _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN6constrS8190 = "Server rejected handshake: certificate_expired";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN6constrS8191 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN6constrS8190);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN6constrS8192 = "eth0-edge";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN6constrS8193 = "MoonShark/0.2";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN2t0S8194 = 1735145000n;
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS8309 = "High-entropy DNS tunneling exfiltration payload";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS8310 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS8309);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS8311 = "Cleartext HTTP Bearer token + api_key query param";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS8312 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS8311);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS8313 = "Cleartext Redis AUTH command";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS8314 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS8313);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS8315 = "ids0-tap";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS8316 = "MoonShark/1.0";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN2t0S8317 = 1735150000n;
+var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8199 = "dev-laptop";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8200 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8199);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8201 = 3600;
+var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8202 = new _M0DTPC16option6OptionGOjE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8201);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8203 = "dev-laptop";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8204 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8203);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8205 = 3600;
+var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8206 = new _M0DTPC16option6OptionGOjE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8205);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8207 = "Stale lease rejected with DHCP NAK";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8208 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8207);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8209 = "HTTP/2 rate limit triggered GOAWAY ENHANCE_YOUR_CALM";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8210 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8209);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8211 = "vlan20-corp";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8212 = "MoonShark/0.2";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN2t0S8213 = 1735146000n;
+var _M0FP317xiang_2dning_2dzi9moonshark4x50931build__test__x509__cert_2einnerN16oid__sha256__rsaS5374 = $bytes_literal$0;
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS8371 = true;
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS8372 = { _0: ":method", _1: "POST" };
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS8373 = { _0: ":scheme", _1: "https" };
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS8374 = { _0: ":path", _1: "/v2/billing/settle" };
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS8375 = { _0: ":authority", _1: "pay.moonshark.io" };
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS8376 = { _0: "content-type", _1: "application/grpc" };
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS8377 = { _0: ":status", _1: "503" };
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS8378 = { _0: "server", _1: "moonshark-edge/0.5" };
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS8379 = "Expired self-signed X.509 v3 certificate";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS8380 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS8379);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS8381 = "Final IPv4 fragment completes id=0xCAFE";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS8382 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS8381);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS8383 = "edge0";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS8384 = "MoonShark/0.5";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN2t0S8385 = 1735155000n;
+var _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN6constrS8265 = "Legacy SSH-1.99 banner detected on VLAN 100 core switch";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN6constrS8266 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN6constrS8265);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN6constrS8267 = "bond0.100";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN6constrS8268 = "MoonShark/0.3";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN2t0S8269 = 1735148000n;
+var _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN6constrS8168 = "cni0";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN6constrS8169 = "MoonShark/0.1";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN2t0S8170 = 1735143000n;
+var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__https__tls13__keylog__demoN6constrS8446 = "Encrypted TLS 1.3 Application Data (Client POST)";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__https__tls13__keylog__demoN6constrS8447 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples34sample__https__tls13__keylog__demoN6constrS8446);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__https__tls13__keylog__demoN6constrS8448 = "Encrypted TLS 1.3 Application Data (Server 502)";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__https__tls13__keylog__demoN6constrS8449 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples34sample__https__tls13__keylog__demoN6constrS8448);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__https__tls13__keylog__demoN6constrS8450 = "tls0";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__https__tls13__keylog__demoN6constrS8451 = "MoonShark/0.8";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__https__tls13__keylog__demoN2t0S8452 = 1735170000n;
+var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8412 = true;
+var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8413 = "RFC 9001 AES-128-GCM Encrypted HTTP/3 QUIC v1 Initial";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8414 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8413);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8415 = "Official IETF RFC 9001 Appendix A.2 Client Initial (1200B)";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8416 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8415);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8417 = "Coalesced TLS ServerHello (weak RC4) + X.509 Certificate";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8418 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8417);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8419 = "RFC 7348 VXLAN Tunnel VNI=10042";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8420 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8419);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8421 = "quic0";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8422 = "MoonShark/0.7";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN2t0S8423 = 1735165000n;
+var _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN6constrS8228 = "Redis maxmemory OOM failure";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN6constrS8229 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN6constrS8228);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN6constrS8230 = "PostgreSQL SQLSTATE 40P01 deadlock detected";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN6constrS8231 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN6constrS8230);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN6constrS8232 = "eth0-db-tier";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN6constrS8233 = "MoonShark/0.3";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S8234 = 1735147000n;
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS8289 = "factory_ops";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS8290 = "ProdMqtt#2026!";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS8291 = "MySQL ERR #1205 lock wait timeout";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS8292 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS8291);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS8293 = "MQTT CONNECT sent cleartext password";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS8294 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS8293);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS8295 = "eth0-iot";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS8296 = "MoonShark/1.0";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S8297 = 1735149000n;
+var _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS8134 = "High 235ms SYN-ACK latency";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS8135 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS8134);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS8136 = "Retransmitted POST request after timeout";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS8137 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS8136);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS8138 = "Backend receive buffer full (Zero Window)";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS8139 = new _M0DTPC16option6OptionGOsE4Some(_M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS8138);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS8140 = "eth0-prod";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS8141 = "MoonShark/0.1";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N2t0S8142 = 1735140000n;
+var _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__websocket__realtimeN2t0S8175 = 1735144000n;
+var _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__syn__flood__securityN2t0S8160 = 1735142000n;
+var _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS8329 = { _0: 1, _1: "checkout-svc" };
+var _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS8330 = { _0: 2, _1: "ord-2026-99812" };
+var _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS8331 = { _0: 3, _1: "CNY" };
+var _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS8332 = { _0: 4, _1: 12000n };
+var _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS8333 = { _0: 1, _1: "APPROVED" };
+var _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS8334 = { _0: 2, _1: "tx-88a7f2c1" };
+var _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS8335 = { _0: 3, _1: 200n };
+var _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN6constrS8336 = "envoy0";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN6constrS8337 = "MoonShark/1.0";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN2t0S8338 = 1735151000n;
+var _M0MP317xiang_2dning_2dzi9moonshark4http10Http2Frame8to__curlN6recordS4423 = new _M0TPC16string10StringView(":", 0, 1);
+var _M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__captureN5tupleS8351 = { _0: 1, _1: "ping-svc" };
+var _M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__captureN5tupleS8352 = { _0: 2, _1: 1n };
+var _M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__captureN6constrS8353 = "bench0";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__captureN6constrS8354 = "MoonShark/1.0";
+var _M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__captureN2t0S8355 = 1735160000n;
 function _M0MPC16uint646UInt6418to__string_2einner(self, radix) {
   return _M0FPB22uint64__to__string__js(self, radix);
 }
@@ -3086,7 +3162,7 @@ function _M0MPC16string10StringView4find(self, str) {
   const pattern_len = str.end - str.start | 0;
   switch (pattern_len) {
     case 0: {
-      return _M0MPC16string10StringView4findN6constrS1240;
+      return _M0MPC16string10StringView4findN6constrS1269;
     }
     case 1: {
       return _M0MPC16string10StringView16find__code__unit(self, str.str.charCodeAt(str.start));
@@ -4158,6 +4234,52 @@ function _M0MPB3Map15set__with__hashGsbE(self, key, value, hash) {
     }
   }
 }
+function _M0MPB3Map15set__with__hashGszE(self, key, value, hash) {
+  let _tmp = 0;
+  let _tmp$2 = hash & self.capacity_mask;
+  while (true) {
+    const psl = _tmp;
+    const idx = _tmp$2;
+    const _bind = self.entries[idx];
+    if (_bind === undefined) {
+      if (self.size >= self.grow_at) {
+        _M0MPB3Map4growGssE(self);
+        _tmp = 0;
+        _tmp$2 = hash & self.capacity_mask;
+        continue;
+      }
+      const _bind$2 = self.tail;
+      const _bind$3 = undefined;
+      const entry = new _M0TPB5EntryGszE(_bind$2, _bind$3, psl, hash, key, value);
+      _M0MPB3Map20add__entry__to__tailGssE(self, idx, entry);
+      return undefined;
+    } else {
+      const _Some = _bind;
+      const _curr_entry = _Some;
+      if (_curr_entry.hash === hash && _curr_entry.key === key) {
+        _curr_entry.value = value;
+        return undefined;
+      }
+      if (psl > _curr_entry.psl) {
+        if (self.size >= self.grow_at) {
+          _M0MPB3Map4growGssE(self);
+          _tmp = 0;
+          _tmp$2 = hash & self.capacity_mask;
+          continue;
+        }
+        _M0MPB3Map10push__awayGssE(self, idx, _curr_entry);
+        const _bind$2 = self.tail;
+        const _bind$3 = undefined;
+        const entry = new _M0TPB5EntryGszE(_bind$2, _bind$3, psl, hash, key, value);
+        _M0MPB3Map20add__entry__to__tailGssE(self, idx, entry);
+        return undefined;
+      }
+      _tmp = psl + 1 | 0;
+      _tmp$2 = idx + 1 & self.capacity_mask;
+      continue;
+    }
+  }
+}
 function _M0MPB3Map15set__with__hashGsRPB3MapGjiEE(self, key, value, hash) {
   let _tmp = 0;
   let _tmp$2 = hash & self.capacity_mask;
@@ -4218,6 +4340,9 @@ function _M0MPB3Map3setGsRPB5ArrayGiEE(self, key, value) {
 }
 function _M0MPB3Map3setGsbE(self, key, value) {
   _M0MPB3Map15set__with__hashGsbE(self, key, value, _M0IPC16string6StringPB4Hash4hash(key));
+}
+function _M0MPB3Map3setGszE(self, key, value) {
+  _M0MPB3Map15set__with__hashGszE(self, key, value, _M0IPC16string6StringPB4Hash4hash(key));
 }
 function _M0MPB3Map3setGsRPB3MapGjiEE(self, key, value) {
   _M0MPB3Map15set__with__hashGsRPB3MapGjiEE(self, key, value, _M0IPC16string6StringPB4Hash4hash(key));
@@ -4352,6 +4477,32 @@ function _M0MPB3Map3MapGsbE(arr, capacity) {
   }
   return m;
 }
+function _M0MPB3Map3MapGszE(arr, capacity) {
+  const length = arr.end - arr.start | 0;
+  let capacity$2;
+  if (capacity === undefined) {
+    capacity$2 = length === 0 ? 8 : _M0FPB21capacity__for__length(length);
+  } else {
+    const _Some = capacity;
+    const _capacity = _Some;
+    capacity$2 = _capacity >= 0 ? _M0FPB21capacity__for__length(_capacity > length ? _capacity : length) : $panic("capacity must be non-negative");
+  }
+  const m = _M0FPB8new__mapGssE(capacity$2);
+  const _bind = arr.end - arr.start | 0;
+  let _tmp = 0;
+  while (true) {
+    const _ = _tmp;
+    if (_ < _bind) {
+      const e = arr.buf[arr.start + _ | 0];
+      _M0MPB3Map3setGszE(m, e._0, e._1);
+      _tmp = _ + 1 | 0;
+      continue;
+    } else {
+      break;
+    }
+  }
+  return m;
+}
 function _M0MPB3Map3MapGsRPB3MapGjiEE(arr, capacity) {
   const length = arr.end - arr.start | 0;
   let capacity$2;
@@ -4429,6 +4580,31 @@ function _M0MPB3Map3getGssE(self, key) {
   }
 }
 function _M0MPB3Map3getGsRPB5ArrayGiEE(self, key) {
+  const hash = _M0IPC16string6StringPB4Hash4hash(key);
+  let _tmp = 0;
+  let _tmp$2 = hash & self.capacity_mask;
+  while (true) {
+    const i = _tmp;
+    const idx = _tmp$2;
+    const _bind = self.entries[idx];
+    if (_bind === undefined) {
+      return undefined;
+    } else {
+      const _Some = _bind;
+      const _entry = _Some;
+      if (_entry.hash === hash && _entry.key === key) {
+        return _entry.value;
+      }
+      if (i > _entry.psl) {
+        return undefined;
+      }
+      _tmp = i + 1 | 0;
+      _tmp$2 = idx + 1 & self.capacity_mask;
+      continue;
+    }
+  }
+}
+function _M0MPB3Map3getGszE(self, key) {
   const hash = _M0IPC16string6StringPB4Hash4hash(key);
   let _tmp = 0;
   let _tmp$2 = hash & self.capacity_mask;
@@ -4737,7 +4913,7 @@ function _M0FPB19fixed__bubble__sortGdE(arr) {
     }
   }
 }
-function _M0FPB20fixed__choose__pivotN7sort__2S2450GjE(arr, swaps, a, b) {
+function _M0FPB20fixed__choose__pivotN7sort__2S2578GjE(arr, swaps, a, b) {
   if (arr.buf[arr.start + a | 0] >>> 0 > arr.buf[arr.start + b | 0] >>> 0) {
     _M0MPC15array12MutArrayView4swapGjE(arr, a, b);
     swaps.val = swaps.val + 1 | 0;
@@ -4746,12 +4922,12 @@ function _M0FPB20fixed__choose__pivotN7sort__2S2450GjE(arr, swaps, a, b) {
     return;
   }
 }
-function _M0FPB20fixed__choose__pivotN7sort__3S2451GjE(arr, swaps, a, b, c) {
-  _M0FPB20fixed__choose__pivotN7sort__2S2450GjE(arr, swaps, a, b);
-  _M0FPB20fixed__choose__pivotN7sort__2S2450GjE(arr, swaps, b, c);
-  _M0FPB20fixed__choose__pivotN7sort__2S2450GjE(arr, swaps, a, b);
+function _M0FPB20fixed__choose__pivotN7sort__3S2579GjE(arr, swaps, a, b, c) {
+  _M0FPB20fixed__choose__pivotN7sort__2S2578GjE(arr, swaps, a, b);
+  _M0FPB20fixed__choose__pivotN7sort__2S2578GjE(arr, swaps, b, c);
+  _M0FPB20fixed__choose__pivotN7sort__2S2578GjE(arr, swaps, a, b);
 }
-function _M0FPB20fixed__choose__pivotN7sort__2S2467GdE(arr, swaps, a, b) {
+function _M0FPB20fixed__choose__pivotN7sort__2S2595GdE(arr, swaps, a, b) {
   if (arr.buf[arr.start + a | 0] > arr.buf[arr.start + b | 0]) {
     _M0MPC15array12MutArrayView4swapGdE(arr, a, b);
     swaps.val = swaps.val + 1 | 0;
@@ -4760,10 +4936,10 @@ function _M0FPB20fixed__choose__pivotN7sort__2S2467GdE(arr, swaps, a, b) {
     return;
   }
 }
-function _M0FPB20fixed__choose__pivotN7sort__3S2468GdE(arr, swaps, a, b, c) {
-  _M0FPB20fixed__choose__pivotN7sort__2S2467GdE(arr, swaps, a, b);
-  _M0FPB20fixed__choose__pivotN7sort__2S2467GdE(arr, swaps, b, c);
-  _M0FPB20fixed__choose__pivotN7sort__2S2467GdE(arr, swaps, a, b);
+function _M0FPB20fixed__choose__pivotN7sort__3S2596GdE(arr, swaps, a, b, c) {
+  _M0FPB20fixed__choose__pivotN7sort__2S2595GdE(arr, swaps, a, b);
+  _M0FPB20fixed__choose__pivotN7sort__2S2595GdE(arr, swaps, b, c);
+  _M0FPB20fixed__choose__pivotN7sort__2S2595GdE(arr, swaps, a, b);
 }
 function _M0FPB20fixed__choose__pivotGjE(arr) {
   const len = arr.end - arr.start | 0;
@@ -4773,11 +4949,11 @@ function _M0FPB20fixed__choose__pivotGjE(arr) {
     const a = Math.imul(len / 4 | 0, 1) | 0;
     const c = Math.imul(len / 4 | 0, 3) | 0;
     if (len > 50) {
-      _M0FPB20fixed__choose__pivotN7sort__3S2451GjE(arr, swaps, a - 1 | 0, a, a + 1 | 0);
-      _M0FPB20fixed__choose__pivotN7sort__3S2451GjE(arr, swaps, b - 1 | 0, b, b + 1 | 0);
-      _M0FPB20fixed__choose__pivotN7sort__3S2451GjE(arr, swaps, c - 1 | 0, c, c + 1 | 0);
+      _M0FPB20fixed__choose__pivotN7sort__3S2579GjE(arr, swaps, a - 1 | 0, a, a + 1 | 0);
+      _M0FPB20fixed__choose__pivotN7sort__3S2579GjE(arr, swaps, b - 1 | 0, b, b + 1 | 0);
+      _M0FPB20fixed__choose__pivotN7sort__3S2579GjE(arr, swaps, c - 1 | 0, c, c + 1 | 0);
     }
-    _M0FPB20fixed__choose__pivotN7sort__3S2451GjE(arr, swaps, a, b, c);
+    _M0FPB20fixed__choose__pivotN7sort__3S2579GjE(arr, swaps, a, b, c);
   }
   if (swaps.val === 12) {
     _M0MPC15array12MutArrayView14rev__in__placeGjE(arr);
@@ -4794,11 +4970,11 @@ function _M0FPB20fixed__choose__pivotGdE(arr) {
     const a = Math.imul(len / 4 | 0, 1) | 0;
     const c = Math.imul(len / 4 | 0, 3) | 0;
     if (len > 50) {
-      _M0FPB20fixed__choose__pivotN7sort__3S2468GdE(arr, swaps, a - 1 | 0, a, a + 1 | 0);
-      _M0FPB20fixed__choose__pivotN7sort__3S2468GdE(arr, swaps, b - 1 | 0, b, b + 1 | 0);
-      _M0FPB20fixed__choose__pivotN7sort__3S2468GdE(arr, swaps, c - 1 | 0, c, c + 1 | 0);
+      _M0FPB20fixed__choose__pivotN7sort__3S2596GdE(arr, swaps, a - 1 | 0, a, a + 1 | 0);
+      _M0FPB20fixed__choose__pivotN7sort__3S2596GdE(arr, swaps, b - 1 | 0, b, b + 1 | 0);
+      _M0FPB20fixed__choose__pivotN7sort__3S2596GdE(arr, swaps, c - 1 | 0, c, c + 1 | 0);
     }
-    _M0FPB20fixed__choose__pivotN7sort__3S2468GdE(arr, swaps, a, b, c);
+    _M0FPB20fixed__choose__pivotN7sort__3S2596GdE(arr, swaps, a, b, c);
   }
   if (swaps.val === 12) {
     _M0MPC15array12MutArrayView14rev__in__placeGdE(arr);
@@ -8443,7 +8619,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark2db18parse__ssh__banner(data, offset
   }
   const protocol_version = _M0FP317xiang_2dning_2dzi9moonshark5bytes23bytes__to__ascii__lossy(data, offset + 4 | 0, dash2 - (offset + 4 | 0) | 0);
   const software = (dash2 + 1 | 0) < line_end ? _M0FP317xiang_2dning_2dzi9moonshark5bytes23bytes__to__ascii__lossy(data, dash2 + 1 | 0, line_end - (dash2 + 1 | 0) | 0) : "";
-  const is_legacy_v1 = _M0MPC16string6String11has__prefix(protocol_version, _M0FP317xiang_2dning_2dzi9moonshark2db18parse__ssh__bannerN6recordS3491);
+  const is_legacy_v1 = _M0MPC16string6String11has__prefix(protocol_version, _M0FP317xiang_2dning_2dzi9moonshark2db18parse__ssh__bannerN6recordS3619);
   return new _M0DTPC16result6ResultGRP317xiang_2dning_2dzi9moonshark2db9SshBannerRP317xiang_2dning_2dzi9moonshark5bytes10ParseErrorE2Ok(new _M0TP317xiang_2dning_2dzi9moonshark2db9SshBanner(raw_banner, protocol_version, software, is_legacy_v1, offset, len));
 }
 function _M0FP317xiang_2dning_2dzi9moonshark2db18build__ssh__banner(protocol_version, software) {
@@ -10418,7 +10594,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark3dns10parse__dns(data, offset, len) 
   const _additionals = _bind$14._0;
   return new _M0DTPC16result6ResultGRP317xiang_2dning_2dzi9moonshark3dns10DnsMessageRP317xiang_2dning_2dzi9moonshark5bytes10ParseErrorE2Ok(new _M0TP317xiang_2dning_2dzi9moonshark3dns10DnsMessage(tx_id, (flags & 32768) !== 0, flags >> 11 & 15, (flags & 1024) !== 0, (flags & 512) !== 0, (flags & 256) !== 0, (flags & 128) !== 0, flags & 15, questions, _answers, _authorities, _additionals, offset, len));
 }
-function _M0FP317xiang_2dning_2dzi9moonshark3dns16write__dns__nameN5flushS3908(w, label) {
+function _M0FP317xiang_2dning_2dzi9moonshark3dns16write__dns__nameN5flushS4036(w, label) {
   const s = label.val;
   if (s.length > 0) {
     _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9write__u8(w, s.length);
@@ -10464,7 +10640,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark3dns16write__dns__name(w, domain) {
         }
       }
       if (_decoded_char === 46) {
-        _M0FP317xiang_2dning_2dzi9moonshark3dns16write__dns__nameN5flushS3908(w, label);
+        _M0FP317xiang_2dning_2dzi9moonshark3dns16write__dns__nameN5flushS4036(w, label);
       } else {
         _M0IPB13StringBuilderPB6Logger11write__char(label, _decoded_char);
       }
@@ -10474,7 +10650,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark3dns16write__dns__name(w, domain) {
       break;
     }
   }
-  _M0FP317xiang_2dning_2dzi9moonshark3dns16write__dns__nameN5flushS3908(w, label);
+  _M0FP317xiang_2dning_2dzi9moonshark3dns16write__dns__nameN5flushS4036(w, label);
   _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9write__u8(w, 0);
 }
 function _M0FP317xiang_2dning_2dzi9moonshark3dns17build__dns__query(tx_id, domain, qtype) {
@@ -11162,187 +11338,187 @@ function _M0MP317xiang_2dning_2dzi9moonshark4http12HpackDecoder15insert__dynamic
 function _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entry(index) {
   switch (index) {
     case 1: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4068;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4196;
     }
     case 2: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4070;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4198;
     }
     case 3: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4072;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4200;
     }
     case 4: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4074;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4202;
     }
     case 5: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4076;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4204;
     }
     case 6: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4078;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4206;
     }
     case 7: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4080;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4208;
     }
     case 8: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4082;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4210;
     }
     case 9: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4084;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4212;
     }
     case 10: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4086;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4214;
     }
     case 11: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4088;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4216;
     }
     case 12: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4090;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4218;
     }
     case 13: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4092;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4220;
     }
     case 14: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4094;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4222;
     }
     case 15: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4096;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4224;
     }
     case 16: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4098;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4226;
     }
     case 17: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4100;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4228;
     }
     case 18: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4102;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4230;
     }
     case 19: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4104;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4232;
     }
     case 20: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4106;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4234;
     }
     case 21: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4108;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4236;
     }
     case 22: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4110;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4238;
     }
     case 23: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4112;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4240;
     }
     case 24: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4114;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4242;
     }
     case 25: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4116;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4244;
     }
     case 26: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4118;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4246;
     }
     case 27: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4120;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4248;
     }
     case 28: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4122;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4250;
     }
     case 29: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4124;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4252;
     }
     case 30: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4126;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4254;
     }
     case 31: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4128;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4256;
     }
     case 32: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4130;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4258;
     }
     case 33: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4132;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4260;
     }
     case 34: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4134;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4262;
     }
     case 35: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4136;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4264;
     }
     case 36: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4138;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4266;
     }
     case 37: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4140;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4268;
     }
     case 38: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4142;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4270;
     }
     case 39: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4144;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4272;
     }
     case 40: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4146;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4274;
     }
     case 41: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4148;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4276;
     }
     case 42: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4150;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4278;
     }
     case 43: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4152;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4280;
     }
     case 44: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4154;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4282;
     }
     case 45: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4156;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4284;
     }
     case 46: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4158;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4286;
     }
     case 47: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4160;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4288;
     }
     case 48: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4162;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4290;
     }
     case 49: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4164;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4292;
     }
     case 50: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4166;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4294;
     }
     case 51: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4168;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4296;
     }
     case 52: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4170;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4298;
     }
     case 53: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4172;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4300;
     }
     case 54: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4174;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4302;
     }
     case 55: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4176;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4304;
     }
     case 56: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4178;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4306;
     }
     case 57: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4180;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4308;
     }
     case 58: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4182;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4310;
     }
     case 59: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4184;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4312;
     }
     case 60: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4186;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4314;
     }
     case 61: {
-      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4188;
+      return _M0FP317xiang_2dning_2dzi9moonshark4http20hpack__static__entryN6constrS4316;
     }
     default: {
       return undefined;
@@ -11769,6 +11945,153 @@ function _M0FP317xiang_2dning_2dzi9moonshark4http27build__http2__frame_2einner(f
   _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter14write__u32__be(w, stream_id & 2147483647);
   _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter12write__bytes(w, payload);
   return _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9to__bytes(w);
+}
+function _M0FP317xiang_2dning_2dzi9moonshark4http21shell__escape__single(s) {
+  const sb = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+  const _bind = s.length;
+  let _tmp = 0;
+  while (true) {
+    const _string_index = _tmp;
+    if (_string_index < _bind) {
+      let _decoded_next_string_index;
+      let _decoded_char;
+      _L: {
+        const _bind$2 = s.charCodeAt(_string_index);
+        if (_bind$2 >= 55296 && _bind$2 <= 56319 && (_string_index + 1 | 0) < _bind) {
+          const _bind$3 = s.charCodeAt(_string_index + 1 | 0);
+          if (_bind$3 >= 56320 && _bind$3 <= 57343) {
+            const _tmp$2 = _string_index + 2 | 0;
+            const _p = (((Math.imul(_bind$2 - 55296 | 0, 1024) | 0) + _bind$3 | 0) - 56320 | 0) + 65536 | 0;
+            _decoded_next_string_index = _tmp$2;
+            _decoded_char = _p;
+            break _L;
+          } else {
+            const _tmp$2 = _string_index + 1 | 0;
+            const _p = _bind$2;
+            _decoded_next_string_index = _tmp$2;
+            _decoded_char = _p;
+            break _L;
+          }
+        } else {
+          const _tmp$2 = _string_index + 1 | 0;
+          const _p = _bind$2;
+          _decoded_next_string_index = _tmp$2;
+          _decoded_char = _p;
+          break _L;
+        }
+      }
+      if (_decoded_char === 39) {
+        const _p = "'\\''";
+        sb.val = `${sb.val}${_p}`;
+      } else {
+        if (_decoded_char !== 13 && _decoded_char !== 10) {
+          _M0IPB13StringBuilderPB6Logger11write__char(sb, _decoded_char);
+        }
+      }
+      _tmp = _decoded_next_string_index;
+      continue;
+    } else {
+      break;
+    }
+  }
+  return sb.val;
+}
+function _M0MP317xiang_2dning_2dzi9moonshark4http10Http2Frame8to__curl(self, dst_ip, dst_port) {
+  let meth = "";
+  let path = "";
+  let auth = "";
+  let scheme = "https";
+  const _bind = self.headers;
+  const _bind$2 = _bind.len;
+  const _bind$3 = _bind.buf;
+  let _tmp = 0;
+  while (true) {
+    const _ = _tmp;
+    if (_ < _bind$2) {
+      const kv = _bind$3[_];
+      if (kv._0 === ":method") {
+        meth = kv._1;
+      } else {
+        if (kv._0 === ":path") {
+          path = kv._1;
+        } else {
+          if (kv._0 === ":authority") {
+            auth = kv._1;
+          } else {
+            if (kv._0 === ":scheme") {
+              scheme = kv._1;
+            }
+          }
+        }
+      }
+      _tmp = _ + 1 | 0;
+      continue;
+    } else {
+      break;
+    }
+  }
+  if (meth.length === 0) {
+    return undefined;
+  }
+  let target_host;
+  if (auth.length > 0) {
+    target_host = auth;
+  } else {
+    const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+    _M0MPB13StringBuilder13write__objectGsE(_string_builder, dst_ip);
+    const _p = ":";
+    _string_builder.val = `${_string_builder.val}${_p}`;
+    _M0MPB13StringBuilder13write__objectGjE(_string_builder, dst_port);
+    target_host = _string_builder.val;
+  }
+  const sb = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+  const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+  const _p = "curl --http2 -X ";
+  _string_builder.val = `${_string_builder.val}${_p}`;
+  _M0MPB13StringBuilder13write__objectGsE(_string_builder, meth);
+  const _p$2 = " '";
+  _string_builder.val = `${_string_builder.val}${_p$2}`;
+  _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0FP317xiang_2dning_2dzi9moonshark4http21shell__escape__single(scheme));
+  const _p$3 = "://";
+  _string_builder.val = `${_string_builder.val}${_p$3}`;
+  _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0FP317xiang_2dning_2dzi9moonshark4http21shell__escape__single(target_host));
+  _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0FP317xiang_2dning_2dzi9moonshark4http21shell__escape__single(path));
+  const _p$4 = "'";
+  _string_builder.val = `${_string_builder.val}${_p$4}`;
+  const _p$5 = _string_builder.val;
+  sb.val = `${sb.val}${_p$5}`;
+  const _bind$4 = self.headers;
+  const _bind$5 = _bind$4.len;
+  const _bind$6 = _bind$4.buf;
+  let _tmp$2 = 0;
+  while (true) {
+    const _ = _tmp$2;
+    if (_ < _bind$5) {
+      const kv = _bind$6[_];
+      _L: {
+        if (_M0MPC16string6String11has__prefix(kv._0, _M0MP317xiang_2dning_2dzi9moonshark4http10Http2Frame8to__curlN6recordS4423)) {
+          break _L;
+        }
+        const _string_builder$2 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+        const _p$6 = " -H '";
+        _string_builder$2.val = `${_string_builder$2.val}${_p$6}`;
+        _M0MPB13StringBuilder13write__objectGsE(_string_builder$2, _M0FP317xiang_2dning_2dzi9moonshark4http21shell__escape__single(kv._0));
+        const _p$7 = ": ";
+        _string_builder$2.val = `${_string_builder$2.val}${_p$7}`;
+        _M0MPB13StringBuilder13write__objectGsE(_string_builder$2, _M0FP317xiang_2dning_2dzi9moonshark4http21shell__escape__single(kv._1));
+        const _p$8 = "'";
+        _string_builder$2.val = `${_string_builder$2.val}${_p$8}`;
+        const _p$9 = _string_builder$2.val;
+        sb.val = `${sb.val}${_p$9}`;
+        break _L;
+      }
+      _tmp$2 = _ + 1 | 0;
+      continue;
+    } else {
+      break;
+    }
+  }
+  return sb.val;
 }
 function _M0MP317xiang_2dning_2dzi9moonshark4http11HttpMessage7summary(self) {
   if (self.is_request) {
@@ -12261,7 +12584,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark4http11parse__http(data, offset, len
   const first_end = _M0FP317xiang_2dning_2dzi9moonshark4http10find__crlf(data, offset, end);
   const line_end = first_end >= 0 ? first_end : end;
   const start_line = _M0FP317xiang_2dning_2dzi9moonshark5bytes23bytes__to__ascii__lossy(data, offset, line_end - offset | 0);
-  const is_request = !_M0MPC16string6String11has__prefix(start_line, _M0FP317xiang_2dning_2dzi9moonshark4http11parse__httpN6recordS4387);
+  const is_request = !_M0MPC16string6String11has__prefix(start_line, _M0FP317xiang_2dning_2dzi9moonshark4http11parse__httpN6recordS4551);
   let method_name = "";
   let uri = "";
   let version = "HTTP/1.1";
@@ -12358,7 +12681,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark4http11parse__http(data, offset, len
             break;
           }
           case "transfer-encoding": {
-            if (_M0MPC16string6String8contains(_M0FP317xiang_2dning_2dzi9moonshark4http16to__lower__ascii(val), _M0FP317xiang_2dning_2dzi9moonshark4http11parse__httpN6recordS4388)) {
+            if (_M0MPC16string6String8contains(_M0FP317xiang_2dning_2dzi9moonshark4http16to__lower__ascii(val), _M0FP317xiang_2dning_2dzi9moonshark4http11parse__httpN6recordS4552)) {
               is_chunked = true;
             }
             break;
@@ -12390,6 +12713,88 @@ function _M0FP317xiang_2dning_2dzi9moonshark4http11parse__http(data, offset, len
     body_preview = "";
   }
   return new _M0DTPC16result6ResultGRP317xiang_2dning_2dzi9moonshark4http11HttpMessageRP317xiang_2dning_2dzi9moonshark5bytes10ParseErrorE2Ok(new _M0TP317xiang_2dning_2dzi9moonshark4http11HttpMessage(is_request, method_name, uri, version, status_code, reason, headers, host, content_type, user_agent, content_length, is_chunked, body_preview, offset, len));
+}
+function _M0MP317xiang_2dning_2dzi9moonshark4http11HttpMessage16to__curl_2einner(self, dst_ip, dst_port, is_https) {
+  if (!self.is_request || self.method_name.length === 0) {
+    return undefined;
+  }
+  const scheme = is_https || dst_port === 443 ? "https" : "http";
+  const _bind = self.host;
+  let host_str;
+  if (_bind === undefined) {
+    if (scheme === "http" && dst_port === 80 || scheme === "https" && dst_port === 443) {
+      host_str = dst_ip;
+    } else {
+      const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+      _M0MPB13StringBuilder13write__objectGsE(_string_builder, dst_ip);
+      const _p = ":";
+      _string_builder.val = `${_string_builder.val}${_p}`;
+      _M0MPB13StringBuilder13write__objectGjE(_string_builder, dst_port);
+      host_str = _string_builder.val;
+    }
+  } else {
+    const _Some = _bind;
+    host_str = _Some;
+  }
+  const sb = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+  const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+  const _p = "curl -X ";
+  _string_builder.val = `${_string_builder.val}${_p}`;
+  _M0MPB13StringBuilder13write__objectGsE(_string_builder, self.method_name);
+  const _p$2 = " '";
+  _string_builder.val = `${_string_builder.val}${_p$2}`;
+  _M0MPB13StringBuilder13write__objectGsE(_string_builder, scheme);
+  const _p$3 = "://";
+  _string_builder.val = `${_string_builder.val}${_p$3}`;
+  _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0FP317xiang_2dning_2dzi9moonshark4http21shell__escape__single(host_str));
+  _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0FP317xiang_2dning_2dzi9moonshark4http21shell__escape__single(self.uri));
+  const _p$4 = "'";
+  _string_builder.val = `${_string_builder.val}${_p$4}`;
+  const _p$5 = _string_builder.val;
+  sb.val = `${sb.val}${_p$5}`;
+  const _bind$2 = self.headers;
+  const _bind$3 = _bind$2.len;
+  const _bind$4 = _bind$2.buf;
+  let _tmp = 0;
+  while (true) {
+    const _ = _tmp;
+    if (_ < _bind$3) {
+      const kv = _bind$4[_];
+      _L: {
+        const lk = _M0FP317xiang_2dning_2dzi9moonshark4http16to__lower__ascii(kv._0);
+        if (lk === "host" || lk === "content-length") {
+          break _L;
+        }
+        const _string_builder$2 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+        const _p$6 = " -H '";
+        _string_builder$2.val = `${_string_builder$2.val}${_p$6}`;
+        _M0MPB13StringBuilder13write__objectGsE(_string_builder$2, _M0FP317xiang_2dning_2dzi9moonshark4http21shell__escape__single(kv._0));
+        const _p$7 = ": ";
+        _string_builder$2.val = `${_string_builder$2.val}${_p$7}`;
+        _M0MPB13StringBuilder13write__objectGsE(_string_builder$2, _M0FP317xiang_2dning_2dzi9moonshark4http21shell__escape__single(kv._1));
+        const _p$8 = "'";
+        _string_builder$2.val = `${_string_builder$2.val}${_p$8}`;
+        const _p$9 = _string_builder$2.val;
+        sb.val = `${sb.val}${_p$9}`;
+        break _L;
+      }
+      _tmp = _ + 1 | 0;
+      continue;
+    } else {
+      break;
+    }
+  }
+  if (self.body_preview.length > 0) {
+    const _string_builder$2 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+    const _p$6 = " --data-raw '";
+    _string_builder$2.val = `${_string_builder$2.val}${_p$6}`;
+    _M0MPB13StringBuilder13write__objectGsE(_string_builder$2, _M0FP317xiang_2dning_2dzi9moonshark4http21shell__escape__single(self.body_preview));
+    const _p$7 = "'";
+    _string_builder$2.val = `${_string_builder$2.val}${_p$7}`;
+    const _p$8 = _string_builder$2.val;
+    sb.val = `${sb.val}${_p$8}`;
+  }
+  return sb.val;
 }
 function _M0FP317xiang_2dning_2dzi9moonshark4http23parse__websocket__frame(data, offset, len) {
   const _bind = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteReader11from__range(data, offset, len);
@@ -15168,7 +15573,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark4x50921parse__san__extension(data, e
 }
 function _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spki(data, spki_elem) {
   if (spki_elem.tag !== 48) {
-    return _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5054;
+    return _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5239;
   }
   let parts_res;
   let _try_err;
@@ -15190,7 +15595,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spki(data, spki_elem) 
     parts_res = new _M0DTPB6ResultGRPB5ArrayGRP317xiang_2dning_2dzi9moonshark4x50910DerElementERP317xiang_2dning_2dzi9moonshark5bytes10ParseErrorE3Err(_try_err);
   }
   if (parts_res.$tag === 0) {
-    return _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5055;
+    return _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5240;
   } else {
     const _Ok = parts_res;
     const _parts = _Ok._0;
@@ -15204,7 +15609,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spki(data, spki_elem) 
       _tmp = _parts.buf[0].tag !== 48;
     }
     if (_tmp) {
-      return _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5056;
+      return _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5241;
     }
     let alg_res;
     let _try_err$2;
@@ -15237,7 +15642,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spki(data, spki_elem) 
       alg_res = new _M0DTPB6ResultGRPB5ArrayGRP317xiang_2dning_2dzi9moonshark4x50910DerElementERP317xiang_2dning_2dzi9moonshark5bytes10ParseErrorE3Err(_try_err$2);
     }
     if (alg_res.$tag === 0) {
-      return _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5057;
+      return _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5242;
     } else {
       const _Ok$2 = alg_res;
       const _algs = _Ok$2._0;
@@ -15251,7 +15656,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spki(data, spki_elem) 
         _tmp$2 = _algs.buf[0].tag !== 6;
       }
       if (_tmp$2) {
-        return _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5058;
+        return _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5243;
       }
       if (0 >= _algs.len) {
         $panic();
@@ -15411,10 +15816,10 @@ function _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spki(data, spki_elem) 
           return { _0: curve, _1: bits$2 };
         }
         case "1.3.101.112": {
-          return _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5059;
+          return _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5244;
         }
         case "1.3.101.113": {
-          return _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5060;
+          return _M0FP317xiang_2dning_2dzi9moonshark4x50911parse__spkiN5tupleS5245;
         }
         default: {
           return { _0: _M0FP317xiang_2dning_2dzi9moonshark4x5099oid__name(oid), _1: 0 };
@@ -15927,7 +16332,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark4x50931build__test__x509__cert_2einn
   const ver = _M0FP317xiang_2dning_2dzi9moonshark4x50916encode__der__tlv(160, _M0FP317xiang_2dning_2dzi9moonshark4x50916encode__der__tlv(2, $bytes_literal$2));
   const serial = _M0FP317xiang_2dning_2dzi9moonshark4x50916encode__der__tlv(2, $bytes_literal$3);
   const alg_w = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter11new_2einner(20);
-  _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter12write__bytes(alg_w, _M0FP317xiang_2dning_2dzi9moonshark4x50916encode__der__tlv(6, _M0FP317xiang_2dning_2dzi9moonshark4x50931build__test__x509__cert_2einnerN16oid__sha256__rsaS5189));
+  _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter12write__bytes(alg_w, _M0FP317xiang_2dning_2dzi9moonshark4x50916encode__der__tlv(6, _M0FP317xiang_2dning_2dzi9moonshark4x50931build__test__x509__cert_2einnerN16oid__sha256__rsaS5374));
   _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter12write__bytes(alg_w, _M0FP317xiang_2dning_2dzi9moonshark4x50916encode__der__tlv(5, $bytes_literal$1));
   const alg = _M0FP317xiang_2dning_2dzi9moonshark4x50916encode__der__tlv(48, _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9to__bytes(alg_w));
   const iss_w = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter11new_2einner(64);
@@ -16818,6 +17223,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark3tls18parse__tls__record(data, offse
   let alert_level = undefined;
   let alert_description = undefined;
   const certs = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4x50915X509CertificateE([], 0);
+  let client_random_hex = undefined;
   let record_count = 0;
   let cur_ct = content_type;
   let cur_rec_len = record_length;
@@ -16919,13 +17325,15 @@ function _M0FP317xiang_2dning_2dzi9moonshark3tls18parse__tls__record(data, offse
                 }
                 handshake_version = client_ver;
                 effective_version = _M0FP317xiang_2dning_2dzi9moonshark3tls18tls__version__name(client_ver);
-                const _bind$11 = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteReader4skip(hs, 32);
+                const _bind$11 = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteReader11read__bytes(hs, 32);
+                let crand;
                 if (_bind$11.$tag === 1) {
                   const _ok = _bind$11;
-                  _ok._0;
+                  crand = _ok._0;
                 } else {
                   return _bind$11;
                 }
+                client_random_hex = _M0FP317xiang_2dning_2dzi9moonshark5bytes7to__hex(crand);
                 const _bind$12 = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteReader13read__u8__int(hs);
                 let sid_len;
                 if (_bind$12.$tag === 1) {
@@ -17496,7 +17904,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark3tls18parse__tls__record(data, offse
     weak_cipher = _M0FP317xiang_2dning_2dzi9moonshark3tls16is__weak__cipher(_c);
   }
   const is_weak_tls = weak_ver || weak_cipher;
-  return new _M0DTPC16result6ResultGRP317xiang_2dning_2dzi9moonshark3tls9TlsRecordRP317xiang_2dning_2dzi9moonshark5bytes10ParseErrorE2Ok(new _M0TP317xiang_2dning_2dzi9moonshark3tls9TlsRecord(content_type, record_version, record_length, handshake_type, handshake_version, effective_version, sni, alpn, cipher_suites, selected_cipher, extensions, supported_groups, ec_point_formats, ja3_string, ja3_hash, ja4_fingerprint, alert_level, alert_description, certs, record_count, is_weak_tls, offset, len));
+  return new _M0DTPC16result6ResultGRP317xiang_2dning_2dzi9moonshark3tls9TlsRecordRP317xiang_2dning_2dzi9moonshark5bytes10ParseErrorE2Ok(new _M0TP317xiang_2dning_2dzi9moonshark3tls9TlsRecord(content_type, record_version, record_length, handshake_type, handshake_version, effective_version, sni, alpn, cipher_suites, selected_cipher, extensions, supported_groups, ec_point_formats, ja3_string, ja3_hash, ja4_fingerprint, alert_level, alert_description, certs, client_random_hex, record_count, is_weak_tls, offset, len));
 }
 function _M0FP317xiang_2dning_2dzi9moonshark3tls23build__tls__certificate(der_certs) {
   const list_w = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter11new_2einner(512);
@@ -18049,7 +18457,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark3tls25parse__quic__long__header(data
   const decrypted = _M0FP317xiang_2dning_2dzi9moonshark3tls22decrypt__quic__initial(data, offset, len);
   return new _M0DTPC16result6ResultGRP317xiang_2dning_2dzi9moonshark3tls14QuicLongHeaderRP317xiang_2dning_2dzi9moonshark5bytes10ParseErrorE2Ok(new _M0TP317xiang_2dning_2dzi9moonshark3tls14QuicLongHeader(packet_type, version, version_name, _M0FP317xiang_2dning_2dzi9moonshark5bytes7to__hex(dcid), _M0FP317xiang_2dning_2dzi9moonshark5bytes7to__hex(scid), token_len, decrypted, offset, len));
 }
-function _M0FP317xiang_2dning_2dzi9moonshark3tls33build__tls__client__hello_2einner(sni, alpn_protos, ciphers, groups, include_grease) {
+function _M0FP317xiang_2dning_2dzi9moonshark3tls33build__tls__client__hello_2einner(sni, alpn_protos, ciphers, groups, include_grease, client_random) {
   const exts = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter11new_2einner(128);
   if (include_grease) {
     _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter14write__u16__be(exts, 2570);
@@ -18118,7 +18526,17 @@ function _M0FP317xiang_2dning_2dzi9moonshark3tls33build__tls__client__hello_2ein
   const ext_bytes = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9to__bytes(exts);
   const body = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter11new_2einner(128 + ext_bytes.length | 0);
   _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter14write__u16__be(body, 771);
-  _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter12write__zeros(body, 32);
+  if (client_random === undefined) {
+    _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter12write__zeros(body, 32);
+  } else {
+    const _Some = client_random;
+    const _cr = _Some;
+    if (_cr.length === 32) {
+      _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter12write__bytes(body, _cr);
+    } else {
+      _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter12write__zeros(body, 32);
+    }
+  }
   _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9write__u8(body, 0);
   const cs_count = ciphers.len + (include_grease ? 1 : 0) | 0;
   _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter14write__u16__be(body, Math.imul(cs_count, 2) | 0);
@@ -18152,6 +18570,17 @@ function _M0FP317xiang_2dning_2dzi9moonshark3tls33build__tls__client__hello_2ein
   _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter14write__u24__be(rec, body_bytes.length);
   _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter12write__bytes(rec, body_bytes);
   return _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9to__bytes(rec);
+}
+function _M0FP317xiang_2dning_2dzi9moonshark3tls25build__tls__client__hello(sni, alpn_protos, ciphers, groups, include_grease$46$opt, client_random$46$opt) {
+  const include_grease = include_grease$46$opt === -1 ? false : include_grease$46$opt;
+  let client_random;
+  if (client_random$46$opt.$tag === 1) {
+    const _Some = client_random$46$opt;
+    client_random = _Some._0;
+  } else {
+    client_random = undefined;
+  }
+  return _M0FP317xiang_2dning_2dzi9moonshark3tls33build__tls__client__hello_2einner(sni, alpn_protos, ciphers, groups, include_grease, client_random);
 }
 function _M0FP317xiang_2dning_2dzi9moonshark3tls19write__quic__varint(w, val) {
   if (BigInt.asUintN(64, val) < BigInt.asUintN(64, 64n)) {
@@ -18268,6 +18697,416 @@ function _M0FP317xiang_2dning_2dzi9moonshark3tls39build__encrypted__quic__initia
       break;
     }
   }
+  _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter12write__bytes(out, _ct);
+  _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter12write__bytes(out, _tag);
+  return _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9to__bytes(out);
+}
+function _M0MP317xiang_2dning_2dzi9moonshark3tls9TlsKeyLog5empty() {
+  const _bind = [];
+  const _tmp = _M0MPB3Map3MapGszE(new _M0TPB9ArrayViewGUszEE(_bind, 0, 0), undefined);
+  const _bind$2 = [];
+  const _tmp$2 = _M0MPB3Map3MapGszE(new _M0TPB9ArrayViewGUszEE(_bind$2, 0, 0), undefined);
+  const _bind$3 = [];
+  const _tmp$3 = _M0MPB3Map3MapGszE(new _M0TPB9ArrayViewGUszEE(_bind$3, 0, 0), undefined);
+  const _bind$4 = [];
+  return new _M0TP317xiang_2dning_2dzi9moonshark3tls9TlsKeyLog(_tmp, _tmp$2, _tmp$3, _M0MPB3Map3MapGszE(new _M0TPB9ArrayViewGUszEE(_bind$4, 0, 0), undefined));
+}
+function _M0MP317xiang_2dning_2dzi9moonshark3tls9TlsKeyLog9is__empty(self) {
+  const _p = self.client_traffic_secrets;
+  if (_p.size === 0) {
+    let _tmp;
+    const _p$2 = self.server_traffic_secrets;
+    if (_p$2.size === 0) {
+      let _tmp$2;
+      const _p$3 = self.client_handshake_secrets;
+      if (_p$3.size === 0) {
+        const _p$4 = self.server_handshake_secrets;
+        _tmp$2 = _p$4.size === 0;
+      } else {
+        _tmp$2 = false;
+      }
+      _tmp = _tmp$2;
+    } else {
+      _tmp = false;
+    }
+    return _tmp;
+  } else {
+    return false;
+  }
+}
+function _M0FP317xiang_2dning_2dzi9moonshark3tls10lower__str(s) {
+  const sb = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+  const _bind = s.length;
+  let _tmp = 0;
+  while (true) {
+    const _string_index = _tmp;
+    if (_string_index < _bind) {
+      let _decoded_next_string_index;
+      let _decoded_char;
+      _L: {
+        const _bind$2 = s.charCodeAt(_string_index);
+        if (_bind$2 >= 55296 && _bind$2 <= 56319 && (_string_index + 1 | 0) < _bind) {
+          const _bind$3 = s.charCodeAt(_string_index + 1 | 0);
+          if (_bind$3 >= 56320 && _bind$3 <= 57343) {
+            const _tmp$2 = _string_index + 2 | 0;
+            const _p = (((Math.imul(_bind$2 - 55296 | 0, 1024) | 0) + _bind$3 | 0) - 56320 | 0) + 65536 | 0;
+            _decoded_next_string_index = _tmp$2;
+            _decoded_char = _p;
+            break _L;
+          } else {
+            const _tmp$2 = _string_index + 1 | 0;
+            const _p = _bind$2;
+            _decoded_next_string_index = _tmp$2;
+            _decoded_char = _p;
+            break _L;
+          }
+        } else {
+          const _tmp$2 = _string_index + 1 | 0;
+          const _p = _bind$2;
+          _decoded_next_string_index = _tmp$2;
+          _decoded_char = _p;
+          break _L;
+        }
+      }
+      const code = _decoded_char;
+      if (code >= 65 && code <= 90) {
+        _M0IPB13StringBuilderPB6Logger11write__char(sb, code + 32 | 0);
+      } else {
+        _M0IPB13StringBuilderPB6Logger11write__char(sb, _decoded_char);
+      }
+      _tmp = _decoded_next_string_index;
+      continue;
+    } else {
+      break;
+    }
+  }
+  return sb.val;
+}
+function _M0FP317xiang_2dning_2dzi9moonshark3tls9split__ws(line) {
+  const out = new _M0TPB5ArrayGsE([], 0);
+  const sb = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+  const _bind = line.length;
+  let _tmp = 0;
+  while (true) {
+    const _string_index = _tmp;
+    if (_string_index < _bind) {
+      let _decoded_next_string_index;
+      let _decoded_char;
+      _L: {
+        const _bind$2 = line.charCodeAt(_string_index);
+        if (_bind$2 >= 55296 && _bind$2 <= 56319 && (_string_index + 1 | 0) < _bind) {
+          const _bind$3 = line.charCodeAt(_string_index + 1 | 0);
+          if (_bind$3 >= 56320 && _bind$3 <= 57343) {
+            const _tmp$2 = _string_index + 2 | 0;
+            const _p = (((Math.imul(_bind$2 - 55296 | 0, 1024) | 0) + _bind$3 | 0) - 56320 | 0) + 65536 | 0;
+            _decoded_next_string_index = _tmp$2;
+            _decoded_char = _p;
+            break _L;
+          } else {
+            const _tmp$2 = _string_index + 1 | 0;
+            const _p = _bind$2;
+            _decoded_next_string_index = _tmp$2;
+            _decoded_char = _p;
+            break _L;
+          }
+        } else {
+          const _tmp$2 = _string_index + 1 | 0;
+          const _p = _bind$2;
+          _decoded_next_string_index = _tmp$2;
+          _decoded_char = _p;
+          break _L;
+        }
+      }
+      if (_decoded_char === 32 || (_decoded_char === 9 || _decoded_char === 13)) {
+        const w = sb.val;
+        if (w.length > 0) {
+          _M0MPC15array5Array4pushGUjjEE(out, w);
+          sb.val = "";
+        }
+      } else {
+        _M0IPB13StringBuilderPB6Logger11write__char(sb, _decoded_char);
+      }
+      _tmp = _decoded_next_string_index;
+      continue;
+    } else {
+      break;
+    }
+  }
+  const last = sb.val;
+  if (last.length > 0) {
+    _M0MPC15array5Array4pushGUjjEE(out, last);
+  }
+  return out;
+}
+function _M0FP317xiang_2dning_2dzi9moonshark3tls16parse__sslkeylogN13process__lineS5942(kl, line) {
+  const parts = _M0FP317xiang_2dning_2dzi9moonshark3tls9split__ws(line);
+  let _tmp;
+  if (parts.len < 3) {
+    _tmp = true;
+  } else {
+    if (0 >= parts.len) {
+      $panic();
+    }
+    _tmp = _M0MPC16string6String11has__prefix(parts.buf[0], _M0FP317xiang_2dning_2dzi9moonshark3tls16parse__sslkeylogN6recordS5943);
+  }
+  if (_tmp) {
+    return undefined;
+  }
+  if (0 >= parts.len) {
+    $panic();
+  }
+  const label = parts.buf[0];
+  if (1 >= parts.len) {
+    $panic();
+  }
+  const crand = _M0FP317xiang_2dning_2dzi9moonshark3tls10lower__str(parts.buf[1]);
+  let sec_res;
+  let _try_err;
+  _L: {
+    _L$2: {
+      if (2 >= parts.len) {
+        $panic();
+      }
+      const _bind = _M0FP317xiang_2dning_2dzi9moonshark5bytes9from__hex(parts.buf[2]);
+      let _tmp$2;
+      if (_bind.$tag === 1) {
+        const _ok = _bind;
+        _tmp$2 = _ok._0;
+      } else {
+        const _err = _bind;
+        _try_err = _err._0;
+        break _L$2;
+      }
+      sec_res = new _M0DTPB6ResultGzRP317xiang_2dning_2dzi9moonshark5bytes10ParseErrorE2Ok(_tmp$2);
+      break _L;
+    }
+    sec_res = new _M0DTPB6ResultGzRP317xiang_2dning_2dzi9moonshark5bytes10ParseErrorE3Err(_try_err);
+  }
+  if (sec_res.$tag === 1) {
+    const _Ok = sec_res;
+    const _sec = _Ok._0;
+    if (crand.length === 64 && _sec.length === 32) {
+      switch (label) {
+        case "CLIENT_TRAFFIC_SECRET_0": {
+          _M0MPB3Map3setGszE(kl.client_traffic_secrets, crand, _sec);
+          return;
+        }
+        case "SERVER_TRAFFIC_SECRET_0": {
+          _M0MPB3Map3setGszE(kl.server_traffic_secrets, crand, _sec);
+          return;
+        }
+        case "CLIENT_HANDSHAKE_TRAFFIC_SECRET": {
+          _M0MPB3Map3setGszE(kl.client_handshake_secrets, crand, _sec);
+          return;
+        }
+        case "SERVER_HANDSHAKE_TRAFFIC_SECRET": {
+          _M0MPB3Map3setGszE(kl.server_handshake_secrets, crand, _sec);
+          return;
+        }
+        default: {
+          return;
+        }
+      }
+    } else {
+      return;
+    }
+  } else {
+    return;
+  }
+}
+function _M0FP317xiang_2dning_2dzi9moonshark3tls16parse__sslkeylog(text) {
+  const kl = _M0MP317xiang_2dning_2dzi9moonshark3tls9TlsKeyLog5empty();
+  const cur = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+  const _bind = text.length;
+  let _tmp = 0;
+  while (true) {
+    const _string_index = _tmp;
+    if (_string_index < _bind) {
+      let _decoded_next_string_index;
+      let _decoded_char;
+      _L: {
+        const _bind$2 = text.charCodeAt(_string_index);
+        if (_bind$2 >= 55296 && _bind$2 <= 56319 && (_string_index + 1 | 0) < _bind) {
+          const _bind$3 = text.charCodeAt(_string_index + 1 | 0);
+          if (_bind$3 >= 56320 && _bind$3 <= 57343) {
+            const _tmp$2 = _string_index + 2 | 0;
+            const _p = (((Math.imul(_bind$2 - 55296 | 0, 1024) | 0) + _bind$3 | 0) - 56320 | 0) + 65536 | 0;
+            _decoded_next_string_index = _tmp$2;
+            _decoded_char = _p;
+            break _L;
+          } else {
+            const _tmp$2 = _string_index + 1 | 0;
+            const _p = _bind$2;
+            _decoded_next_string_index = _tmp$2;
+            _decoded_char = _p;
+            break _L;
+          }
+        } else {
+          const _tmp$2 = _string_index + 1 | 0;
+          const _p = _bind$2;
+          _decoded_next_string_index = _tmp$2;
+          _decoded_char = _p;
+          break _L;
+        }
+      }
+      if (_decoded_char === 10) {
+        _M0FP317xiang_2dning_2dzi9moonshark3tls16parse__sslkeylogN13process__lineS5942(kl, cur.val);
+        cur.val = "";
+      } else {
+        _M0IPB13StringBuilderPB6Logger11write__char(cur, _decoded_char);
+      }
+      _tmp = _decoded_next_string_index;
+      continue;
+    } else {
+      break;
+    }
+  }
+  if (cur.val.length > 0) {
+    _M0FP317xiang_2dning_2dzi9moonshark3tls16parse__sslkeylogN13process__lineS5942(kl, cur.val);
+  }
+  return kl;
+}
+function _M0FP317xiang_2dning_2dzi9moonshark3tls28derive__tls13__traffic__keys(secret32) {
+  const key = _M0FP317xiang_2dning_2dzi9moonshark5bytes19hkdf__expand__label(secret32, "key", $bytes_literal$1, 16);
+  const iv = _M0FP317xiang_2dning_2dzi9moonshark5bytes19hkdf__expand__label(secret32, "iv", $bytes_literal$1, 12);
+  return { _0: key, _1: iv };
+}
+function _M0FP317xiang_2dning_2dzi9moonshark3tls22decrypt__tls13__record(data, offset, len, secret32, seq_num) {
+  if (len < 22 || (offset < 0 || (offset + len | 0) > data.length)) {
+    return undefined;
+  }
+  let _tmp;
+  if ((offset >>> 0 < data.length ? data[offset] : $oob()) !== 23) {
+    _tmp = true;
+  } else {
+    let _tmp$2;
+    const _tmp$3 = offset + 1 | 0;
+    if ((_tmp$3 >>> 0 < data.length ? data[_tmp$3] : $oob()) !== 3) {
+      _tmp$2 = true;
+    } else {
+      const _tmp$4 = offset + 2 | 0;
+      _tmp$2 = (_tmp$4 >>> 0 < data.length ? data[_tmp$4] : $oob()) !== 3;
+    }
+    _tmp = _tmp$2;
+  }
+  if (_tmp) {
+    return undefined;
+  }
+  const _tmp$2 = offset + 3 | 0;
+  const _p = _tmp$2 >>> 0 < data.length ? data[_tmp$2] : $oob();
+  const _tmp$3 = _p << 8;
+  const _tmp$4 = offset + 4 | 0;
+  const _p$2 = _tmp$4 >>> 0 < data.length ? data[_tmp$4] : $oob();
+  const rec_len = _tmp$3 | _p$2;
+  if (rec_len < 17 || (5 + rec_len | 0) > len) {
+    return undefined;
+  }
+  const aad_w = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter11new_2einner(5);
+  let _tmp$5 = 0;
+  while (true) {
+    const i = _tmp$5;
+    if (i < 5) {
+      const _tmp$6 = offset + i | 0;
+      _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter11write__byte(aad_w, _tmp$6 >>> 0 < data.length ? data[_tmp$6] : $oob());
+      _tmp$5 = i + 1 | 0;
+      continue;
+    } else {
+      break;
+    }
+  }
+  const ct_len = rec_len - 16 | 0;
+  const ct_w = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter11new_2einner(ct_len);
+  let _tmp$6 = 0;
+  while (true) {
+    const i = _tmp$6;
+    if (i < ct_len) {
+      const _tmp$7 = (offset + 5 | 0) + i | 0;
+      _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter11write__byte(ct_w, _tmp$7 >>> 0 < data.length ? data[_tmp$7] : $oob());
+      _tmp$6 = i + 1 | 0;
+      continue;
+    } else {
+      break;
+    }
+  }
+  const tag_w = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter11new_2einner(16);
+  let _tmp$7 = 0;
+  while (true) {
+    const i = _tmp$7;
+    if (i < 16) {
+      const _tmp$8 = ((offset + 5 | 0) + ct_len | 0) + i | 0;
+      _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter11write__byte(tag_w, _tmp$8 >>> 0 < data.length ? data[_tmp$8] : $oob());
+      _tmp$7 = i + 1 | 0;
+      continue;
+    } else {
+      break;
+    }
+  }
+  const _bind = _M0FP317xiang_2dning_2dzi9moonshark3tls28derive__tls13__traffic__keys(secret32);
+  const _key = _bind._0;
+  const _iv = _bind._1;
+  const nonce = _M0FP317xiang_2dning_2dzi9moonshark3tls11xor__iv__pn(_iv, seq_num);
+  const _bind$2 = _M0FP317xiang_2dning_2dzi9moonshark5bytes20aes128__gcm__decrypt(_key, nonce, _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9to__bytes(aad_w), _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9to__bytes(ct_w), _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9to__bytes(tag_w));
+  if (_bind$2 === undefined) {
+    return undefined;
+  } else {
+    const _Some = _bind$2;
+    const _inner = _Some;
+    let end_idx = _inner.length - 1 | 0;
+    while (true) {
+      let _tmp$8;
+      if (end_idx >= 0) {
+        const _tmp$9 = end_idx;
+        _tmp$8 = (_tmp$9 >>> 0 < _inner.length ? _inner[_tmp$9] : $oob()) === 0;
+      } else {
+        _tmp$8 = false;
+      }
+      if (_tmp$8) {
+        end_idx = end_idx - 1 | 0;
+        continue;
+      } else {
+        break;
+      }
+    }
+    if (end_idx < 0) {
+      return undefined;
+    }
+    const _tmp$8 = end_idx;
+    const inner_ct = _tmp$8 >>> 0 < _inner.length ? _inner[_tmp$8] : $oob();
+    const pt_w = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter11new_2einner(end_idx);
+    let _tmp$9 = 0;
+    while (true) {
+      const i = _tmp$9;
+      if (i < end_idx) {
+        _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter11write__byte(pt_w, i >>> 0 < _inner.length ? _inner[i] : $oob());
+        _tmp$9 = i + 1 | 0;
+        continue;
+      } else {
+        break;
+      }
+    }
+    return new _M0TP317xiang_2dning_2dzi9moonshark3tls20DecryptedTls13Record(inner_ct, seq_num, _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9to__bytes(pt_w));
+  }
+}
+function _M0FP317xiang_2dning_2dzi9moonshark3tls22encrypt__tls13__record(secret32, seq_num, inner_content_type, plaintext) {
+  const inner_w = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter11new_2einner(plaintext.length + 1 | 0);
+  _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter12write__bytes(inner_w, plaintext);
+  _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9write__u8(inner_w, inner_content_type);
+  const inner = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9to__bytes(inner_w);
+  const rec_len = inner.length + 16 | 0;
+  const aad_w = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter11new_2einner(5);
+  _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9write__u8(aad_w, 23);
+  _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter14write__u16__be(aad_w, 771);
+  _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter14write__u16__be(aad_w, rec_len);
+  const aad = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9to__bytes(aad_w);
+  const _bind = _M0FP317xiang_2dning_2dzi9moonshark3tls28derive__tls13__traffic__keys(secret32);
+  const _key = _bind._0;
+  const _iv = _bind._1;
+  const nonce = _M0FP317xiang_2dning_2dzi9moonshark3tls11xor__iv__pn(_iv, seq_num);
+  const _bind$2 = _M0FP317xiang_2dning_2dzi9moonshark5bytes20aes128__gcm__encrypt(_key, nonce, aad, inner);
+  const _ct = _bind$2._0;
+  const _tag = _bind$2._1;
+  const out = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter11new_2einner(5 + rec_len | 0);
+  _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter12write__bytes(out, aad);
   _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter12write__bytes(out, _ct);
   _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter12write__bytes(out, _tag);
   return _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9to__bytes(out);
@@ -18658,7 +19497,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark6packet11dissect__l4(data, proto, of
                 _M0MPC15array5Array4pushGUjjEE(tfields, { _0: "Coalesced Records", _1: _M0MPC13int3Int18to__string_2einner(_tl.record_count, 10) });
               }
               if (_tl.is_weak_tls) {
-                _M0MPC15array5Array4pushGUjjEE(tfields, _M0FP317xiang_2dning_2dzi9moonshark6packet11dissect__l4N5tupleS5735);
+                _M0MPC15array5Array4pushGUjjEE(tfields, _M0FP317xiang_2dning_2dzi9moonshark6packet11dissect__l4N5tupleS6036);
               }
               _M0MPC15array5Array4pushGUjjEE(layers, new _M0TP317xiang_2dning_2dzi9moonshark6packet13ProtocolLayer("TLS", _M0MP317xiang_2dning_2dzi9moonshark3tls9TlsRecord7summary(_tl), _tl.offset, _tl.length, tfields));
               let _tmp$8 = 0;
@@ -19046,7 +19885,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark6packet11dissect__l4(data, proto, of
                         _M0MPC15array5Array4pushGUjjEE(qfields, { _0: "Username", _1: _u });
                       }
                       if (_mq.has_cleartext_password) {
-                        _M0MPC15array5Array4pushGUjjEE(qfields, _M0FP317xiang_2dning_2dzi9moonshark6packet11dissect__l4N5tupleS5736);
+                        _M0MPC15array5Array4pushGUjjEE(qfields, _M0FP317xiang_2dning_2dzi9moonshark6packet11dissect__l4N5tupleS6037);
                       }
                       const _bind$4 = _mq.topic;
                       if (_bind$4 === undefined) {
@@ -19712,7 +20551,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark6packet11dissect__l4(data, proto, of
                           const _Some$2 = _bind$4;
                           const _tl = _Some$2;
                           quic_tls_opt = _tl;
-                          const tfields = new _M0TPB5ArrayGUssEE([{ _0: "Version", _1: _tl.effective_version }, _M0FP317xiang_2dning_2dzi9moonshark6packet11dissect__l4N5tupleS5737], 2);
+                          const tfields = new _M0TPB5ArrayGUssEE([{ _0: "Version", _1: _tl.effective_version }, _M0FP317xiang_2dning_2dzi9moonshark6packet11dissect__l4N5tupleS6038], 2);
                           const _bind$5 = _tl.sni;
                           if (_bind$5 === undefined) {
                           } else {
@@ -21169,11 +22008,11 @@ function _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primary(self)
                     const _x = _Ident$2._0;
                     switch (_x) {
                       case "true": {
-                        lit = _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6357;
+                        lit = _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6658;
                         break;
                       }
                       case "false": {
-                        lit = _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6358;
+                        lit = _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6659;
                         break;
                       }
                       default: {
@@ -21200,35 +22039,35 @@ function _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primary(self)
       let op_opt;
       switch (_bind$5.$tag) {
         case 6: {
-          op_opt = _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6359;
+          op_opt = _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6660;
           break;
         }
         case 7: {
-          op_opt = _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6360;
+          op_opt = _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6661;
           break;
         }
         case 8: {
-          op_opt = _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6361;
+          op_opt = _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6662;
           break;
         }
         case 9: {
-          op_opt = _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6362;
+          op_opt = _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6663;
           break;
         }
         case 10: {
-          op_opt = _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6363;
+          op_opt = _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6664;
           break;
         }
         case 11: {
-          op_opt = _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6364;
+          op_opt = _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6665;
           break;
         }
         case 12: {
-          op_opt = _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6365;
+          op_opt = _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6666;
           break;
         }
         case 13: {
-          op_opt = _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6366;
+          op_opt = _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6667;
           break;
         }
         default: {
@@ -21262,11 +22101,11 @@ function _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primary(self)
             const _x = _Ident$2._0;
             switch (_x) {
               case "true": {
-                lit = _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6367;
+                lit = _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6668;
                 break;
               }
               case "false": {
-                lit = _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6368;
+                lit = _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primaryN6constrS6669;
                 break;
               }
               default: {
@@ -21287,7 +22126,7 @@ function _M0MP317xiang_2dning_2dzi9moonshark6filter6Parser14parse__primary(self)
     }
   }
 }
-function _M0FP317xiang_2dning_2dzi9moonshark6filter17split__bpf__wordsN5flushS6403(out, sb) {
+function _M0FP317xiang_2dning_2dzi9moonshark6filter17split__bpf__wordsN5flushS6704(out, sb) {
   const s = sb.val;
   if (s.length > 0) {
     _M0MPC15array5Array4pushGUjjEE(out, s);
@@ -21333,10 +22172,10 @@ function _M0FP317xiang_2dning_2dzi9moonshark6filter17split__bpf__words(input) {
         }
       }
       if (_decoded_char === 32 || (_decoded_char === 9 || (_decoded_char === 13 || _decoded_char === 10))) {
-        _M0FP317xiang_2dning_2dzi9moonshark6filter17split__bpf__wordsN5flushS6403(out, sb);
+        _M0FP317xiang_2dning_2dzi9moonshark6filter17split__bpf__wordsN5flushS6704(out, sb);
       } else {
         if (_decoded_char === 40 || (_decoded_char === 41 || _decoded_char === 33)) {
-          _M0FP317xiang_2dning_2dzi9moonshark6filter17split__bpf__wordsN5flushS6403(out, sb);
+          _M0FP317xiang_2dning_2dzi9moonshark6filter17split__bpf__wordsN5flushS6704(out, sb);
           const p = _M0MPB13StringBuilder21StringBuilder_2einner(8);
           _M0IPB13StringBuilderPB6Logger11write__char(p, _decoded_char);
           _M0MPC15array5Array4pushGUjjEE(out, p.val);
@@ -21350,7 +22189,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark6filter17split__bpf__words(input) {
       break;
     }
   }
-  _M0FP317xiang_2dning_2dzi9moonshark6filter17split__bpf__wordsN5flushS6403(out, sb);
+  _M0FP317xiang_2dning_2dzi9moonshark6filter17split__bpf__wordsN5flushS6704(out, sb);
   return out;
 }
 function _M0FP317xiang_2dning_2dzi9moonshark6filter18strip__bpf__prefix(input) {
@@ -21404,7 +22243,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark6filter18strip__bpf__prefix(input) {
   }
   const s = trimmed.val;
   const ls = _M0FP317xiang_2dning_2dzi9moonshark6filter9to__lower(s);
-  if (_M0MPC16string6String11has__prefix(ls, _M0FP317xiang_2dning_2dzi9moonshark6filter18strip__bpf__prefixN6recordS6419)) {
+  if (_M0MPC16string6String11has__prefix(ls, _M0FP317xiang_2dning_2dzi9moonshark6filter18strip__bpf__prefixN6recordS6720)) {
     const rest = _M0MPB13StringBuilder21StringBuilder_2einner(8);
     let idx = 0;
     const _bind$2 = s.length;
@@ -22007,7 +22846,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark6filter14extract__field(pkt, field) 
                     case "x509": {
                       const _bind$11 = pkt.tls;
                       if (_bind$11 === undefined) {
-                        return _M0FP317xiang_2dning_2dzi9moonshark6filter14extract__fieldN6constrS6533;
+                        return _M0FP317xiang_2dning_2dzi9moonshark6filter14extract__fieldN6constrS6834;
                       } else {
                         const _Some = _bind$11;
                         const _tl = _Some;
@@ -23465,7 +24304,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark6filter14eval__int__cmp(a, op, b) {
   }
 }
 function _M0FP317xiang_2dning_2dzi9moonshark6filter14eval__str__cmp(a, op, b) {
-  if (_M0MPC16string6String8contains(b, _M0FP317xiang_2dning_2dzi9moonshark6filter14eval__str__cmpN6recordS6971)) {
+  if (_M0MPC16string6String8contains(b, _M0FP317xiang_2dning_2dzi9moonshark6filter14eval__str__cmpN6recordS7272)) {
     const _bind = _M0FP317xiang_2dning_2dzi9moonshark5bytes17parse__ipv4__cidr(b);
     if (_bind === undefined) {
     } else {
@@ -23944,7 +24783,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark4flow23compute__capture__stats(packe
       const _p$4 = _p$3.key;
       const _p$5 = _p$3.value;
       const _p$6 = _p$3.next;
-      const _p$7 = _M0MPC16string6String11has__prefix(_p$4, _M0FP317xiang_2dning_2dzi9moonshark4flow23compute__capture__statsN6recordS7054);
+      const _p$7 = _M0MPC16string6String11has__prefix(_p$4, _M0FP317xiang_2dning_2dzi9moonshark4flow23compute__capture__statsN6recordS7355);
       const _p$8 = _p$7 ? "TCP" : "UDP";
       let _p$9 = 0;
       let _p$10 = false;
@@ -24161,7 +25000,7 @@ function _M0MP317xiang_2dning_2dzi9moonshark4flow8Severity5label(self) {
 }
 function _M0MP317xiang_2dning_2dzi9moonshark4flow10DirTracker3new() {
   const _bind = [];
-  return new _M0TP317xiang_2dning_2dzi9moonshark4flow10DirTracker(false, 0, _M0MPB3Map3MapGjiE(new _M0TPB9ArrayViewGUjiEE(_bind, 0, 0), undefined), new _M0TPB5ArrayGUjzEE([], 0), 0, _M0MP317xiang_2dning_2dzi9moonshark4http12HpackDecoder11new_2einner(4096));
+  return new _M0TP317xiang_2dning_2dzi9moonshark4flow10DirTracker(false, 0, _M0MPB3Map3MapGjiE(new _M0TPB9ArrayViewGUjiEE(_bind, 0, 0), undefined), new _M0TPB5ArrayGUjzEE([], 0), 0, _M0MP317xiang_2dning_2dzi9moonshark4http12HpackDecoder11new_2einner(4096), 0n, undefined, 0, new _M0TPB5ArrayGzE([], 0));
 }
 function _M0FP317xiang_2dning_2dzi9moonshark4flow19canonical__tcp__key(src_ip, src_port, dst_ip, dst_port) {
   const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
@@ -24378,7 +25217,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark4flow17first__dns__label(name) {
   }
   return sb.val;
 }
-function _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flows(packets) {
+function _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einner(packets, keylog) {
   const _bind = [];
   const flow_map = _M0MPB3Map3MapGsiE(new _M0TPB9ArrayViewGUsiEE(_bind, 0, 0), undefined);
   const builders = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4flow11FlowBuilderE([], 0);
@@ -24451,7 +25290,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flows(packets) {
       } else {
         const _Some = _bind$8;
         const _t = _Some;
-        if (_M0IPC16option6OptionPB2Eq5equalGbE(_t.checksum_valid, _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6constrS7208)) {
+        if (_M0IPC16option6OptionPB2Eq5equalGbE(_t.checksum_valid, _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6constrS7509)) {
           _M0MPC15array5Array4pushGiE(bad_csum_pkts, pkt.index);
         }
       }
@@ -24460,7 +25299,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flows(packets) {
       } else {
         const _Some = _bind$9;
         const _u = _Some;
-        if (_M0IPC16option6OptionPB2Eq5equalGbE(_u.checksum_valid, _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6constrS7209)) {
+        if (_M0IPC16option6OptionPB2Eq5equalGbE(_u.checksum_valid, _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6constrS7510)) {
           _M0MPC15array5Array4pushGiE(bad_csum_pkts, pkt.index);
         }
       }
@@ -24502,7 +25341,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flows(packets) {
         }
         let leaked = false;
         const luri = _M0FP317xiang_2dning_2dzi9moonshark4flow12lower__ascii(_h.uri);
-        if (_M0MPC16string6String8contains(luri, _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7210) || (_M0MPC16string6String8contains(luri, _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7211) || (_M0MPC16string6String8contains(luri, _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7212) || _M0MPC16string6String8contains(luri, _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7213)))) {
+        if (_M0MPC16string6String8contains(luri, _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7511) || (_M0MPC16string6String8contains(luri, _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7512) || (_M0MPC16string6String8contains(luri, _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7513) || _M0MPC16string6String8contains(luri, _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7514)))) {
           leaked = true;
         }
         const _bind$12 = _h.headers;
@@ -24515,7 +25354,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flows(packets) {
             const kv = _bind$14[_$2];
             const lk = _M0FP317xiang_2dning_2dzi9moonshark4flow12lower__ascii(kv._0);
             const lv = _M0FP317xiang_2dning_2dzi9moonshark4flow12lower__ascii(kv._1);
-            if (lk === "authorization" && (_M0MPC16string6String11has__prefix(lv, _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7214) || _M0MPC16string6String11has__prefix(lv, _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7215))) {
+            if (lk === "authorization" && (_M0MPC16string6String11has__prefix(lv, _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7515) || _M0MPC16string6String11has__prefix(lv, _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7516))) {
               leaked = true;
             } else {
               if (lk === "x-api-key") {
@@ -24556,10 +25395,10 @@ function _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flows(packets) {
             const kv = _bind$16[_$2];
             const lk = _M0FP317xiang_2dning_2dzi9moonshark4flow12lower__ascii(kv._0);
             const lv = _M0FP317xiang_2dning_2dzi9moonshark4flow12lower__ascii(kv._1);
-            if (lk === ":status" && (_M0MPC16string6String11has__prefix(kv._1, _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7216) && kv._1.length === 3)) {
+            if (lk === ":status" && (_M0MPC16string6String11has__prefix(kv._1, _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7517) && kv._1.length === 3)) {
               _M0MPC15array5Array4pushGiE(http_5xx_pkts, pkt.index);
             } else {
-              if (lk === "authorization" && (_M0MPC16string6String11has__prefix(lv, _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7217) || _M0MPC16string6String11has__prefix(lv, _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7218)) || lk === "x-api-key") {
+              if (lk === "authorization" && (_M0MPC16string6String11has__prefix(lv, _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7518) || _M0MPC16string6String11has__prefix(lv, _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7519)) || lk === "x-api-key") {
                 _M0MPC15array5Array4pushGiE(secret_leak_pkts, pkt.index);
               }
             }
@@ -24575,7 +25414,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flows(packets) {
       } else {
         const _Some = _bind$13;
         const _tl = _Some;
-        if (_M0IPC16option6OptionPB2Eq5equalGsE(_tl.alert_level, _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6constrS7219)) {
+        if (_M0IPC16option6OptionPB2Eq5equalGsE(_tl.alert_level, _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6constrS7520)) {
           _M0MPC15array5Array4pushGiE(tls_fatal_pkts, pkt.index);
         }
         if (_tl.is_weak_tls) {
@@ -24599,7 +25438,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flows(packets) {
       } else {
         const _Some = _bind$14;
         const _dh = _Some;
-        if (_M0IPC16option6OptionPB2Eq5equalGiE(_dh.message_type, _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6constrS7220)) {
+        if (_M0IPC16option6OptionPB2Eq5equalGiE(_dh.message_type, _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6constrS7521)) {
           _M0MPC15array5Array4pushGiE(dhcp_nak_pkts, pkt.index);
         }
       }
@@ -24611,7 +25450,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flows(packets) {
         if (_rd.is_error) {
           _M0MPC15array5Array4pushGiE(redis_err_pkts, pkt.index);
         }
-        if (_M0IPC16option6OptionPB2Eq5equalGsE(_rd.command, _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6constrS7221)) {
+        if (_M0IPC16option6OptionPB2Eq5equalGsE(_rd.command, _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6constrS7522)) {
           _M0MPC15array5Array4pushGiE(secret_leak_pkts, pkt.index);
         }
       }
@@ -24671,7 +25510,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flows(packets) {
         if (_bind$21 === undefined) {
           const new_id = builders.len;
           _M0MPB3Map3setGsiE(flow_map, key, new_id);
-          _M0MPC15array5Array4pushGUjjEE(builders, new _M0TP317xiang_2dning_2dzi9moonshark4flow11FlowBuilder(new_id, pkt.src, _tcp.src_port, pkt.dst, _tcp.dst_port, undefined, undefined, false, false, false, false, false, new _M0TPB5ArrayGiE([], 0), _M0MP317xiang_2dning_2dzi9moonshark4flow10DirTracker3new(), _M0MP317xiang_2dning_2dzi9moonshark4flow10DirTracker3new(), 0, 0, 0, 0, undefined, undefined, new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4flow10StreamTurnE([], 0)));
+          _M0MPC15array5Array4pushGUjjEE(builders, new _M0TP317xiang_2dning_2dzi9moonshark4flow11FlowBuilder(new_id, pkt.src, _tcp.src_port, pkt.dst, _tcp.dst_port, undefined, undefined, false, false, false, false, false, new _M0TPB5ArrayGiE([], 0), _M0MP317xiang_2dning_2dzi9moonshark4flow10DirTracker3new(), _M0MP317xiang_2dning_2dzi9moonshark4flow10DirTracker3new(), 0, 0, 0, 0, undefined, undefined, undefined, new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4flow10StreamTurnE([], 0)));
           fid = new_id;
         } else {
           const _Some$2 = _bind$21;
@@ -24694,6 +25533,13 @@ function _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flows(packets) {
             const _Some$3 = _bind$23;
             const _s = _Some$3;
             fb.sni = _s;
+          }
+          const _bind$24 = _tl.client_random_hex;
+          if (_bind$24 === undefined) {
+          } else {
+            const _Some$3 = _bind$24;
+            const _cr = _Some$3;
+            fb.client_random = _cr;
           }
         }
         const _bind$23 = pkt.http;
@@ -24834,7 +25680,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flows(packets) {
                           const _$2 = _tmp$3;
                           if (_$2 < _bind$29) {
                             const kv = _bind$30[_$2];
-                            if (!_M0MPC16string6String11has__prefix(kv._0, _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7222)) {
+                            if (!_M0MPC16string6String11has__prefix(kv._0, _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7523)) {
                               _M0MPC15array5Array4pushGUjjEE(new_fields, kv);
                             }
                             _tmp$3 = _$2 + 1 | 0;
@@ -24885,10 +25731,10 @@ function _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flows(packets) {
                       const kv = _bind$28[_$2];
                       const lk = _M0FP317xiang_2dning_2dzi9moonshark4flow12lower__ascii(kv._0);
                       const lv = _M0FP317xiang_2dning_2dzi9moonshark4flow12lower__ascii(kv._1);
-                      if (lk === ":status" && (_M0MPC16string6String11has__prefix(kv._1, _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7223) && (kv._1.length === 3 && !_M0MPC15array5Array8containsGiE(http_5xx_pkts, pkt.index)))) {
+                      if (lk === ":status" && (_M0MPC16string6String11has__prefix(kv._1, _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7524) && (kv._1.length === 3 && !_M0MPC15array5Array8containsGiE(http_5xx_pkts, pkt.index)))) {
                         _M0MPC15array5Array4pushGiE(http_5xx_pkts, pkt.index);
                       } else {
-                        if ((lk === "authorization" && (_M0MPC16string6String11has__prefix(lv, _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7224) || _M0MPC16string6String11has__prefix(lv, _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flowsN6recordS7225)) || lk === "x-api-key") && !_M0MPC15array5Array8containsGiE(secret_leak_pkts, pkt.index)) {
+                        if ((lk === "authorization" && (_M0MPC16string6String11has__prefix(lv, _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7525) || _M0MPC16string6String11has__prefix(lv, _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7526)) || lk === "x-api-key") && !_M0MPC15array5Array8containsGiE(secret_leak_pkts, pkt.index)) {
                           _M0MPC15array5Array4pushGiE(secret_leak_pkts, pkt.index);
                         }
                       }
@@ -24941,16 +25787,338 @@ function _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flows(packets) {
               }
             }
             const chunk_bytes = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9to__bytes(chunk_w);
-            _M0MPC15array5Array4pushGUjjEE(tracker.chunks, { _0: _tcp.seq, _1: chunk_bytes });
+            let turn_bytes = chunk_bytes;
+            const _bind$24 = tracker.pending_tls_pkt;
+            if (_bind$24 === undefined) {
+              const _bind$25 = pkt.tls;
+              if (_bind$25 === undefined) {
+              } else {
+                const _Some$2 = _bind$25;
+                const _tl = _Some$2;
+                if (_tl.content_type === 22 && ((5 + _tl.record_length | 0) > _tcp.payload_len && _tl.record_length <= 32768)) {
+                  tracker.pending_tls_pkt = pkt;
+                  tracker.pending_tls_needed = 5 + _tl.record_length | 0;
+                  tracker.pending_tls_buf = new _M0TPB5ArrayGzE([chunk_bytes], 1);
+                }
+              }
+            } else {
+              const _Some$2 = _bind$24;
+              const _orig_pkt = _Some$2;
+              _M0MPC15array5Array4pushGUjjEE(tracker.pending_tls_buf, chunk_bytes);
+              let acc_len = 0;
+              const _bind$25 = tracker.pending_tls_buf;
+              const _bind$26 = _bind$25.len;
+              const _bind$27 = _bind$25.buf;
+              let _tmp$4 = 0;
+              while (true) {
+                const _$2 = _tmp$4;
+                if (_$2 < _bind$26) {
+                  const b = _bind$27[_$2];
+                  acc_len = acc_len + b.length | 0;
+                  _tmp$4 = _$2 + 1 | 0;
+                  continue;
+                } else {
+                  break;
+                }
+              }
+              if (acc_len >= tracker.pending_tls_needed) {
+                const full_w = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter11new_2einner(acc_len);
+                const _bind$28 = tracker.pending_tls_buf;
+                const _bind$29 = _bind$28.len;
+                const _bind$30 = _bind$28.buf;
+                let _tmp$5 = 0;
+                while (true) {
+                  const _$2 = _tmp$5;
+                  if (_$2 < _bind$29) {
+                    const b = _bind$30[_$2];
+                    _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter12write__bytes(full_w, b);
+                    _tmp$5 = _$2 + 1 | 0;
+                    continue;
+                  } else {
+                    break;
+                  }
+                }
+                const full_bytes = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9to__bytes(full_w);
+                let re_res;
+                let _try_err;
+                _L: {
+                  _L$2: {
+                    const _bind$31 = _M0FP317xiang_2dning_2dzi9moonshark3tls18parse__tls__record(full_bytes, 0, full_bytes.length);
+                    let _tmp$6;
+                    if (_bind$31.$tag === 1) {
+                      const _ok = _bind$31;
+                      _tmp$6 = _ok._0;
+                    } else {
+                      const _err = _bind$31;
+                      _try_err = _err._0;
+                      break _L$2;
+                    }
+                    re_res = new _M0DTPB6ResultGRP317xiang_2dning_2dzi9moonshark3tls9TlsRecordRP317xiang_2dning_2dzi9moonshark5bytes10ParseErrorE2Ok(_tmp$6);
+                    break _L;
+                  }
+                  re_res = new _M0DTPB6ResultGRP317xiang_2dning_2dzi9moonshark3tls9TlsRecordRP317xiang_2dning_2dzi9moonshark5bytes10ParseErrorE3Err(_try_err);
+                }
+                if (re_res.$tag === 1) {
+                  const _Ok = re_res;
+                  const _full_tl = _Ok._0;
+                  _orig_pkt.tls = _full_tl;
+                  const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+                  _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MP317xiang_2dning_2dzi9moonshark3tls9TlsRecord7summary(_full_tl));
+                  const _p = " [TCP Reassembled]";
+                  _string_builder.val = `${_string_builder.val}${_p}`;
+                  _orig_pkt.info = _string_builder.val;
+                  let _tmp$6 = 0;
+                  while (true) {
+                    const ci = _tmp$6;
+                    if (ci < _full_tl.certs.len) {
+                      const _bind$31 = _full_tl.certs;
+                      if (ci < 0 || ci >= _bind$31.len) {
+                        $panic();
+                      }
+                      const cert = _bind$31.buf[ci];
+                      let key_desc;
+                      if (cert.public_key_bits > 0) {
+                        const _string_builder$2 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+                        _M0MPB13StringBuilder13write__objectGsE(_string_builder$2, cert.public_key_algorithm);
+                        const _p$2 = " (";
+                        _string_builder$2.val = `${_string_builder$2.val}${_p$2}`;
+                        _M0MPB13StringBuilder13write__objectGiE(_string_builder$2, cert.public_key_bits);
+                        const _p$3 = " bits)";
+                        _string_builder$2.val = `${_string_builder$2.val}${_p$3}`;
+                        key_desc = _string_builder$2.val;
+                      } else {
+                        key_desc = cert.public_key_algorithm;
+                      }
+                      const _string_builder$2 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+                      const _p$2 = "v";
+                      _string_builder$2.val = `${_string_builder$2.val}${_p$2}`;
+                      _M0MPB13StringBuilder13write__objectGiE(_string_builder$2, cert.version);
+                      const _tmp$7 = { _0: "Version", _1: _string_builder$2.val };
+                      const _tmp$8 = { _0: "Serial Number", _1: cert.serial_hex };
+                      const _tmp$9 = { _0: "Signature Algorithm", _1: cert.signature_algorithm };
+                      const _tmp$10 = { _0: "Public Key", _1: key_desc };
+                      const _p$3 = cert.is_ca;
+                      const _tmp$11 = { _0: "Is CA", _1: _p$3 ? "true" : "false" };
+                      const _tmp$12 = { _0: "Subject DN", _1: cert.subject_dn };
+                      const _tmp$13 = { _0: "Issuer DN", _1: cert.issuer_dn };
+                      const _tmp$14 = { _0: "Not Before", _1: cert.not_before };
+                      const _tmp$15 = { _0: "Not After", _1: cert.not_after };
+                      const _p$4 = cert.is_self_signed;
+                      const cfields = new _M0TPB5ArrayGUssEE([_tmp$7, _tmp$8, _tmp$9, _tmp$10, _tmp$11, _tmp$12, _tmp$13, _tmp$14, _tmp$15, { _0: "Self-Signed", _1: _p$4 ? "true" : "false" }, { _0: "SHA-256 Thumbprint", _1: cert.sha256_fingerprint }], 11);
+                      const _tmp$16 = _orig_pkt.layers;
+                      let _tmp$17;
+                      if (ci === 0) {
+                        _tmp$17 = "X.509 Certificate (Reassembled)";
+                      } else {
+                        const _string_builder$3 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+                        const _p$5 = "X.509 Chain Cert #";
+                        _string_builder$3.val = `${_string_builder$3.val}${_p$5}`;
+                        _M0MPB13StringBuilder13write__objectGiE(_string_builder$3, ci + 1 | 0);
+                        const _p$6 = " (Reassembled)";
+                        _string_builder$3.val = `${_string_builder$3.val}${_p$6}`;
+                        _tmp$17 = _string_builder$3.val;
+                      }
+                      const _tmp$18 = _tmp$17;
+                      const _tmp$19 = _M0MP317xiang_2dning_2dzi9moonshark4x50915X509Certificate7summary(cert);
+                      const _bind$32 = _orig_pkt.layers;
+                      const _bind$33 = _orig_pkt.layers.len - 1 | 0;
+                      if (_bind$33 < 0 || _bind$33 >= _bind$32.len) {
+                        $panic();
+                      }
+                      const _tmp$20 = _bind$32.buf[_bind$33].offset;
+                      const _bind$34 = _orig_pkt.layers;
+                      const _bind$35 = _orig_pkt.layers.len - 1 | 0;
+                      if (_bind$35 < 0 || _bind$35 >= _bind$34.len) {
+                        $panic();
+                      }
+                      _M0MPC15array5Array4pushGUjjEE(_tmp$16, new _M0TP317xiang_2dning_2dzi9moonshark6packet13ProtocolLayer(_tmp$18, _tmp$19, _tmp$20, _bind$34.buf[_bind$35].length, cfields));
+                      _tmp$6 = ci + 1 | 0;
+                      continue;
+                    } else {
+                      break;
+                    }
+                  }
+                  if (_full_tl.certs.len > 0) {
+                    const _bind$31 = _full_tl.certs;
+                    if (0 >= _bind$31.len) {
+                      $panic();
+                    }
+                    const leaf = _bind$31.buf[0];
+                    const expired = leaf.not_after_year > 0 && leaf.not_after_year < 2026;
+                    const weak_rsa = leaf.public_key_algorithm === "RSA" && (leaf.public_key_bits > 0 && leaf.public_key_bits < 2048);
+                    if ((leaf.is_self_signed || (expired || weak_rsa)) && !_M0MPC15array5Array8containsGiE(x509_issue_pkts, _orig_pkt.index)) {
+                      _M0MPC15array5Array4pushGiE(x509_issue_pkts, _orig_pkt.index);
+                    }
+                  }
+                }
+                tracker.pending_tls_pkt = undefined;
+                tracker.pending_tls_needed = 0;
+                tracker.pending_tls_buf = new _M0TPB5ArrayGzE([], 0);
+              }
+            }
+            const _bind$25 = fb.client_random;
+            const _bind$26 = pkt.tls;
+            if (keylog === undefined) {
+            } else {
+              const _Some$2 = keylog;
+              const _kl = _Some$2;
+              if (_bind$25 === undefined) {
+              } else {
+                const _Some$3 = _bind$25;
+                const _cr = _Some$3;
+                if (_bind$26 === undefined) {
+                } else {
+                  const _Some$4 = _bind$26;
+                  const _tl = _Some$4;
+                  if (!_M0MP317xiang_2dning_2dzi9moonshark3tls9TlsKeyLog9is__empty(_kl) && _tl.content_type === 23) {
+                    const sec_opt = is_c2s ? _M0MPB3Map3getGszE(_kl.client_traffic_secrets, _cr) : _M0MPB3Map3getGszE(_kl.server_traffic_secrets, _cr);
+                    if (sec_opt === undefined) {
+                    } else {
+                      const _Some$5 = sec_opt;
+                      const _sec = _Some$5;
+                      const _bind$27 = _M0FP317xiang_2dning_2dzi9moonshark3tls22decrypt__tls13__record(pkt.raw_data, _tcp.payload_offset, _tcp.payload_len, _sec, tracker.tls_app_seq);
+                      if (_bind$27 === undefined) {
+                      } else {
+                        const _Some$6 = _bind$27;
+                        const _dec = _Some$6;
+                        tracker.tls_app_seq = BigInt.asUintN(64, tracker.tls_app_seq + 1n);
+                        turn_bytes = _dec.plaintext;
+                        if (_dec.inner_content_type === 23 && _M0FP317xiang_2dning_2dzi9moonshark4http17looks__like__http(_dec.plaintext, 0, _dec.plaintext.length)) {
+                          let hres;
+                          let _try_err;
+                          _L: {
+                            _L$2: {
+                              const _bind$28 = _M0FP317xiang_2dning_2dzi9moonshark4http11parse__http(_dec.plaintext, 0, _dec.plaintext.length);
+                              let _tmp$4;
+                              if (_bind$28.$tag === 1) {
+                                const _ok = _bind$28;
+                                _tmp$4 = _ok._0;
+                              } else {
+                                const _err = _bind$28;
+                                _try_err = _err._0;
+                                break _L$2;
+                              }
+                              hres = new _M0DTPB6ResultGRP317xiang_2dning_2dzi9moonshark4http11HttpMessageRP317xiang_2dning_2dzi9moonshark5bytes10ParseErrorE2Ok(_tmp$4);
+                              break _L;
+                            }
+                            hres = new _M0DTPB6ResultGRP317xiang_2dning_2dzi9moonshark4http11HttpMessageRP317xiang_2dning_2dzi9moonshark5bytes10ParseErrorE3Err(_try_err);
+                          }
+                          if (hres.$tag === 1) {
+                            const _Ok = hres;
+                            const _h = _Ok._0;
+                            pkt.http = _h;
+                            pkt.protocol = "HTTPS";
+                            const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+                            const _p = "[DECRYPTED] ";
+                            _string_builder.val = `${_string_builder.val}${_p}`;
+                            _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0MP317xiang_2dning_2dzi9moonshark4http11HttpMessage7summary(_h));
+                            pkt.info = _string_builder.val;
+                            const _bind$28 = _h.host;
+                            if (_bind$28 === undefined) {
+                            } else {
+                              const _Some$7 = _bind$28;
+                              const _host = _Some$7;
+                              fb.http_host = _host;
+                            }
+                            const _string_builder$2 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+                            const _p$2 = "AES-128-GCM Verified (SSLKEYLOGFILE seq=";
+                            _string_builder$2.val = `${_string_builder$2.val}${_p$2}`;
+                            _M0MPB13StringBuilder13write__objectGmE(_string_builder$2, _dec.seq_num);
+                            const _p$3 = ")";
+                            _string_builder$2.val = `${_string_builder$2.val}${_p$3}`;
+                            const hfields = new _M0TPB5ArrayGUssEE([{ _0: "TLS 1.3 Decryption", _1: _string_builder$2.val }], 1);
+                            if (_h.is_request) {
+                              _M0MPC15array5Array4pushGUjjEE(hfields, { _0: "Method", _1: _h.method_name });
+                              _M0MPC15array5Array4pushGUjjEE(hfields, { _0: "URI", _1: _h.uri });
+                            } else {
+                              const _string_builder$3 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+                              _M0MPB13StringBuilder13write__objectGiE(_string_builder$3, _h.status_code);
+                              const _p$4 = " ";
+                              _string_builder$3.val = `${_string_builder$3.val}${_p$4}`;
+                              _M0MPB13StringBuilder13write__objectGsE(_string_builder$3, _h.reason);
+                              _M0MPC15array5Array4pushGUjjEE(hfields, { _0: "Status", _1: _string_builder$3.val });
+                            }
+                            const _bind$29 = _h.headers;
+                            const _bind$30 = _bind$29.len;
+                            const _bind$31 = _bind$29.buf;
+                            let _tmp$4 = 0;
+                            while (true) {
+                              const _$2 = _tmp$4;
+                              if (_$2 < _bind$30) {
+                                const kv = _bind$31[_$2];
+                                _M0MPC15array5Array4pushGUjjEE(hfields, { _0: kv._0, _1: kv._1 });
+                                _tmp$4 = _$2 + 1 | 0;
+                                continue;
+                              } else {
+                                break;
+                              }
+                            }
+                            if (_h.body_preview.length > 0) {
+                              _M0MPC15array5Array4pushGUjjEE(hfields, { _0: "Body Preview", _1: _h.body_preview });
+                            }
+                            _M0MPC15array5Array4pushGUjjEE(pkt.layers, new _M0TP317xiang_2dning_2dzi9moonshark6packet13ProtocolLayer("HTTP (TLS 1.3 Decrypted)", _M0MP317xiang_2dning_2dzi9moonshark4http11HttpMessage7summary(_h), _tl.offset, _tl.length, hfields));
+                            if (!_h.is_request && (_h.status_code >= 500 && (_h.status_code < 600 && !_M0MPC15array5Array8containsGiE(http_5xx_pkts, pkt.index)))) {
+                              _M0MPC15array5Array4pushGiE(http_5xx_pkts, pkt.index);
+                            }
+                            const _bind$32 = _h.headers;
+                            const _bind$33 = _bind$32.len;
+                            const _bind$34 = _bind$32.buf;
+                            let _tmp$5 = 0;
+                            while (true) {
+                              const _$2 = _tmp$5;
+                              if (_$2 < _bind$33) {
+                                const kv = _bind$34[_$2];
+                                const lk = _M0FP317xiang_2dning_2dzi9moonshark4flow12lower__ascii(kv._0);
+                                const lv = _M0FP317xiang_2dning_2dzi9moonshark4flow12lower__ascii(kv._1);
+                                if ((lk === "authorization" && (_M0MPC16string6String11has__prefix(lv, _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7527) || _M0MPC16string6String11has__prefix(lv, _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einnerN6recordS7528)) || lk === "x-api-key") && !_M0MPC15array5Array8containsGiE(secret_leak_pkts, pkt.index)) {
+                                  _M0MPC15array5Array4pushGiE(secret_leak_pkts, pkt.index);
+                                }
+                                _tmp$5 = _$2 + 1 | 0;
+                                continue;
+                              } else {
+                                break;
+                              }
+                            }
+                          }
+                        } else {
+                          const pt_str = _M0FP317xiang_2dning_2dzi9moonshark5bytes23bytes__to__ascii__lossy(_dec.plaintext, 0, _dec.plaintext.length > 256 ? 256 : _dec.plaintext.length);
+                          const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+                          const _p = "[DECRYPTED TLS 1.3 seq=";
+                          _string_builder.val = `${_string_builder.val}${_p}`;
+                          _M0MPB13StringBuilder13write__objectGmE(_string_builder, _dec.seq_num);
+                          const _p$2 = "] ";
+                          _string_builder.val = `${_string_builder.val}${_p$2}`;
+                          _M0MPB13StringBuilder13write__objectGsE(_string_builder, pt_str);
+                          pkt.info = _string_builder.val;
+                          const _tmp$4 = pkt.layers;
+                          const _string_builder$2 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+                          const _p$3 = "Inner ContentType=";
+                          _string_builder$2.val = `${_string_builder$2.val}${_p$3}`;
+                          _M0MPB13StringBuilder13write__objectGiE(_string_builder$2, _dec.inner_content_type);
+                          const _p$4 = ", ";
+                          _string_builder$2.val = `${_string_builder$2.val}${_p$4}`;
+                          _M0MPB13StringBuilder13write__objectGiE(_string_builder$2, _dec.plaintext.length);
+                          const _p$5 = "B";
+                          _string_builder$2.val = `${_string_builder$2.val}${_p$5}`;
+                          _M0MPC15array5Array4pushGUjjEE(_tmp$4, new _M0TP317xiang_2dning_2dzi9moonshark6packet13ProtocolLayer("TLS 1.3 Decrypted Payload", _string_builder$2.val, _tl.offset, _tl.length, new _M0TPB5ArrayGUssEE([{ _0: "Record Seq", _1: _M0MPC16uint646UInt6418to__string_2einner(_dec.seq_num, 10) }, { _0: "Inner Content Type", _1: _M0MPC13int3Int18to__string_2einner(_dec.inner_content_type, 10) }, { _0: "Decrypted Preview", _1: pt_str }], 3)));
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            _M0MPC15array5Array4pushGUjjEE(tracker.chunks, { _0: _tcp.seq, _1: turn_bytes });
             tracker.bytes = tracker.bytes + _tcp.payload_len | 0;
             if (fb.stream_turns.len < 40) {
-              const preview_len = chunk_bytes.length > 256 ? 256 : chunk_bytes.length;
+              const preview_len = turn_bytes.length > 256 ? 256 : turn_bytes.length;
               const hex_w = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter11new_2einner(preview_len);
               let _tmp$4 = 0;
               while (true) {
                 const k = _tmp$4;
                 if (k < preview_len) {
-                  _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter11write__byte(hex_w, k >>> 0 < chunk_bytes.length ? chunk_bytes[k] : $oob());
+                  const _tmp$5 = turn_bytes;
+                  _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter11write__byte(hex_w, k >>> 0 < _tmp$5.length ? _tmp$5[k] : $oob());
                   _tmp$4 = k + 1 | 0;
                   continue;
                 } else {
@@ -24958,7 +26126,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flows(packets) {
                 }
               }
               const slice_bytes = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9to__bytes(hex_w);
-              _M0MPC15array5Array4pushGUjjEE(fb.stream_turns, new _M0TP317xiang_2dning_2dzi9moonshark4flow10StreamTurn(pkt.index, is_c2s, _tcp.seq, _tcp.payload_len, _M0FP317xiang_2dning_2dzi9moonshark5bytes23bytes__to__ascii__lossy(slice_bytes, 0, slice_bytes.length), _M0FP317xiang_2dning_2dzi9moonshark5bytes7to__hex(slice_bytes)));
+              _M0MPC15array5Array4pushGUjjEE(fb.stream_turns, new _M0TP317xiang_2dning_2dzi9moonshark4flow10StreamTurn(pkt.index, is_c2s, _tcp.seq, turn_bytes.length, _M0FP317xiang_2dning_2dzi9moonshark5bytes23bytes__to__ascii__lossy(slice_bytes, 0, slice_bytes.length), _M0FP317xiang_2dning_2dzi9moonshark5bytes7to__hex(slice_bytes)));
             }
           }
         }
@@ -25462,6 +26630,16 @@ function _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flows(packets) {
   const health_grade = score >= 95 ? "A+" : score >= 85 ? "A" : score >= 70 ? "B" : score >= 50 ? "C" : score >= 30 ? "D" : "F";
   const stats = _M0FP317xiang_2dning_2dzi9moonshark4flow23compute__capture__stats(packets, flows);
   return new _M0TP317xiang_2dning_2dzi9moonshark4flow12FlowAnalysis(flows, diagnostics, protocol_counts, reassembled_datagrams, stats, score, health_grade);
+}
+function _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flows(packets, keylog$46$opt) {
+  let keylog;
+  if (keylog$46$opt.$tag === 1) {
+    const _Some = keylog$46$opt;
+    keylog = _Some._0;
+  } else {
+    keylog = undefined;
+  }
+  return _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einner(packets, keylog);
 }
 function _M0FP317xiang_2dning_2dzi9moonshark6pcapng10is__pcapng(data) {
   if (data.length < 12) {
@@ -26161,7 +27339,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark6pcapng19parse__any__capture(data) {
       } else {
         return _bind;
       }
-      const iface = new _M0TP317xiang_2dning_2dzi9moonshark6pcapng13InterfaceInfo(0, classic.header.link_type, classic.header.snaplen, _M0FP317xiang_2dning_2dzi9moonshark6pcapng19parse__any__captureN6constrS7670, undefined, classic.header.nanosecond_precision ? 9 : 6);
+      const iface = new _M0TP317xiang_2dning_2dzi9moonshark6pcapng13InterfaceInfo(0, classic.header.link_type, classic.header.snaplen, _M0FP317xiang_2dning_2dzi9moonshark6pcapng19parse__any__captureN6constrS8069, undefined, classic.header.nanosecond_precision ? 9 : 6);
       return new _M0DTPC16result6ResultGRP317xiang_2dning_2dzi9moonshark6pcapng14UnifiedCaptureRP317xiang_2dning_2dzi9moonshark5bytes10ParseErrorE2Ok(new _M0TP317xiang_2dning_2dzi9moonshark6pcapng14UnifiedCapture(0, new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark6pcapng11SectionInfoE([], 0), new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark6pcapng13InterfaceInfoE([iface], 1), classic.packets));
     } else {
       return new _M0DTPC16result6ResultGRP317xiang_2dning_2dzi9moonshark6pcapng14UnifiedCaptureRP317xiang_2dning_2dzi9moonshark5bytes10ParseErrorE3Err(new _M0DTPC15error5Error70xiang_2dning_2dzi_2fmoonshark_2fbytes_2eParseError_2eUnsupportedFormat("input is neither classic PCAP nor PCAPNG"));
@@ -26169,7 +27347,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark6pcapng19parse__any__capture(data) {
   }
 }
 function _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samples() {
-  return new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark7samples10SampleInfoE([_M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7675, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7676, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7677, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7678, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7679, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7680, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7681, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7682, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7683, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7684, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7685, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7686, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7687, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS7688], 14);
+  return new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark7samples10SampleInfoE([_M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8074, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8075, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8076, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8077, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8078, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8079, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8080, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8081, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8082, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8083, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8084, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8085, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8086, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8087, _M0FP317xiang_2dning_2dzi9moonshark7samples13list__samplesN6recordS8088], 15);
 }
 function _M0FP317xiang_2dning_2dzi9moonshark7samples3mac(hex) {
   let _try_err;
@@ -26272,11 +27450,11 @@ function _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__50
     }
     syn_opts = $bytes_literal$1;
   }
-  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N2t0S7742, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("10.12.0.21", "10.12.0.2", 53100, 53, _M0FP317xiang_2dning_2dzi9moonshark3dns17build__dns__query(31233, "checkout.shop.internal", 1)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N2t0S7742, 4500000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("10.12.0.2", "10.12.0.21", 53, 53100, _M0FP317xiang_2dning_2dzi9moonshark3dns31build__dns__response__a_2einner(31233, "checkout.shop.internal", 0, _M0FP317xiang_2dning_2dzi9moonshark7samples3ip4("10.12.4.88"), 60)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N2t0S7742, 10000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.12.0.21", "10.12.4.88", 48210, 80, 10000, 0, 2, 64240, $bytes_literal$1, syn_opts), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N2t0S7742, 245000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.12.4.88", "10.12.0.21", 80, 48210, 50000, 10001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS7735), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N2t0S7742, 248000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.12.0.21", "10.12.4.88", 48210, 80, 10001, 50001, 16, 64240, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N2t0S7742, 252000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.12.0.21", "10.12.4.88", 48210, 80, 10001, 50001, 24, 64240, req, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N2t0S7742, 480000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.12.0.21", "10.12.4.88", 48210, 80, 10001, 50001, 24, 64240, req, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS7737), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(8, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N2t0S7742, 510000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.12.4.88", "10.12.0.21", 80, 48210, 50001, (10001 >>> 0) + (req.length >>> 0) | 0, 16, 0, $bytes_literal$1, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS7739), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(9, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N2t0S7742, 620000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.12.4.88", "10.12.0.21", 80, 48210, 50001, (10001 >>> 0) + (req.length >>> 0) | 0, 24, 16384, resp, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(10, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N2t0S7742, 625000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.12.4.88", "10.12.0.21", 80, 48210, (50001 >>> 0) + (resp.length >>> 0) | 0, (10001 >>> 0) + (req.length >>> 0) | 0, 4, 0, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__)], 10);
-  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS7740, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS7741);
+  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N2t0S8142, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("10.12.0.21", "10.12.0.2", 53100, 53, _M0FP317xiang_2dning_2dzi9moonshark3dns17build__dns__query(31233, "checkout.shop.internal", 1)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N2t0S8142, 4500000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("10.12.0.2", "10.12.0.21", 53, 53100, _M0FP317xiang_2dning_2dzi9moonshark3dns31build__dns__response__a_2einner(31233, "checkout.shop.internal", 0, _M0FP317xiang_2dning_2dzi9moonshark7samples3ip4("10.12.4.88"), 60)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N2t0S8142, 10000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.12.0.21", "10.12.4.88", 48210, 80, 10000, 0, 2, 64240, $bytes_literal$1, syn_opts), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N2t0S8142, 245000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.12.4.88", "10.12.0.21", 80, 48210, 50000, 10001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS8135), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N2t0S8142, 248000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.12.0.21", "10.12.4.88", 48210, 80, 10001, 50001, 16, 64240, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N2t0S8142, 252000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.12.0.21", "10.12.4.88", 48210, 80, 10001, 50001, 24, 64240, req, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N2t0S8142, 480000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.12.0.21", "10.12.4.88", 48210, 80, 10001, 50001, 24, 64240, req, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS8137), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(8, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N2t0S8142, 510000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.12.4.88", "10.12.0.21", 80, 48210, 50001, (10001 >>> 0) + (req.length >>> 0) | 0, 16, 0, $bytes_literal$1, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS8139), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(9, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N2t0S8142, 620000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.12.4.88", "10.12.0.21", 80, 48210, 50001, (10001 >>> 0) + (req.length >>> 0) | 0, 24, 16384, resp, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(10, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N2t0S8142, 625000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.12.4.88", "10.12.0.21", 80, 48210, (50001 >>> 0) + (resp.length >>> 0) | 0, (10001 >>> 0) + (req.length >>> 0) | 0, 4, 0, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__)], 10);
+  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS8140, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__incident__http__502N6constrS8141);
 }
 function _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__tls__ja3__handshake() {
-  const ch = _M0FP317xiang_2dning_2dzi9moonshark3tls33build__tls__client__hello_2einner("api.moonbitlang.cn", new _M0TPB5ArrayGsE(["h2", "http/1.1"], 2), new _M0TPB5ArrayGjE([4865, 4866, 4867, 49199, 49195], 5), new _M0TPB5ArrayGjE([29, 23, 24], 3), true);
+  const ch = _M0FP317xiang_2dning_2dzi9moonshark3tls25build__tls__client__hello("api.moonbitlang.cn", new _M0TPB5ArrayGsE(["h2", "http/1.1"], 2), new _M0TPB5ArrayGjE([4865, 4866, 4867, 49199, 49195], 5), new _M0TPB5ArrayGjE([29, 23, 24], 3), _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__tls__ja3__handshakeN6constrS8149, _M0DTPC16option6OptionGOzE4None__);
   const sh = _M0FP317xiang_2dning_2dzi9moonshark7samples25build__tls__server__hello(4865);
   let app_data;
   let _try_err;
@@ -26312,7 +27490,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__tls__ja3__handshak
     }
     syn_opts = $bytes_literal$1;
   }
-  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__tls__ja3__handshakeN2t0S7749, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("192.168.1.42", "1.1.1.1", 55123, 53, _M0FP317xiang_2dning_2dzi9moonshark3dns17build__dns__query(45313, "api.moonbitlang.cn", 1)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__tls__ja3__handshakeN2t0S7749, 11200000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("1.1.1.1", "192.168.1.42", 53, 55123, _M0FP317xiang_2dning_2dzi9moonshark3dns31build__dns__response__a_2einner(45313, "api.moonbitlang.cn", 0, _M0FP317xiang_2dning_2dzi9moonshark7samples3ip4("47.110.88.24"), 300)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__tls__ja3__handshakeN2t0S7749, 14000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("192.168.1.42", "47.110.88.24", 59400, 443, 20000, 0, 2, 65535, $bytes_literal$1, syn_opts), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__tls__ja3__handshakeN2t0S7749, 36500000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("47.110.88.24", "192.168.1.42", 443, 59400, 80000, 20001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__tls__ja3__handshakeN2t0S7749, 37000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("192.168.1.42", "47.110.88.24", 59400, 443, 20001, 80001, 16, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__tls__ja3__handshakeN2t0S7749, 38500000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("192.168.1.42", "47.110.88.24", 59400, 443, 20001, 80001, 24, 65535, ch, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__tls__ja3__handshakeN2t0S7749, 62000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("47.110.88.24", "192.168.1.42", 443, 59400, 80001, (20001 >>> 0) + (ch.length >>> 0) | 0, 24, 65535, sh, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(8, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__tls__ja3__handshakeN2t0S7749, 85000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("192.168.1.42", "47.110.88.24", 59400, 443, (20001 >>> 0) + (ch.length >>> 0) | 0, (80001 >>> 0) + (sh.length >>> 0) | 0, 24, 65535, app_data, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(9, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__tls__ja3__handshakeN2t0S7749, 110000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("192.168.1.42", "47.110.88.24", 59400, 443, (((20001 >>> 0) + (ch.length >>> 0) | 0) >>> 0) + (app_data.length >>> 0) | 0, (80001 >>> 0) + (sh.length >>> 0) | 0, 17, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__)], 9);
+  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__tls__ja3__handshakeN2t0S8150, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("192.168.1.42", "1.1.1.1", 55123, 53, _M0FP317xiang_2dning_2dzi9moonshark3dns17build__dns__query(45313, "api.moonbitlang.cn", 1)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__tls__ja3__handshakeN2t0S8150, 11200000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("1.1.1.1", "192.168.1.42", 53, 55123, _M0FP317xiang_2dning_2dzi9moonshark3dns31build__dns__response__a_2einner(45313, "api.moonbitlang.cn", 0, _M0FP317xiang_2dning_2dzi9moonshark7samples3ip4("47.110.88.24"), 300)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__tls__ja3__handshakeN2t0S8150, 14000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("192.168.1.42", "47.110.88.24", 59400, 443, 20000, 0, 2, 65535, $bytes_literal$1, syn_opts), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__tls__ja3__handshakeN2t0S8150, 36500000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("47.110.88.24", "192.168.1.42", 443, 59400, 80000, 20001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__tls__ja3__handshakeN2t0S8150, 37000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("192.168.1.42", "47.110.88.24", 59400, 443, 20001, 80001, 16, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__tls__ja3__handshakeN2t0S8150, 38500000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("192.168.1.42", "47.110.88.24", 59400, 443, 20001, 80001, 24, 65535, ch, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__tls__ja3__handshakeN2t0S8150, 62000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("47.110.88.24", "192.168.1.42", 443, 59400, 80001, (20001 >>> 0) + (ch.length >>> 0) | 0, 24, 65535, sh, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(8, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__tls__ja3__handshakeN2t0S8150, 85000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("192.168.1.42", "47.110.88.24", 59400, 443, (20001 >>> 0) + (ch.length >>> 0) | 0, (80001 >>> 0) + (sh.length >>> 0) | 0, 24, 65535, app_data, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(9, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__tls__ja3__handshakeN2t0S8150, 110000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("192.168.1.42", "47.110.88.24", 59400, 443, (((20001 >>> 0) + (ch.length >>> 0) | 0) >>> 0) + (app_data.length >>> 0) | 0, (80001 >>> 0) + (sh.length >>> 0) | 0, 17, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__)], 9);
   return _M0FP317xiang_2dning_2dzi9moonshark4pcap11write__pcap(pkts, undefined, -1, -1, undefined);
 }
 function _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__syn__flood__security() {
@@ -26350,7 +27528,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__syn__flood__securi
     }
     arp_rep = $bytes_literal$1;
   }
-  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__syn__flood__securityN2t0S7759, 0, arp_req, undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__syn__flood__securityN2t0S7759, 800000, arp_rep, undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__syn__flood__securityN2t0S7759, 2000000, _M0FP317xiang_2dning_2dzi9moonshark7samples15icmp__echo__eth("10.0.10.1", "10.0.10.80", 8, 101, 1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__syn__flood__securityN2t0S7759, 3100000, _M0FP317xiang_2dning_2dzi9moonshark7samples15icmp__echo__eth("10.0.10.80", "10.0.10.1", 0, 101, 1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__syn__flood__securityN2t0S7759, 10000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("203.0.113.11", "10.0.10.80", 40001, 443, 1111, 0, 2, 1024, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__syn__flood__securityN2t0S7759, 10400000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("203.0.113.12", "10.0.10.80", 40002, 443, 2222, 0, 2, 1024, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__syn__flood__securityN2t0S7759, 10800000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("203.0.113.13", "10.0.10.80", 40003, 443, 3333, 0, 2, 1024, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(8, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__syn__flood__securityN2t0S7759, 11200000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("203.0.113.14", "10.0.10.80", 40004, 443, 4444, 0, 2, 1024, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(9, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__syn__flood__securityN2t0S7759, 11600000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("203.0.113.15", "10.0.10.80", 40005, 443, 5555, 0, 2, 1024, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(10, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__syn__flood__securityN2t0S7759, 12000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("203.0.113.16", "10.0.10.80", 40006, 443, 6666, 0, 2, 1024, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__)], 10);
+  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__syn__flood__securityN2t0S8160, 0, arp_req, undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__syn__flood__securityN2t0S8160, 800000, arp_rep, undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__syn__flood__securityN2t0S8160, 2000000, _M0FP317xiang_2dning_2dzi9moonshark7samples15icmp__echo__eth("10.0.10.1", "10.0.10.80", 8, 101, 1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__syn__flood__securityN2t0S8160, 3100000, _M0FP317xiang_2dning_2dzi9moonshark7samples15icmp__echo__eth("10.0.10.80", "10.0.10.1", 0, 101, 1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__syn__flood__securityN2t0S8160, 10000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("203.0.113.11", "10.0.10.80", 40001, 443, 1111, 0, 2, 1024, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__syn__flood__securityN2t0S8160, 10400000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("203.0.113.12", "10.0.10.80", 40002, 443, 2222, 0, 2, 1024, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__syn__flood__securityN2t0S8160, 10800000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("203.0.113.13", "10.0.10.80", 40003, 443, 3333, 0, 2, 1024, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(8, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__syn__flood__securityN2t0S8160, 11200000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("203.0.113.14", "10.0.10.80", 40004, 443, 4444, 0, 2, 1024, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(9, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__syn__flood__securityN2t0S8160, 11600000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("203.0.113.15", "10.0.10.80", 40005, 443, 5555, 0, 2, 1024, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(10, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__syn__flood__securityN2t0S8160, 12000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("203.0.113.16", "10.0.10.80", 40006, 443, 6666, 0, 2, 1024, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__)], 10);
   return _M0FP317xiang_2dning_2dzi9moonshark4pcap11write__pcap(pkts, undefined, -1, -1, undefined);
 }
 function _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__storm() {
@@ -26371,8 +27549,8 @@ function _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__sto
     }
     quic_init = $bytes_literal$1;
   }
-  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN2t0S7769, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("172.16.0.9", "172.16.0.53", 51001, 53, _M0FP317xiang_2dning_2dzi9moonshark3dns17build__dns__query(12289, "mooncakes.io", 1)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN2t0S7769, 3000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("172.16.0.53", "172.16.0.9", 53, 51001, _M0FP317xiang_2dning_2dzi9moonshark3dns31build__dns__response__a_2einner(12289, "mooncakes.io", 0, _M0FP317xiang_2dning_2dzi9moonshark7samples3ip4("104.26.10.99"), 300)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN2t0S7769, 8000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("172.16.0.9", "172.16.0.53", 51002, 53, _M0FP317xiang_2dning_2dzi9moonshark3dns17build__dns__query(12290, "db-shard-9.default.svc.cluster.local", 1)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN2t0S7769, 10000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("172.16.0.53", "172.16.0.9", 53, 51002, _M0FP317xiang_2dning_2dzi9moonshark3dns31build__dns__response__a_2einner(12290, "db-shard-9.default.svc.cluster.local", 3, undefined, 300)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN2t0S7769, 14000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("172.16.0.53", "172.16.0.9", 53, 51003, _M0FP317xiang_2dning_2dzi9moonshark3dns31build__dns__response__a_2einner(12291, "x9k2m1p0.suspicious-dga.invalid", 3, undefined, 300)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN2t0S7769, 18000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("172.16.0.53", "172.16.0.9", 53, 51004, _M0FP317xiang_2dning_2dzi9moonshark3dns31build__dns__response__a_2einner(12292, "z4q8w2n1.suspicious-dga.invalid", 3, undefined, 300)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN2t0S7769, 22000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("172.16.0.53", "172.16.0.9", 53, 51005, _M0FP317xiang_2dning_2dzi9moonshark3dns31build__dns__response__a_2einner(12293, "redis-primary.prod.local", 2, undefined, 300)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(8, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN2t0S7769, 30000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("172.16.0.9", "104.26.10.99", 54443, 443, quic_init), undefined, _M0DTPC16option6OptionGOsE4None__)], 8);
-  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN6constrS7767, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN6constrS7768);
+  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN2t0S8170, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("172.16.0.9", "172.16.0.53", 51001, 53, _M0FP317xiang_2dning_2dzi9moonshark3dns17build__dns__query(12289, "mooncakes.io", 1)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN2t0S8170, 3000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("172.16.0.53", "172.16.0.9", 53, 51001, _M0FP317xiang_2dning_2dzi9moonshark3dns31build__dns__response__a_2einner(12289, "mooncakes.io", 0, _M0FP317xiang_2dning_2dzi9moonshark7samples3ip4("104.26.10.99"), 300)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN2t0S8170, 8000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("172.16.0.9", "172.16.0.53", 51002, 53, _M0FP317xiang_2dning_2dzi9moonshark3dns17build__dns__query(12290, "db-shard-9.default.svc.cluster.local", 1)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN2t0S8170, 10000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("172.16.0.53", "172.16.0.9", 53, 51002, _M0FP317xiang_2dning_2dzi9moonshark3dns31build__dns__response__a_2einner(12290, "db-shard-9.default.svc.cluster.local", 3, undefined, 300)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN2t0S8170, 14000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("172.16.0.53", "172.16.0.9", 53, 51003, _M0FP317xiang_2dning_2dzi9moonshark3dns31build__dns__response__a_2einner(12291, "x9k2m1p0.suspicious-dga.invalid", 3, undefined, 300)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN2t0S8170, 18000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("172.16.0.53", "172.16.0.9", 53, 51004, _M0FP317xiang_2dning_2dzi9moonshark3dns31build__dns__response__a_2einner(12292, "z4q8w2n1.suspicious-dga.invalid", 3, undefined, 300)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN2t0S8170, 22000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("172.16.0.53", "172.16.0.9", 53, 51005, _M0FP317xiang_2dning_2dzi9moonshark3dns31build__dns__response__a_2einner(12293, "redis-primary.prod.local", 2, undefined, 300)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(8, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN2t0S8170, 30000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("172.16.0.9", "104.26.10.99", 54443, 443, quic_init), undefined, _M0DTPC16option6OptionGOsE4None__)], 8);
+  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN6constrS8168, _M0FP317xiang_2dning_2dzi9moonshark7samples28sample__dns__nxdomain__stormN6constrS8169);
 }
 function _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__websocket__realtime() {
   const upgrade_req = _M0FP317xiang_2dning_2dzi9moonshark7samples12ascii__bytes("GET /ws/ticks HTTP/1.1\r\nHost: stream.exchange.io\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n");
@@ -26407,24 +27585,24 @@ function _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__websocket__realtim
   const c1 = (10001 >>> 0) + (upgrade_req.length >>> 0) | 0;
   const s1 = (30001 >>> 0) + (upgrade_resp.length >>> 0) | 0;
   const s2 = (s1 >>> 0) + (ws_tick.length >>> 0) | 0;
-  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__websocket__realtimeN2t0S7774, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.5.0.8", "10.5.0.99", 61000, 8080, 10000, 0, 2, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__websocket__realtimeN2t0S7774, 5000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.5.0.99", "10.5.0.8", 8080, 61000, 30000, 10001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__websocket__realtimeN2t0S7774, 5500000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.5.0.8", "10.5.0.99", 61000, 8080, 10001, 30001, 16, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__websocket__realtimeN2t0S7774, 6000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.5.0.8", "10.5.0.99", 61000, 8080, 10001, 30001, 24, 65535, upgrade_req, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__websocket__realtimeN2t0S7774, 12000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.5.0.99", "10.5.0.8", 8080, 61000, 30001, c1, 24, 65535, upgrade_resp, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__websocket__realtimeN2t0S7774, 20000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.5.0.8", "10.5.0.99", 61000, 8080, c1, s1, 24, 65535, ws_hello, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__websocket__realtimeN2t0S7774, 28000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.5.0.99", "10.5.0.8", 8080, 61000, s2, (c1 >>> 0) + (11 >>> 0) | 0, 24, 65535, ws_tick2, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(8, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__websocket__realtimeN2t0S7774, 31000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.5.0.99", "10.5.0.8", 8080, 61000, s1, (c1 >>> 0) + (11 >>> 0) | 0, 24, 65535, ws_tick, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__)], 8);
+  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__websocket__realtimeN2t0S8175, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.5.0.8", "10.5.0.99", 61000, 8080, 10000, 0, 2, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__websocket__realtimeN2t0S8175, 5000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.5.0.99", "10.5.0.8", 8080, 61000, 30000, 10001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__websocket__realtimeN2t0S8175, 5500000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.5.0.8", "10.5.0.99", 61000, 8080, 10001, 30001, 16, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__websocket__realtimeN2t0S8175, 6000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.5.0.8", "10.5.0.99", 61000, 8080, 10001, 30001, 24, 65535, upgrade_req, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__websocket__realtimeN2t0S8175, 12000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.5.0.99", "10.5.0.8", 8080, 61000, 30001, c1, 24, 65535, upgrade_resp, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__websocket__realtimeN2t0S8175, 20000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.5.0.8", "10.5.0.99", 61000, 8080, c1, s1, 24, 65535, ws_hello, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__websocket__realtimeN2t0S8175, 28000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.5.0.99", "10.5.0.8", 8080, 61000, s2, (c1 >>> 0) + (11 >>> 0) | 0, 24, 65535, ws_tick2, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(8, _M0FP317xiang_2dning_2dzi9moonshark7samples27sample__websocket__realtimeN2t0S8175, 31000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.5.0.99", "10.5.0.8", 8080, 61000, s1, (c1 >>> 0) + (11 >>> 0) | 0, 24, 65535, ws_tick, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__)], 8);
   return _M0FP317xiang_2dning_2dzi9moonshark4pcap11write__pcap(pkts, undefined, -1, -1, undefined);
 }
 function _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expired() {
-  const ch = _M0FP317xiang_2dning_2dzi9moonshark3tls33build__tls__client__hello_2einner("expired-api.corp.internal", new _M0TPB5ArrayGsE(["h2", "http/1.1"], 2), new _M0TPB5ArrayGjE([4865, 4866, 49199], 3), new _M0TPB5ArrayGjE([29, 23], 2), true);
+  const ch = _M0FP317xiang_2dning_2dzi9moonshark3tls25build__tls__client__hello("expired-api.corp.internal", new _M0TPB5ArrayGsE(["h2", "http/1.1"], 2), new _M0TPB5ArrayGjE([4865, 4866, 49199], 3), new _M0TPB5ArrayGjE([29, 23], 2), _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN6constrS8189, _M0DTPC16option6OptionGOzE4None__);
   const alert_fatal = _M0FP317xiang_2dning_2dzi9moonshark3tls17build__tls__alert(2, 45);
   const c1 = (40001 >>> 0) + (ch.length >>> 0) | 0;
-  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN2t0S7792, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.30.1.14", "10.30.9.50", 52100, 443, 40000, 0, 2, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN2t0S7792, 14000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.30.9.50", "10.30.1.14", 443, 52100, 90000, 40001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN2t0S7792, 14500000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.30.1.14", "10.30.9.50", 52100, 443, 40001, 90001, 16, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN2t0S7792, 16000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.30.1.14", "10.30.9.50", 52100, 443, 40001, 90001, 24, 65535, ch, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN2t0S7792, 32000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.30.9.50", "10.30.1.14", 443, 52100, 90001, c1, 24, 65535, alert_fatal, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN6constrS7789), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN2t0S7792, 33000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.30.9.50", "10.30.1.14", 443, 52100, (90001 >>> 0) + (alert_fatal.length >>> 0) | 0, c1, 4, 0, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__)], 6);
-  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN6constrS7790, _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN6constrS7791);
+  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN2t0S8194, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.30.1.14", "10.30.9.50", 52100, 443, 40000, 0, 2, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN2t0S8194, 14000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.30.9.50", "10.30.1.14", 443, 52100, 90000, 40001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN2t0S8194, 14500000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.30.1.14", "10.30.9.50", 52100, 443, 40001, 90001, 16, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN2t0S8194, 16000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.30.1.14", "10.30.9.50", 52100, 443, 40001, 90001, 24, 65535, ch, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN2t0S8194, 32000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.30.9.50", "10.30.1.14", 443, 52100, 90001, c1, 24, 65535, alert_fatal, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN6constrS8191), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN2t0S8194, 33000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.30.9.50", "10.30.1.14", 443, 52100, (90001 >>> 0) + (alert_fatal.length >>> 0) | 0, c1, 4, 0, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__)], 6);
+  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN6constrS8192, _M0FP317xiang_2dning_2dzi9moonshark7samples33sample__tls__fatal__cert__expiredN6constrS8193);
 }
 function _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterprise() {
   const cmac = _M0FP317xiang_2dning_2dzi9moonshark7samples3mac("001122334455");
   const srv = _M0FP317xiang_2dning_2dzi9moonshark7samples3ip4("10.20.0.1");
   const assigned = _M0FP317xiang_2dning_2dzi9moonshark7samples3ip4("10.20.0.77");
-  const d_disc = _M0FP317xiang_2dning_2dzi9moonshark4dhcp19build__dhcp__packet(1, -889323519, cmac, 1, undefined, _M0DTPC16option6OptionGOjE4None__, _M0DTPC16option6OptionGOjE4None__, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7798, _M0DTPC16option6OptionGOjE4None__);
-  const d_offer = _M0FP317xiang_2dning_2dzi9moonshark4dhcp19build__dhcp__packet(2, -889323519, cmac, 2, assigned, _M0DTPC16option6OptionGOjE4None__, new _M0DTPC16option6OptionGOjE4Some(srv), _M0DTPC16option6OptionGOsE4None__, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7800);
-  const d_req = _M0FP317xiang_2dning_2dzi9moonshark4dhcp19build__dhcp__packet(1, -889323519, cmac, 3, undefined, new _M0DTPC16option6OptionGOjE4Some(assigned), new _M0DTPC16option6OptionGOjE4Some(srv), _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7802, _M0DTPC16option6OptionGOjE4None__);
-  const d_ack = _M0FP317xiang_2dning_2dzi9moonshark4dhcp19build__dhcp__packet(2, -889323519, cmac, 5, assigned, _M0DTPC16option6OptionGOjE4None__, new _M0DTPC16option6OptionGOjE4Some(srv), _M0DTPC16option6OptionGOsE4None__, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7804);
+  const d_disc = _M0FP317xiang_2dning_2dzi9moonshark4dhcp19build__dhcp__packet(1, -889323519, cmac, 1, undefined, _M0DTPC16option6OptionGOjE4None__, _M0DTPC16option6OptionGOjE4None__, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8200, _M0DTPC16option6OptionGOjE4None__);
+  const d_offer = _M0FP317xiang_2dning_2dzi9moonshark4dhcp19build__dhcp__packet(2, -889323519, cmac, 2, assigned, _M0DTPC16option6OptionGOjE4None__, new _M0DTPC16option6OptionGOjE4Some(srv), _M0DTPC16option6OptionGOsE4None__, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8202);
+  const d_req = _M0FP317xiang_2dning_2dzi9moonshark4dhcp19build__dhcp__packet(1, -889323519, cmac, 3, undefined, new _M0DTPC16option6OptionGOjE4Some(assigned), new _M0DTPC16option6OptionGOjE4Some(srv), _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8204, _M0DTPC16option6OptionGOjE4None__);
+  const d_ack = _M0FP317xiang_2dning_2dzi9moonshark4dhcp19build__dhcp__packet(2, -889323519, cmac, 5, assigned, _M0DTPC16option6OptionGOjE4None__, new _M0DTPC16option6OptionGOjE4Some(srv), _M0DTPC16option6OptionGOsE4None__, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8206);
   const d_nak = _M0FP317xiang_2dning_2dzi9moonshark4dhcp19build__dhcp__packet(2, -889323518, _M0FP317xiang_2dning_2dzi9moonshark7samples3mac("66778899aabb"), 6, undefined, _M0DTPC16option6OptionGOjE4None__, new _M0DTPC16option6OptionGOjE4Some(srv), _M0DTPC16option6OptionGOsE4None__, _M0DTPC16option6OptionGOjE4None__);
   const h2_settings = _M0FP317xiang_2dning_2dzi9moonshark4http27build__http2__frame_2einner(4, 0, 0, $bytes_literal$1, true);
   let gw_body;
@@ -26445,8 +27623,8 @@ function _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enter
     gw_body = $bytes_literal$1;
   }
   const h2_goaway = _M0FP317xiang_2dning_2dzi9moonshark4http27build__http2__frame_2einner(7, 0, 0, gw_body, false);
-  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN2t0S7811, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("0.0.0.0", "255.255.255.255", 68, 67, d_disc), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN2t0S7811, 5000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("10.20.0.1", "255.255.255.255", 67, 68, d_offer), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN2t0S7811, 8000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("0.0.0.0", "255.255.255.255", 68, 67, d_req), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN2t0S7811, 12000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("10.20.0.1", "10.20.0.77", 67, 68, d_ack), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN2t0S7811, 20000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("10.20.0.1", "255.255.255.255", 67, 68, d_nak), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7806), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN2t0S7811, 30000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.20.0.77", "10.20.1.90", 54100, 8080, 60000, 0, 2, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN2t0S7811, 36000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.20.1.90", "10.20.0.77", 8080, 54100, 70000, 60001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(8, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN2t0S7811, 37000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.20.0.77", "10.20.1.90", 54100, 8080, 60001, 70001, 16, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(9, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN2t0S7811, 40000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.20.0.77", "10.20.1.90", 54100, 8080, 60001, 70001, 24, 65535, h2_settings, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(10, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN2t0S7811, 58000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.20.1.90", "10.20.0.77", 8080, 54100, 70001, (60001 >>> 0) + (h2_settings.length >>> 0) | 0, 24, 65535, h2_goaway, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7808)], 10);
-  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7809, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS7810);
+  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN2t0S8213, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("0.0.0.0", "255.255.255.255", 68, 67, d_disc), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN2t0S8213, 5000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("10.20.0.1", "255.255.255.255", 67, 68, d_offer), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN2t0S8213, 8000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("0.0.0.0", "255.255.255.255", 68, 67, d_req), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN2t0S8213, 12000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("10.20.0.1", "10.20.0.77", 67, 68, d_ack), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN2t0S8213, 20000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("10.20.0.1", "255.255.255.255", 67, 68, d_nak), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8208), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN2t0S8213, 30000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.20.0.77", "10.20.1.90", 54100, 8080, 60000, 0, 2, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN2t0S8213, 36000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.20.1.90", "10.20.0.77", 8080, 54100, 70000, 60001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(8, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN2t0S8213, 37000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.20.0.77", "10.20.1.90", 54100, 8080, 60001, 70001, 16, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(9, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN2t0S8213, 40000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.20.0.77", "10.20.1.90", 54100, 8080, 60001, 70001, 24, 65535, h2_settings, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(10, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN2t0S8213, 58000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.20.1.90", "10.20.0.77", 8080, 54100, 70001, (60001 >>> 0) + (h2_settings.length >>> 0) | 0, 24, 65535, h2_goaway, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8210)], 10);
+  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8211, _M0FP317xiang_2dning_2dzi9moonshark7samples31sample__dhcp__http2__enterpriseN6constrS8212);
 }
 function _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outage() {
   const r_get = _M0FP317xiang_2dning_2dzi9moonshark2db21build__redis__command(new _M0TPB5ArrayGsE(["GET", "session:u98412"], 2));
@@ -26464,8 +27642,8 @@ function _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgre
   const ps1 = (40001 >>> 0) + (pg_ok.length >>> 0) | 0;
   const pc2 = (pc1 >>> 0) + (pg_upd.length >>> 0) | 0;
   const ps2 = (ps1 >>> 0) + (pg_deadlock.length >>> 0) | 0;
-  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S7832, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.1.10", "10.40.2.63", 51000, 6379, 10000, 0, 2, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S7832, 1200000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.2.63", "10.40.1.10", 6379, 51000, 20000, 10001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S7832, 1500000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.1.10", "10.40.2.63", 51000, 6379, 10001, 20001, 16, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S7832, 3000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.1.10", "10.40.2.63", 51000, 6379, 10001, 20001, 24, 65535, r_get, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S7832, 4500000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.2.63", "10.40.1.10", 6379, 51000, 20001, rc1, 24, 65535, r_hit, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S7832, 6000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.1.10", "10.40.2.63", 51000, 6379, rc1, rs1, 24, 65535, r_set, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S7832, 7500000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.2.63", "10.40.1.10", 6379, 51000, rs1, rc2, 24, 65535, r_oom, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN6constrS7827), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(8, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S7832, 10000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.1.10", "10.40.3.54", 51001, 5432, 30000, 0, 2, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(9, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S7832, 12000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.3.54", "10.40.1.10", 5432, 51001, 40000, 30001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(10, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S7832, 12400000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.1.10", "10.40.3.54", 51001, 5432, 30001, 40001, 16, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(11, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S7832, 14000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.1.10", "10.40.3.54", 51001, 5432, 30001, 40001, 24, 65535, pg_sel, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(12, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S7832, 18000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.3.54", "10.40.1.10", 5432, 51001, 40001, pc1, 24, 65535, pg_ok, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(13, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S7832, 20000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.1.10", "10.40.3.54", 51001, 5432, pc1, ps1, 24, 65535, pg_upd, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(14, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S7832, 85000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.3.54", "10.40.1.10", 5432, 51001, ps1, pc2, 24, 65535, pg_deadlock, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN6constrS7829), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(15, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S7832, 86000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.3.54", "10.40.1.10", 5432, 51001, ps2, pc2, 4, 0, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__)], 15);
-  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN6constrS7830, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN6constrS7831);
+  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S8234, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.1.10", "10.40.2.63", 51000, 6379, 10000, 0, 2, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S8234, 1200000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.2.63", "10.40.1.10", 6379, 51000, 20000, 10001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S8234, 1500000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.1.10", "10.40.2.63", 51000, 6379, 10001, 20001, 16, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S8234, 3000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.1.10", "10.40.2.63", 51000, 6379, 10001, 20001, 24, 65535, r_get, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S8234, 4500000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.2.63", "10.40.1.10", 6379, 51000, 20001, rc1, 24, 65535, r_hit, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S8234, 6000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.1.10", "10.40.2.63", 51000, 6379, rc1, rs1, 24, 65535, r_set, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S8234, 7500000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.2.63", "10.40.1.10", 6379, 51000, rs1, rc2, 24, 65535, r_oom, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN6constrS8229), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(8, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S8234, 10000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.1.10", "10.40.3.54", 51001, 5432, 30000, 0, 2, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(9, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S8234, 12000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.3.54", "10.40.1.10", 5432, 51001, 40000, 30001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(10, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S8234, 12400000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.1.10", "10.40.3.54", 51001, 5432, 30001, 40001, 16, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(11, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S8234, 14000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.1.10", "10.40.3.54", 51001, 5432, 30001, 40001, 24, 65535, pg_sel, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(12, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S8234, 18000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.3.54", "10.40.1.10", 5432, 51001, 40001, pc1, 24, 65535, pg_ok, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(13, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S8234, 20000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.1.10", "10.40.3.54", 51001, 5432, pc1, ps1, 24, 65535, pg_upd, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(14, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S8234, 85000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.3.54", "10.40.1.10", 5432, 51001, ps1, pc2, 24, 65535, pg_deadlock, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN6constrS8231), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(15, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN2t0S8234, 86000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.40.3.54", "10.40.1.10", 5432, 51001, ps2, pc2, 4, 0, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__)], 15);
+  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN6constrS8232, _M0FP317xiang_2dning_2dzi9moonshark7samples35sample__db__redis__postgres__outageN6constrS8233);
 }
 function _M0FP317xiang_2dning_2dzi9moonshark7samples14vlan__tcp__eth(vid, src_ip, dst_ip, sport, dport, seq, ack, flags, payload) {
   const s = _M0FP317xiang_2dning_2dzi9moonshark7samples3ip4(src_ip);
@@ -26574,22 +27752,22 @@ function _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__c
   _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter12write__bytes(v6_http, src6);
   _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter12write__bytes(v6_http, dst6);
   _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter12write__bytes(v6_http, tcp_v6_b);
-  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN2t0S7867, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples14vlan__tcp__eth(100, "10.99.0.5", "10.99.0.254", 58200, 22, 1000, 0, 2, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN2t0S7867, 2000000, _M0FP317xiang_2dning_2dzi9moonshark7samples14vlan__tcp__eth(100, "10.99.0.254", "10.99.0.5", 22, 58200, 2000, 1001, 18, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN2t0S7867, 2500000, _M0FP317xiang_2dning_2dzi9moonshark7samples14vlan__tcp__eth(100, "10.99.0.5", "10.99.0.254", 58200, 22, 1001, 2001, 16, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN2t0S7867, 4000000, _M0FP317xiang_2dning_2dzi9moonshark7samples14vlan__tcp__eth(100, "10.99.0.5", "10.99.0.254", 58200, 22, 1001, 2001, 24, ssh_cli), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN2t0S7867, 6000000, _M0FP317xiang_2dning_2dzi9moonshark7samples14vlan__tcp__eth(100, "10.99.0.254", "10.99.0.5", 22, 58200, 2001, c1, 24, ssh_legacy), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN6constrS7864), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN2t0S7867, 10000000, _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9to__bytes(v6_icmp), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN2t0S7867, 14000000, _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9to__bytes(v6_http), undefined, _M0DTPC16option6OptionGOsE4None__)], 7);
-  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN6constrS7865, _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN6constrS7866);
+  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN2t0S8269, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples14vlan__tcp__eth(100, "10.99.0.5", "10.99.0.254", 58200, 22, 1000, 0, 2, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN2t0S8269, 2000000, _M0FP317xiang_2dning_2dzi9moonshark7samples14vlan__tcp__eth(100, "10.99.0.254", "10.99.0.5", 22, 58200, 2000, 1001, 18, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN2t0S8269, 2500000, _M0FP317xiang_2dning_2dzi9moonshark7samples14vlan__tcp__eth(100, "10.99.0.5", "10.99.0.254", 58200, 22, 1001, 2001, 16, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN2t0S8269, 4000000, _M0FP317xiang_2dning_2dzi9moonshark7samples14vlan__tcp__eth(100, "10.99.0.5", "10.99.0.254", 58200, 22, 1001, 2001, 24, ssh_cli), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN2t0S8269, 6000000, _M0FP317xiang_2dning_2dzi9moonshark7samples14vlan__tcp__eth(100, "10.99.0.254", "10.99.0.5", 22, 58200, 2001, c1, 24, ssh_legacy), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN6constrS8266), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN2t0S8269, 10000000, _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9to__bytes(v6_icmp), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN2t0S8269, 14000000, _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9to__bytes(v6_http), undefined, _M0DTPC16option6OptionGOsE4None__)], 7);
+  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN6constrS8267, _M0FP317xiang_2dning_2dzi9moonshark7samples29sample__ssh__vlan__ipv6__corpN6constrS8268);
 }
 function _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breach() {
   const m_greet = _M0FP317xiang_2dning_2dzi9moonshark5cloud22build__mysql__greeting("8.0.36-prod");
   const m_query = _M0FP317xiang_2dning_2dzi9moonshark5cloud19build__mysql__query("UPDATE inventory SET qty = qty - 1 WHERE sku = 'SKU-8842';");
   const m_err = _M0FP317xiang_2dning_2dzi9moonshark5cloud27build__mysql__error_2einner(1205, "HY000", "Lock wait timeout exceeded; try restarting transaction", 1);
-  const mq_conn = _M0FP317xiang_2dning_2dzi9moonshark5cloud28build__mqtt__connect_2einner("plc-gateway-04", _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS7887, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS7888);
+  const mq_conn = _M0FP317xiang_2dning_2dzi9moonshark5cloud28build__mqtt__connect_2einner("plc-gateway-04", _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS8289, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS8290);
   const mq_refuse = _M0FP317xiang_2dning_2dzi9moonshark5cloud20build__mqtt__connack(5);
   const mq_pub = _M0FP317xiang_2dning_2dzi9moonshark5cloud28build__mqtt__publish_2einner("factory/boiler-2/temp", "{\"celsius\":104.7}", 1);
   const ms1 = (20001 >>> 0) + (m_greet.length >>> 0) | 0;
   const mc1 = (10001 >>> 0) + (m_query.length >>> 0) | 0;
   const qc1 = (30001 >>> 0) + (mq_conn.length >>> 0) | 0;
   const qs1 = (40001 >>> 0) + (mq_refuse.length >>> 0) | 0;
-  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S7895, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.60.1.15", "10.60.2.33", 52000, 3306, 10000, 0, 2, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S7895, 1500000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.60.2.33", "10.60.1.15", 3306, 52000, 20000, 10001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S7895, 2000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.60.1.15", "10.60.2.33", 52000, 3306, 10001, 20001, 16, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S7895, 3000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.60.2.33", "10.60.1.15", 3306, 52000, 20001, 10001, 24, 65535, m_greet, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S7895, 5000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.60.1.15", "10.60.2.33", 52000, 3306, 10001, ms1, 24, 65535, m_query, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S7895, 55000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.60.2.33", "10.60.1.15", 3306, 52000, ms1, mc1, 24, 65535, m_err, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS7890), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S7895, 60000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.60.9.4", "10.60.2.88", 49100, 1883, 30000, 0, 2, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(8, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S7895, 62000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.60.2.88", "10.60.9.4", 1883, 49100, 40000, 30001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(9, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S7895, 63000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.60.9.4", "10.60.2.88", 49100, 1883, 30001, 40001, 16, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(10, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S7895, 65000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.60.9.4", "10.60.2.88", 49100, 1883, 30001, 40001, 24, 65535, mq_conn, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS7892), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(11, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S7895, 67000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.60.2.88", "10.60.9.4", 1883, 49100, 40001, qc1, 24, 65535, mq_refuse, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(12, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S7895, 72000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.60.9.4", "10.60.2.88", 49100, 1883, qc1, qs1, 24, 65535, mq_pub, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__)], 12);
-  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS7893, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS7894);
+  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S8297, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.60.1.15", "10.60.2.33", 52000, 3306, 10000, 0, 2, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S8297, 1500000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.60.2.33", "10.60.1.15", 3306, 52000, 20000, 10001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S8297, 2000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.60.1.15", "10.60.2.33", 52000, 3306, 10001, 20001, 16, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S8297, 3000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.60.2.33", "10.60.1.15", 3306, 52000, 20001, 10001, 24, 65535, m_greet, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S8297, 5000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.60.1.15", "10.60.2.33", 52000, 3306, 10001, ms1, 24, 65535, m_query, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S8297, 55000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.60.2.33", "10.60.1.15", 3306, 52000, ms1, mc1, 24, 65535, m_err, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS8292), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S8297, 60000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.60.9.4", "10.60.2.88", 49100, 1883, 30000, 0, 2, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(8, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S8297, 62000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.60.2.88", "10.60.9.4", 1883, 49100, 40000, 30001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(9, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S8297, 63000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.60.9.4", "10.60.2.88", 49100, 1883, 30001, 40001, 16, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(10, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S8297, 65000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.60.9.4", "10.60.2.88", 49100, 1883, 30001, 40001, 24, 65535, mq_conn, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS8294), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(11, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S8297, 67000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.60.2.88", "10.60.9.4", 1883, 49100, 40001, qc1, 24, 65535, mq_refuse, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(12, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN2t0S8297, 72000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.60.9.4", "10.60.2.88", 49100, 1883, qc1, qs1, 24, 65535, mq_pub, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__)], 12);
+  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS8295, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__mysql__mqtt__iot__breachN6constrS8296);
 }
 function _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfil() {
   let scan_ports_buf = [22, 80, 443, 3306, 5432, 6379];
@@ -26603,7 +27781,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest_
     const _ = _tmp;
     if (_ < _bind) {
       const p = _bind$2[_];
-      _M0MPC15array5Array4pushGUjjEE(pkts, _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(idx, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN2t0S7915, Math.imul(idx, 500000) | 0, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("198.51.100.77", "10.70.0.10", 45000 + idx | 0, p, 9000 + idx | 0, 0, 2, 1024, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__));
+      _M0MPC15array5Array4pushGUjjEE(pkts, _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(idx, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN2t0S8317, Math.imul(idx, 500000) | 0, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("198.51.100.77", "10.70.0.10", 45000 + idx | 0, p, 9000 + idx | 0, 0, 2, 1024, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__));
       idx = idx + 1 | 0;
       _tmp = _ + 1 | 0;
       continue;
@@ -26611,20 +27789,20 @@ function _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest_
       break;
     }
   }
-  _M0MPC15array5Array4pushGUjjEE(pkts, _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(idx, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN2t0S7915, 10000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("10.70.0.10", "10.70.0.53", 53200, 53, _M0FP317xiang_2dning_2dzi9moonshark3dns17build__dns__query(57601, "a9f3k2x8m1q7p4z0w6v2b5n8c4j1h6y3.exfil.evil.invalid", 16)), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS7908));
+  _M0MPC15array5Array4pushGUjjEE(pkts, _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(idx, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN2t0S8317, 10000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("10.70.0.10", "10.70.0.53", 53200, 53, _M0FP317xiang_2dning_2dzi9moonshark3dns17build__dns__query(57601, "a9f3k2x8m1q7p4z0w6v2b5n8c4j1h6y3.exfil.evil.invalid", 16)), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS8310));
   idx = idx + 1 | 0;
   const http_leak = _M0FP317xiang_2dning_2dzi9moonshark7samples12ascii__bytes("GET /api/v1/export?api_key=sk_live_9918273645 HTTP/1.1\r\nHost: internal.corp\r\nAuthorization: Bearer eyJhbGciOiJIUzI1NiJ9.secret\r\n\r\n");
-  _M0MPC15array5Array4pushGUjjEE(pkts, _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(idx, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN2t0S7915, 15000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.70.0.10", "10.70.0.80", 54111, 80, 1001, 2001, 24, 65535, http_leak, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS7910));
+  _M0MPC15array5Array4pushGUjjEE(pkts, _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(idx, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN2t0S8317, 15000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.70.0.10", "10.70.0.80", 54111, 80, 1001, 2001, 24, 65535, http_leak, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS8312));
   idx = idx + 1 | 0;
   const redis_auth = _M0FP317xiang_2dning_2dzi9moonshark2db21build__redis__command(new _M0TPB5ArrayGsE(["AUTH", "SuperSecretRedis2026"], 2));
-  _M0MPC15array5Array4pushGUjjEE(pkts, _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(idx, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN2t0S7915, 20000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.70.0.10", "10.70.0.63", 54112, 6379, 3001, 4001, 24, 65535, redis_auth, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS7912));
-  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS7913, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS7914);
+  _M0MPC15array5Array4pushGUjjEE(pkts, _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(idx, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN2t0S8317, 20000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.70.0.10", "10.70.0.63", 54112, 6379, 3001, 4001, 24, 65535, redis_auth, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS8314));
+  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS8315, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__security__pentest__exfilN6constrS8316);
 }
 function _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservices() {
   const h2_pref = _M0FP317xiang_2dning_2dzi9moonshark4http27build__http2__frame_2einner(4, 0, 0, $bytes_literal$1, true);
-  const grpc_req_pb = _M0FP317xiang_2dning_2dzi9moonshark5cloud21build__grpc__protobuf(new _M0TPB5ArrayGUisEE([_M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS7927, _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS7928, _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS7929], 3), new _M0TPB5ArrayGUimEE([_M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS7930], 1));
+  const grpc_req_pb = _M0FP317xiang_2dning_2dzi9moonshark5cloud21build__grpc__protobuf(new _M0TPB5ArrayGUisEE([_M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS8329, _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS8330, _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS8331], 3), new _M0TPB5ArrayGUimEE([_M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS8332], 1));
   const h2_grpc_req = _M0FP317xiang_2dning_2dzi9moonshark4http27build__http2__frame_2einner(0, 1, 1, grpc_req_pb, false);
-  const grpc_resp_pb = _M0FP317xiang_2dning_2dzi9moonshark5cloud21build__grpc__protobuf(new _M0TPB5ArrayGUisEE([_M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS7931, _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS7932], 2), new _M0TPB5ArrayGUimEE([_M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS7933], 1));
+  const grpc_resp_pb = _M0FP317xiang_2dning_2dzi9moonshark5cloud21build__grpc__protobuf(new _M0TPB5ArrayGUisEE([_M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS8333, _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS8334], 2), new _M0TPB5ArrayGUimEE([_M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN5tupleS8335], 1));
   const h2_grpc_resp = _M0FP317xiang_2dning_2dzi9moonshark4http27build__http2__frame_2einner(0, 1, 1, grpc_resp_pb, false);
   let _tmp;
   let _try_err;
@@ -26647,8 +27825,8 @@ function _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__mi
   const c1 = (10001 >>> 0) + (h2_pref.length >>> 0) | 0;
   const c2 = (c1 >>> 0) + (h2_grpc_req.length >>> 0) | 0;
   const s1 = (20001 >>> 0) + (h2_grpc_resp.length >>> 0) | 0;
-  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN2t0S7936, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.80.1.5", "10.80.2.50", 56000, 50051, 10000, 0, 2, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN2t0S7936, 1000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.80.2.50", "10.80.1.5", 50051, 56000, 20000, 10001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN2t0S7936, 1200000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.80.1.5", "10.80.2.50", 56000, 50051, 10001, 20001, 16, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN2t0S7936, 2000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.80.1.5", "10.80.2.50", 56000, 50051, 10001, 20001, 24, 65535, h2_pref, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN2t0S7936, 3500000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.80.1.5", "10.80.2.50", 56000, 50051, c1, 20001, 24, 65535, h2_grpc_req, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN2t0S7936, 8000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.80.2.50", "10.80.1.5", 50051, 56000, 20001, c2, 24, 65535, h2_grpc_resp, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN2t0S7936, 9000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.80.1.5", "10.80.2.50", 56000, 50051, c2, s1, 24, 65535, h2_wu, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__)], 7);
-  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN6constrS7934, _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN6constrS7935);
+  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN2t0S8338, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.80.1.5", "10.80.2.50", 56000, 50051, 10000, 0, 2, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN2t0S8338, 1000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.80.2.50", "10.80.1.5", 50051, 56000, 20000, 10001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN2t0S8338, 1200000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.80.1.5", "10.80.2.50", 56000, 50051, 10001, 20001, 16, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN2t0S8338, 2000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.80.1.5", "10.80.2.50", 56000, 50051, 10001, 20001, 24, 65535, h2_pref, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN2t0S8338, 3500000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.80.1.5", "10.80.2.50", 56000, 50051, c1, 20001, 24, 65535, h2_grpc_req, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN2t0S8338, 8000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.80.2.50", "10.80.1.5", 50051, 56000, 20001, c2, 24, 65535, h2_grpc_resp, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN2t0S8338, 9000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.80.1.5", "10.80.2.50", 56000, 50051, c2, s1, 24, 65535, h2_wu, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__)], 7);
+  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN6constrS8336, _M0FP317xiang_2dning_2dzi9moonshark7samples37sample__grpc__protobuf__microservicesN6constrS8337);
 }
 function _M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__capture(packet_count) {
   const n = packet_count < 1 ? 1 : packet_count > 20000 ? 20000 : packet_count;
@@ -26656,7 +27834,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__captu
   const f_http = _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.100.0.10", "10.100.1.80", 51000, 80, 1000, 2000, 24, 65535, _M0FP317xiang_2dning_2dzi9moonshark7samples12ascii__bytes("GET /v1/health HTTP/1.1\r\nHost: api.moonshark.dev\r\n\r\n"), $bytes_literal$1);
   const f_redis = _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.100.0.10", "10.100.2.63", 51001, 6379, 1000, 2000, 24, 65535, _M0FP317xiang_2dning_2dzi9moonshark2db21build__redis__command(new _M0TPB5ArrayGsE(["GET", "cfg:rate_limit"], 2)), $bytes_literal$1);
   const f_pg = _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.100.0.10", "10.100.3.54", 51002, 5432, 1000, 2000, 24, 65535, _M0FP317xiang_2dning_2dzi9moonshark2db16build__pg__query("SELECT now();"), $bytes_literal$1);
-  const f_grpc = _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.100.0.10", "10.100.4.50", 51003, 50051, 1000, 2000, 24, 65535, _M0FP317xiang_2dning_2dzi9moonshark4http27build__http2__frame_2einner(0, 1, 1, _M0FP317xiang_2dning_2dzi9moonshark5cloud21build__grpc__protobuf(new _M0TPB5ArrayGUisEE([_M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__captureN5tupleS7949], 1), new _M0TPB5ArrayGUimEE([_M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__captureN5tupleS7950], 1)), false), $bytes_literal$1);
+  const f_grpc = _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.100.0.10", "10.100.4.50", 51003, 50051, 1000, 2000, 24, 65535, _M0FP317xiang_2dning_2dzi9moonshark4http27build__http2__frame_2einner(0, 1, 1, _M0FP317xiang_2dning_2dzi9moonshark5cloud21build__grpc__protobuf(new _M0TPB5ArrayGUisEE([_M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__captureN5tupleS8351], 1), new _M0TPB5ArrayGUimEE([_M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__captureN5tupleS8352], 1)), false), $bytes_literal$1);
   let templates_buf = [f_dns, f_http, f_redis, f_pg, f_grpc];
   let templates_len = 5;
   const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([], 0);
@@ -26665,7 +27843,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__captu
     const i = _tmp;
     if (i < n) {
       const _p = i / 1000 | 0;
-      const sec = BigInt.asUintN(64, _M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__captureN2t0S7953 + BigInt.asUintN(64, BigInt(_p)));
+      const sec = BigInt.asUintN(64, _M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__captureN2t0S8355 + BigInt.asUintN(64, BigInt(_p)));
       const nsec = Math.imul(i % 1000 | 0, 1000000) | 0;
       const _tmp$2 = i + 1 | 0;
       const _bind = i % 5 | 0;
@@ -26679,15 +27857,15 @@ function _M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__captu
       break;
     }
   }
-  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__captureN6constrS7951, _M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__captureN6constrS7952);
+  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__captureN6constrS8353, _M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__captureN6constrS8354);
 }
 function _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfrag() {
-  const ch = _M0FP317xiang_2dning_2dzi9moonshark3tls33build__tls__client__hello_2einner("pay.moonshark.io", new _M0TPB5ArrayGsE(["h2", "http/1.1"], 2), new _M0TPB5ArrayGjE([4865, 49199], 2), new _M0TPB5ArrayGjE([29, 23], 2), true);
+  const ch = _M0FP317xiang_2dning_2dzi9moonshark3tls25build__tls__client__hello("pay.moonshark.io", new _M0TPB5ArrayGsE(["h2", "http/1.1"], 2), new _M0TPB5ArrayGjE([4865, 49199], 2), new _M0TPB5ArrayGjE([29, 23], 2), _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS8371, _M0DTPC16option6OptionGOzE4None__);
   const leaf_cert = _M0FP317xiang_2dning_2dzi9moonshark4x50931build__test__x509__cert_2einner("pay.moonshark.io", "pay.moonshark.io", "220101000000Z", "241231235959Z", new _M0TPB5ArrayGsE(["pay.moonshark.io", "api.moonshark.io"], 2), "MoonShark Edge Security");
   const tls_cert_rec = _M0FP317xiang_2dning_2dzi9moonshark3tls23build__tls__certificate(new _M0TPB5ArrayGzE([leaf_cert], 1));
-  const h2_req_block = _M0FP317xiang_2dning_2dzi9moonshark4http30encode__hpack__headers_2einner(new _M0TPB5ArrayGUssEE([_M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS7969, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS7970, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS7971, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS7972, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS7973], 5), true);
+  const h2_req_block = _M0FP317xiang_2dning_2dzi9moonshark4http30encode__hpack__headers_2einner(new _M0TPB5ArrayGUssEE([_M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS8372, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS8373, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS8374, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS8375, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS8376], 5), true);
   const h2_req_frame = _M0FP317xiang_2dning_2dzi9moonshark4http27build__http2__frame_2einner(1, 4, 1, h2_req_block, false);
-  const h2_resp_block = _M0FP317xiang_2dning_2dzi9moonshark4http30encode__hpack__headers_2einner(new _M0TPB5ArrayGUssEE([_M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS7974, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS7975], 2), true);
+  const h2_resp_block = _M0FP317xiang_2dning_2dzi9moonshark4http30encode__hpack__headers_2einner(new _M0TPB5ArrayGUssEE([_M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS8377, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN5tupleS8378], 2), true);
   const h2_resp_frame = _M0FP317xiang_2dning_2dzi9moonshark4http27build__http2__frame_2einner(1, 5, 1, h2_resp_block, false);
   const chunked_resp = _M0FP317xiang_2dning_2dzi9moonshark7samples12ascii__bytes("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\n\r\n9\r\n{\"status\"\r\n7\r\n:\"ok\", \r\n15\r\n\"mode\":\"reassembled\"}\r\n0\r\n\r\n");
   const icmp_w0 = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter11new_2einner(24);
@@ -26737,11 +27915,11 @@ function _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__
   const eth_f1 = _M0FP317xiang_2dning_2dzi9moonshark2l222build__ethernet__frame(_M0FP317xiang_2dning_2dzi9moonshark7samples3mac("aabbccddeeff"), _M0FP317xiang_2dning_2dzi9moonshark7samples3mac("001122334455"), 2048, ip_f1);
   const c1 = (10001 >>> 0) + (ch.length >>> 0) | 0;
   const s1 = (20001 >>> 0) + (tls_cert_rec.length >>> 0) | 0;
-  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN2t0S7982, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.90.1.10", "10.90.4.44", 58100, 443, 10000, 0, 2, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN2t0S7982, 2000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.90.4.44", "10.90.1.10", 443, 58100, 20000, 10001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN2t0S7982, 2500000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.90.1.10", "10.90.4.44", 58100, 443, 10001, 20001, 16, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN2t0S7982, 4000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.90.1.10", "10.90.4.44", 58100, 443, 10001, 20001, 24, 65535, ch, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN2t0S7982, 7000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.90.4.44", "10.90.1.10", 443, 58100, 20001, c1, 24, 65535, tls_cert_rec, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS7977), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN2t0S7982, 12000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.90.1.10", "10.90.4.44", 58101, 8080, 30001, 40001, 24, 65535, h2_req_frame, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN2t0S7982, 16000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.90.4.44", "10.90.1.10", 8080, 58101, 40001, (30001 >>> 0) + (h2_req_frame.length >>> 0) | 0, 24, 65535, h2_resp_frame, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(8, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN2t0S7982, 20000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.90.4.44", "10.90.1.10", 80, 58102, 50001, 60001, 24, 65535, chunked_resp, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(9, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN2t0S7982, 25000000, eth_f0, undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(10, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN2t0S7982, 26000000, eth_f1, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS7979), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(11, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN2t0S7982, 30000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.90.4.44", "10.90.1.10", 443, 58100, s1, c1, 17, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__)], 11);
-  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS7980, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS7981);
+  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN2t0S8385, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.90.1.10", "10.90.4.44", 58100, 443, 10000, 0, 2, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN2t0S8385, 2000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.90.4.44", "10.90.1.10", 443, 58100, 20000, 10001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN2t0S8385, 2500000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.90.1.10", "10.90.4.44", 58100, 443, 10001, 20001, 16, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN2t0S8385, 4000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.90.1.10", "10.90.4.44", 58100, 443, 10001, 20001, 24, 65535, ch, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN2t0S8385, 7000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.90.4.44", "10.90.1.10", 443, 58100, 20001, c1, 24, 65535, tls_cert_rec, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS8380), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN2t0S8385, 12000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.90.1.10", "10.90.4.44", 58101, 8080, 30001, 40001, 24, 65535, h2_req_frame, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN2t0S8385, 16000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.90.4.44", "10.90.1.10", 8080, 58101, 40001, (30001 >>> 0) + (h2_req_frame.length >>> 0) | 0, 24, 65535, h2_resp_frame, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(8, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN2t0S8385, 20000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.90.4.44", "10.90.1.10", 80, 58102, 50001, 60001, 24, 65535, chunked_resp, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(9, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN2t0S8385, 25000000, eth_f0, undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(10, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN2t0S8385, 26000000, eth_f1, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS8382), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(11, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN2t0S8385, 30000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.90.4.44", "10.90.1.10", 443, 58100, s1, c1, 17, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__)], 11);
+  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS8383, _M0FP317xiang_2dning_2dzi9moonshark7samples32sample__tls__x509__hpack__ipfragN6constrS8384);
 }
 function _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decrypted() {
-  const h3_ch = _M0FP317xiang_2dning_2dzi9moonshark3tls33build__tls__client__hello_2einner("h3.moonbitlang.cn", new _M0TPB5ArrayGsE(["h3", "h3-29"], 2), new _M0TPB5ArrayGjE([4865, 4866, 4867], 3), new _M0TPB5ArrayGjE([29, 23], 2), true);
+  const h3_ch = _M0FP317xiang_2dning_2dzi9moonshark3tls25build__tls__client__hello("h3.moonbitlang.cn", new _M0TPB5ArrayGsE(["h3", "h3-29"], 2), new _M0TPB5ArrayGjE([4865, 4866, 4867], 3), new _M0TPB5ArrayGjE([29, 23], 2), _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8412, _M0DTPC16option6OptionGOzE4None__);
   let _tmp;
   let _try_err;
   _L: {
@@ -26839,8 +28017,71 @@ function _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__d
   _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9write__u8(vxlan_w, 0);
   _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter12write__bytes(vxlan_w, inner_eth);
   const vxlan_payload = _M0MP317xiang_2dning_2dzi9moonshark5bytes10ByteWriter9to__bytes(vxlan_w);
-  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN2t0S8019, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("10.95.0.10", "10.95.0.2", 54300, 53, _M0FP317xiang_2dning_2dzi9moonshark3dns17build__dns__query(36865, "h3.moonbitlang.cn", 1)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN2t0S8019, 3000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("10.95.0.2", "10.95.0.10", 53, 54300, _M0FP317xiang_2dning_2dzi9moonshark3dns31build__dns__response__a_2einner(36865, "h3.moonbitlang.cn", 0, _M0FP317xiang_2dning_2dzi9moonshark7samples3ip4("104.21.44.88"), 120)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN2t0S8019, 6000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("10.95.0.10", "104.21.44.88", 54321, 443, quic_h3), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8010), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN2t0S8019, 9500000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("10.95.0.10", "104.21.44.88", 54322, 443, quic_ietf), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8012), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN2t0S8019, 14000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.95.0.10", "10.95.2.44", 55100, 443, 10000, 0, 2, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN2t0S8019, 18000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.95.2.44", "10.95.0.10", 443, 55100, 20000, 10001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN2t0S8019, 19000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.95.0.10", "10.95.2.44", 55100, 443, 10001, 20001, 16, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(8, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN2t0S8019, 23000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.95.2.44", "10.95.0.10", 443, 55100, 20001, 10001, 24, 65535, coalesced_tls, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8014), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(9, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN2t0S8019, 28000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("10.95.8.1", "10.95.8.2", 49152, 4789, vxlan_payload), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8016)], 9);
-  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8017, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8018);
+  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN2t0S8423, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("10.95.0.10", "10.95.0.2", 54300, 53, _M0FP317xiang_2dning_2dzi9moonshark3dns17build__dns__query(36865, "h3.moonbitlang.cn", 1)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN2t0S8423, 3000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("10.95.0.2", "10.95.0.10", 53, 54300, _M0FP317xiang_2dning_2dzi9moonshark3dns31build__dns__response__a_2einner(36865, "h3.moonbitlang.cn", 0, _M0FP317xiang_2dning_2dzi9moonshark7samples3ip4("104.21.44.88"), 120)), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN2t0S8423, 6000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("10.95.0.10", "104.21.44.88", 54321, 443, quic_h3), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8414), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN2t0S8423, 9500000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("10.95.0.10", "104.21.44.88", 54322, 443, quic_ietf), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8416), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN2t0S8423, 14000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.95.0.10", "10.95.2.44", 55100, 443, 10000, 0, 2, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN2t0S8423, 18000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.95.2.44", "10.95.0.10", 443, 55100, 20000, 10001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN2t0S8423, 19000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.95.0.10", "10.95.2.44", 55100, 443, 10001, 20001, 16, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(8, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN2t0S8423, 23000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.95.2.44", "10.95.0.10", 443, 55100, 20001, 10001, 24, 65535, coalesced_tls, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8418), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(9, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN2t0S8423, 28000000, _M0FP317xiang_2dning_2dzi9moonshark7samples8udp__eth("10.95.8.1", "10.95.8.2", 49152, 4789, vxlan_payload), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8420)], 9);
+  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8421, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decryptedN6constrS8422);
+}
+function _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__https__tls13__keylog__demo() {
+  let crand;
+  let _try_err;
+  _L: {
+    _L$2: {
+      const _bind = _M0FP317xiang_2dning_2dzi9moonshark5bytes9from__hex("1112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30");
+      if (_bind.$tag === 1) {
+        const _ok = _bind;
+        crand = _ok._0;
+      } else {
+        const _err = _bind;
+        _try_err = _err._0;
+        break _L$2;
+      }
+      break _L;
+    }
+    crand = _M0MPC15bytes5Bytes4make(32, 17);
+  }
+  let csec;
+  let _try_err$2;
+  _L$2: {
+    _L$3: {
+      const _bind = _M0FP317xiang_2dning_2dzi9moonshark5bytes9from__hex("a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0");
+      if (_bind.$tag === 1) {
+        const _ok = _bind;
+        csec = _ok._0;
+      } else {
+        const _err = _bind;
+        _try_err$2 = _err._0;
+        break _L$3;
+      }
+      break _L$2;
+    }
+    csec = _M0MPC15bytes5Bytes4make(32, 161);
+  }
+  let ssec;
+  let _try_err$3;
+  _L$3: {
+    _L$4: {
+      const _bind = _M0FP317xiang_2dning_2dzi9moonshark5bytes9from__hex("b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0");
+      if (_bind.$tag === 1) {
+        const _ok = _bind;
+        ssec = _ok._0;
+      } else {
+        const _err = _bind;
+        _try_err$3 = _err._0;
+        break _L$4;
+      }
+      break _L$3;
+    }
+    ssec = _M0MPC15bytes5Bytes4make(32, 177);
+  }
+  const ch = _M0FP317xiang_2dning_2dzi9moonshark3tls33build__tls__client__hello_2einner("checkout.moonshark.io", new _M0TPB5ArrayGsE(["http/1.1"], 1), new _M0TPB5ArrayGjE([4865, 4866], 2), new _M0TPB5ArrayGjE([29, 23], 2), true, crand);
+  const sh = _M0FP317xiang_2dning_2dzi9moonshark7samples25build__tls__server__hello(4865);
+  const enc_req = _M0FP317xiang_2dning_2dzi9moonshark3tls22encrypt__tls13__record(csec, 0n, 23, _M0FP317xiang_2dning_2dzi9moonshark7samples12ascii__bytes("POST /v1/checkout/pay HTTP/1.1\r\nHost: checkout.moonshark.io\r\nContent-Type: application/json\r\nAuthorization: Bearer sk_live_moonshark_demo\r\n\r\n{\"order\":\"ORD-2026-88\",\"amount\":12000}"));
+  const enc_resp = _M0FP317xiang_2dning_2dzi9moonshark3tls22encrypt__tls13__record(ssec, 0n, 23, _M0FP317xiang_2dning_2dzi9moonshark7samples12ascii__bytes("HTTP/1.1 502 Bad Gateway\r\nContent-Type: application/json\r\n\r\n{\"error\":\"payment_gateway_timeout\",\"retry\":true}"));
+  const c1 = (10001 >>> 0) + (ch.length >>> 0) | 0;
+  const c2 = (c1 >>> 0) + (enc_req.length >>> 0) | 0;
+  const s1 = (20001 >>> 0) + (sh.length >>> 0) | 0;
+  const s2 = (s1 >>> 0) + (enc_resp.length >>> 0) | 0;
+  const pkts = new _M0TPB5ArrayGRP317xiang_2dning_2dzi9moonshark4pcap9RawPacketE([_M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(1, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__https__tls13__keylog__demoN2t0S8452, 0, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.98.1.10", "10.98.4.44", 57200, 443, 10000, 0, 2, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(2, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__https__tls13__keylog__demoN2t0S8452, 4200000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.98.4.44", "10.98.1.10", 443, 57200, 20000, 10001, 18, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(3, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__https__tls13__keylog__demoN2t0S8452, 4500000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.98.1.10", "10.98.4.44", 57200, 443, 10001, 20001, 16, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(4, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__https__tls13__keylog__demoN2t0S8452, 6000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.98.1.10", "10.98.4.44", 57200, 443, 10001, 20001, 24, 65535, ch, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(5, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__https__tls13__keylog__demoN2t0S8452, 11000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.98.4.44", "10.98.1.10", 443, 57200, 20001, c1, 24, 65535, sh, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(6, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__https__tls13__keylog__demoN2t0S8452, 15000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.98.1.10", "10.98.4.44", 57200, 443, c1, s1, 24, 65535, enc_req, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__https__tls13__keylog__demoN6constrS8447), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(7, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__https__tls13__keylog__demoN2t0S8452, 26000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.98.4.44", "10.98.1.10", 443, 57200, s1, c2, 24, 65535, enc_resp, $bytes_literal$1), undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__https__tls13__keylog__demoN6constrS8449), _M0FP317xiang_2dning_2dzi9moonshark4pcap17make__raw__packet(8, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__https__tls13__keylog__demoN2t0S8452, 30000000, _M0FP317xiang_2dning_2dzi9moonshark7samples16tcp__eth_2einner("10.98.4.44", "10.98.1.10", 443, 57200, s2, c2, 17, 65535, $bytes_literal$1, $bytes_literal$1), undefined, _M0DTPC16option6OptionGOsE4None__)], 8);
+  return _M0FP317xiang_2dning_2dzi9moonshark6pcapng13write__pcapng(pkts, undefined, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__https__tls13__keylog__demoN6constrS8450, _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__https__tls13__keylog__demoN6constrS8451);
 }
 function _M0FP317xiang_2dning_2dzi9moonshark7samples24generate__sample__by__id(id) {
   switch (id) {
@@ -26886,12 +28127,15 @@ function _M0FP317xiang_2dning_2dzi9moonshark7samples24generate__sample__by__id(i
     case "quic_v1_http3_decrypted": {
       return _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__quic__v1__http3__decrypted();
     }
+    case "https_tls13_keylog_demo": {
+      return _M0FP317xiang_2dning_2dzi9moonshark7samples34sample__https__tls13__keylog__demo();
+    }
     default: {
       return undefined;
     }
   }
 }
-function _M0FP217xiang_2dning_2dzi9moonshark24analyze__capture_2einner(data, filter_query) {
+function _M0FP217xiang_2dning_2dzi9moonshark24analyze__capture_2einner(data, filter_query, keylog) {
   const _bind = _M0FP317xiang_2dning_2dzi9moonshark6pcapng19parse__any__capture(data);
   let unified;
   if (_bind.$tag === 1) {
@@ -26934,7 +28178,8 @@ function _M0FP217xiang_2dning_2dzi9moonshark24analyze__capture_2einner(data, fil
       break;
     }
   }
-  const flow_res = _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flows(all_pkts);
+  const kl_opt = keylog.length > 0 ? _M0FP317xiang_2dning_2dzi9moonshark3tls16parse__sslkeylog(keylog) : undefined;
+  const flow_res = _M0FP317xiang_2dning_2dzi9moonshark4flow22analyze__flows_2einner(all_pkts, kl_opt);
   let has_non_ws = false;
   const _bind$5 = filter_query.length;
   let _tmp$2 = 0;
@@ -27025,7 +28270,7 @@ function _M0FP217xiang_2dning_2dzi9moonshark24analyze__capture_2einner(data, fil
   }
   return new _M0DTPC16result6ResultGRP217xiang_2dning_2dzi9moonshark14AnalysisReportRPC15error5ErrorE2Ok(new _M0TP217xiang_2dning_2dzi9moonshark14AnalysisReport(fmt_str, all_pkts.len, matched.len, total_bytes, max_rel_ms, filter_query, filter_ast, matched, flow_res.flows, flow_res.diagnostics, flow_res.protocol_counts, flow_res.reassembled_datagrams, flow_res.stats, flow_res.health_score, flow_res.health_grade));
 }
-function _M0FP217xiang_2dning_2dzi9moonshark23analyze__sample_2einner(sample_id, filter_query) {
+function _M0FP217xiang_2dning_2dzi9moonshark23analyze__sample_2einner(sample_id, filter_query, keylog) {
   const _bind = _M0FP317xiang_2dning_2dzi9moonshark7samples24generate__sample__by__id(sample_id);
   if (_bind === undefined) {
     const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
@@ -27036,7 +28281,7 @@ function _M0FP217xiang_2dning_2dzi9moonshark23analyze__sample_2einner(sample_id,
   } else {
     const _Some = _bind;
     const _bytes = _Some;
-    return _M0FP217xiang_2dning_2dzi9moonshark24analyze__capture_2einner(_bytes, filter_query);
+    return _M0FP217xiang_2dning_2dzi9moonshark24analyze__capture_2einner(_bytes, filter_query, keylog);
   }
 }
 function _M0FP217xiang_2dning_2dzi9moonshark22list__builtin__samples() {
@@ -27601,11 +28846,39 @@ function _M0FP217xiang_2dning_2dzi9moonshark16report__to__json(report) {
       const _p$48 = p.is_zero_window;
       const _p$49 = _p$48 ? "true" : "false";
       sb.val = `${sb.val}${_p$49}`;
-      const _p$50 = ",\"hex\":";
+      const _bind$7 = p.tcp;
+      let dport;
+      if (_bind$7 === undefined) {
+        dport = 80;
+      } else {
+        const _Some = _bind$7;
+        const _t = _Some;
+        dport = _t.dst_port;
+      }
+      const _bind$8 = p.http;
+      let curl_opt;
+      if (_bind$8 === undefined) {
+        const _bind$9 = p.http2;
+        if (_bind$9 === undefined) {
+          curl_opt = undefined;
+        } else {
+          const _Some = _bind$9;
+          const _h2 = _Some;
+          curl_opt = _M0MP317xiang_2dning_2dzi9moonshark4http10Http2Frame8to__curl(_h2, p.dst, dport);
+        }
+      } else {
+        const _Some = _bind$8;
+        const _h = _Some;
+        curl_opt = _M0MP317xiang_2dning_2dzi9moonshark4http11HttpMessage16to__curl_2einner(_h, p.dst, dport, p.protocol === "HTTPS");
+      }
+      const _p$50 = ",\"curl\":";
       sb.val = `${sb.val}${_p$50}`;
-      _M0FP217xiang_2dning_2dzi9moonshark16write__json__str(sb, _M0FP317xiang_2dning_2dzi9moonshark5bytes7to__hex(p.raw_data));
-      const _p$51 = ",\"layers\":[";
+      _M0FP217xiang_2dning_2dzi9moonshark21write__json__opt__str(sb, curl_opt);
+      const _p$51 = ",\"hex\":";
       sb.val = `${sb.val}${_p$51}`;
+      _M0FP217xiang_2dning_2dzi9moonshark16write__json__str(sb, _M0FP317xiang_2dning_2dzi9moonshark5bytes7to__hex(p.raw_data));
+      const _p$52 = ",\"layers\":[";
+      sb.val = `${sb.val}${_p$52}`;
       let _tmp$7 = 0;
       while (true) {
         const j = _tmp$7;
@@ -27613,27 +28886,27 @@ function _M0FP217xiang_2dning_2dzi9moonshark16report__to__json(report) {
           if (j > 0) {
             _M0IPB13StringBuilderPB6Logger11write__char(sb, 44);
           }
-          const _bind$7 = p.layers;
-          if (j < 0 || j >= _bind$7.len) {
+          const _bind$9 = p.layers;
+          if (j < 0 || j >= _bind$9.len) {
             $panic();
           }
-          const l = _bind$7.buf[j];
-          const _p$52 = "{\"name\":";
-          sb.val = `${sb.val}${_p$52}`;
-          _M0FP217xiang_2dning_2dzi9moonshark16write__json__str(sb, l.name);
-          const _p$53 = ",\"summary\":";
+          const l = _bind$9.buf[j];
+          const _p$53 = "{\"name\":";
           sb.val = `${sb.val}${_p$53}`;
-          _M0FP217xiang_2dning_2dzi9moonshark16write__json__str(sb, l.summary);
-          const _p$54 = ",\"offset\":";
+          _M0FP217xiang_2dning_2dzi9moonshark16write__json__str(sb, l.name);
+          const _p$54 = ",\"summary\":";
           sb.val = `${sb.val}${_p$54}`;
-          const _p$55 = _M0MPC13int3Int18to__string_2einner(l.offset, 10);
+          _M0FP217xiang_2dning_2dzi9moonshark16write__json__str(sb, l.summary);
+          const _p$55 = ",\"offset\":";
           sb.val = `${sb.val}${_p$55}`;
-          const _p$56 = ",\"length\":";
+          const _p$56 = _M0MPC13int3Int18to__string_2einner(l.offset, 10);
           sb.val = `${sb.val}${_p$56}`;
-          const _p$57 = _M0MPC13int3Int18to__string_2einner(l.length, 10);
+          const _p$57 = ",\"length\":";
           sb.val = `${sb.val}${_p$57}`;
-          const _p$58 = ",\"fields\":[";
+          const _p$58 = _M0MPC13int3Int18to__string_2einner(l.length, 10);
           sb.val = `${sb.val}${_p$58}`;
+          const _p$59 = ",\"fields\":[";
+          sb.val = `${sb.val}${_p$59}`;
           let _tmp$8 = 0;
           while (true) {
             const k = _tmp$8;
@@ -27641,20 +28914,20 @@ function _M0FP217xiang_2dning_2dzi9moonshark16report__to__json(report) {
               if (k > 0) {
                 _M0IPB13StringBuilderPB6Logger11write__char(sb, 44);
               }
-              const _p$59 = "{\"k\":";
-              sb.val = `${sb.val}${_p$59}`;
-              const _bind$8 = l.fields;
-              if (k < 0 || k >= _bind$8.len) {
-                $panic();
-              }
-              _M0FP217xiang_2dning_2dzi9moonshark16write__json__str(sb, _bind$8.buf[k]._0);
-              const _p$60 = ",\"v\":";
+              const _p$60 = "{\"k\":";
               sb.val = `${sb.val}${_p$60}`;
-              const _bind$9 = l.fields;
-              if (k < 0 || k >= _bind$9.len) {
+              const _bind$10 = l.fields;
+              if (k < 0 || k >= _bind$10.len) {
                 $panic();
               }
-              _M0FP217xiang_2dning_2dzi9moonshark16write__json__str(sb, _bind$9.buf[k]._1);
+              _M0FP217xiang_2dning_2dzi9moonshark16write__json__str(sb, _bind$10.buf[k]._0);
+              const _p$61 = ",\"v\":";
+              sb.val = `${sb.val}${_p$61}`;
+              const _bind$11 = l.fields;
+              if (k < 0 || k >= _bind$11.len) {
+                $panic();
+              }
+              _M0FP217xiang_2dning_2dzi9moonshark16write__json__str(sb, _bind$11.buf[k]._1);
               _M0IPB13StringBuilderPB6Logger11write__char(sb, 125);
               _tmp$8 = k + 1 | 0;
               continue;
@@ -27662,16 +28935,16 @@ function _M0FP217xiang_2dning_2dzi9moonshark16report__to__json(report) {
               break;
             }
           }
-          const _p$59 = "]}";
-          sb.val = `${sb.val}${_p$59}`;
+          const _p$60 = "]}";
+          sb.val = `${sb.val}${_p$60}`;
           _tmp$7 = j + 1 | 0;
           continue;
         } else {
           break;
         }
       }
-      const _p$52 = "]}";
-      sb.val = `${sb.val}${_p$52}`;
+      const _p$53 = "]}";
+      sb.val = `${sb.val}${_p$53}`;
       _tmp$6 = i + 1 | 0;
       continue;
     } else {
@@ -27718,7 +28991,7 @@ function _M0FP217xiang_2dning_2dzi9moonshark24export__filtered__pcapng(data, fil
       break;
     }
   }
-  _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flows(all_pkts);
+  _M0FP317xiang_2dning_2dzi9moonshark4flow14analyze__flows(all_pkts, _M0DTPC16option6OptionGORP317xiang_2dning_2dzi9moonshark3tls9TlsKeyLogE4None__);
   let has_non_ws = false;
   const _bind$5 = filter_query.length;
   let _tmp$2 = 0;
@@ -28690,6 +29963,25 @@ function _M0FP217xiang_2dning_2dzi9moonshark21diff__reports_2einner(a, b, label_
   const verdict = health_score_delta < 0 || new_anomalies.len > resolved_anomalies.len ? "REGRESSION" : health_score_delta > 0 || resolved_anomalies.len > new_anomalies.len ? "IMPROVED" : "UNCHANGED";
   return new _M0TP217xiang_2dning_2dzi9moonshark11CaptureDiff(label_a, label_b, a.total_packets, b.total_packets, b.total_packets - a.total_packets | 0, a.total_bytes, b.total_bytes, b.total_bytes - a.total_bytes | 0, a.flows.len, b.flows.len, a.health_score, b.health_score, health_score_delta, a.health_grade, b.health_grade, a.stats.rtt_p50_ms, b.stats.rtt_p50_ms, new_anomalies, resolved_anomalies, shared_anomalies, protocol_deltas, verdict);
 }
+function _M0FP217xiang_2dning_2dzi9moonshark22diff__captures_2einner(bytes_a, bytes_b, label_a, label_b) {
+  const _bind = _M0FP217xiang_2dning_2dzi9moonshark24analyze__capture_2einner(bytes_a, "", "");
+  let ra;
+  if (_bind.$tag === 1) {
+    const _ok = _bind;
+    ra = _ok._0;
+  } else {
+    return _bind;
+  }
+  const _bind$2 = _M0FP217xiang_2dning_2dzi9moonshark24analyze__capture_2einner(bytes_b, "", "");
+  let rb;
+  if (_bind$2.$tag === 1) {
+    const _ok = _bind$2;
+    rb = _ok._0;
+  } else {
+    return _bind$2;
+  }
+  return new _M0DTPC16result6ResultGRP217xiang_2dning_2dzi9moonshark11CaptureDiffRPC15error5ErrorE2Ok(_M0FP217xiang_2dning_2dzi9moonshark21diff__reports_2einner(ra, rb, label_a, label_b));
+}
 function _M0FP217xiang_2dning_2dzi9moonshark23write__json__str__array(sb, arr) {
   _M0IPB13StringBuilderPB6Logger11write__char(sb, 91);
   let _tmp = 0;
@@ -28967,7 +30259,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark8web__api19list__samples__json() {
 function _M0FP317xiang_2dning_2dzi9moonshark8web__api21analyze__sample__json(sample_id, filter_query) {
   let _try_err;
   _L: {
-    const _bind = _M0FP217xiang_2dning_2dzi9moonshark23analyze__sample_2einner(sample_id, filter_query);
+    const _bind = _M0FP217xiang_2dning_2dzi9moonshark23analyze__sample_2einner(sample_id, filter_query, "");
     let report;
     if (_bind.$tag === 1) {
       const _ok = _bind;
@@ -29006,7 +30298,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark8web__api18analyze__hex__json(hex_ca
       _try_err = _err._0;
       break _L;
     }
-    const _bind$2 = _M0FP217xiang_2dning_2dzi9moonshark24analyze__capture_2einner(raw, filter_query);
+    const _bind$2 = _M0FP217xiang_2dning_2dzi9moonshark24analyze__capture_2einner(raw, filter_query, "");
     let report;
     if (_bind$2.$tag === 1) {
       const _ok = _bind$2;
@@ -29116,7 +30408,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark8web__api24export__markdown__report(
         _try_err = _err._0;
         break _L;
       }
-      const _bind$2 = _M0FP217xiang_2dning_2dzi9moonshark24analyze__capture_2einner(raw, filter_query);
+      const _bind$2 = _M0FP217xiang_2dning_2dzi9moonshark24analyze__capture_2einner(raw, filter_query, "");
       if (_bind$2.$tag === 1) {
         const _ok = _bind$2;
         report = _ok._0;
@@ -29126,7 +30418,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark8web__api24export__markdown__report(
         break _L;
       }
     } else {
-      const _bind = _M0FP217xiang_2dning_2dzi9moonshark23analyze__sample_2einner(sample_id, filter_query);
+      const _bind = _M0FP217xiang_2dning_2dzi9moonshark23analyze__sample_2einner(sample_id, filter_query, "");
       if (_bind.$tag === 1) {
         const _ok = _bind;
         report = _ok._0;
@@ -29168,7 +30460,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark8web__api19export__csv__report(sampl
         _try_err = _err._0;
         break _L;
       }
-      const _bind$2 = _M0FP217xiang_2dning_2dzi9moonshark24analyze__capture_2einner(_tmp, filter_query);
+      const _bind$2 = _M0FP217xiang_2dning_2dzi9moonshark24analyze__capture_2einner(_tmp, filter_query, "");
       if (_bind$2.$tag === 1) {
         const _ok = _bind$2;
         report = _ok._0;
@@ -29178,7 +30470,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark8web__api19export__csv__report(sampl
         break _L;
       }
     } else {
-      const _bind = _M0FP217xiang_2dning_2dzi9moonshark23analyze__sample_2einner(sample_id, filter_query);
+      const _bind = _M0FP217xiang_2dning_2dzi9moonshark23analyze__sample_2einner(sample_id, filter_query, "");
       if (_bind.$tag === 1) {
         const _ok = _bind;
         report = _ok._0;
@@ -29219,7 +30511,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark8web__api25export__mermaid__sequence
         _try_err = _err._0;
         break _L;
       }
-      const _bind$2 = _M0FP217xiang_2dning_2dzi9moonshark24analyze__capture_2einner(_tmp, filter_query);
+      const _bind$2 = _M0FP217xiang_2dning_2dzi9moonshark24analyze__capture_2einner(_tmp, filter_query, "");
       if (_bind$2.$tag === 1) {
         const _ok = _bind$2;
         report = _ok._0;
@@ -29229,7 +30521,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark8web__api25export__mermaid__sequence
         break _L;
       }
     } else {
-      const _bind = _M0FP217xiang_2dning_2dzi9moonshark23analyze__sample_2einner(sample_id, filter_query);
+      const _bind = _M0FP217xiang_2dning_2dzi9moonshark23analyze__sample_2einner(sample_id, filter_query, "");
       if (_bind.$tag === 1) {
         const _ok = _bind;
         report = _ok._0;
@@ -29259,7 +30551,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark8web__api27run__synthetic__bench__js
   let _try_err;
   _L: {
     const raw = _M0FP317xiang_2dning_2dzi9moonshark7samples28generate__synthetic__capture(packet_count);
-    const _bind = _M0FP217xiang_2dning_2dzi9moonshark24analyze__capture_2einner(raw, "");
+    const _bind = _M0FP217xiang_2dning_2dzi9moonshark24analyze__capture_2einner(raw, "", "");
     let report;
     if (_bind.$tag === 1) {
       const _ok = _bind;
@@ -29300,7 +30592,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark8web__api27run__synthetic__bench__js
 function _M0FP317xiang_2dning_2dzi9moonshark8web__api19diff__samples__json(sample_a, sample_b) {
   let _try_err;
   _L: {
-    const _bind = _M0FP217xiang_2dning_2dzi9moonshark23analyze__sample_2einner(sample_a, "");
+    const _bind = _M0FP217xiang_2dning_2dzi9moonshark23analyze__sample_2einner(sample_a, "", "");
     let ra;
     if (_bind.$tag === 1) {
       const _ok = _bind;
@@ -29310,7 +30602,7 @@ function _M0FP317xiang_2dning_2dzi9moonshark8web__api19diff__samples__json(sampl
       _try_err = _err._0;
       break _L;
     }
-    const _bind$2 = _M0FP217xiang_2dning_2dzi9moonshark23analyze__sample_2einner(sample_b, "");
+    const _bind$2 = _M0FP217xiang_2dning_2dzi9moonshark23analyze__sample_2einner(sample_b, "", "");
     let rb;
     if (_bind$2.$tag === 1) {
       const _ok = _bind$2;
@@ -29337,4 +30629,124 @@ function _M0FP317xiang_2dning_2dzi9moonshark8web__api19diff__samples__json(sampl
   _string_builder.val = `${_string_builder.val}${_p$2}`;
   return _string_builder.val;
 }
-export { _M0FP317xiang_2dning_2dzi9moonshark8web__api19list__samples__json as list_samples_json, _M0FP317xiang_2dning_2dzi9moonshark8web__api21analyze__sample__json as analyze_sample_json, _M0FP317xiang_2dning_2dzi9moonshark8web__api18analyze__hex__json as analyze_hex_json, _M0FP317xiang_2dning_2dzi9moonshark8web__api16get__sample__hex as get_sample_hex, _M0FP317xiang_2dning_2dzi9moonshark8web__api29export__filtered__pcapng__hex as export_filtered_pcapng_hex, _M0FP317xiang_2dning_2dzi9moonshark8web__api24export__markdown__report as export_markdown_report, _M0FP317xiang_2dning_2dzi9moonshark8web__api19export__csv__report as export_csv_report, _M0FP317xiang_2dning_2dzi9moonshark8web__api25export__mermaid__sequence as export_mermaid_sequence, _M0FP317xiang_2dning_2dzi9moonshark8web__api27run__synthetic__bench__json as run_synthetic_bench_json, _M0FP317xiang_2dning_2dzi9moonshark8web__api19diff__samples__json as diff_samples_json }
+function _M0FP317xiang_2dning_2dzi9moonshark8web__api15diff__hex__json(hex_a, hex_b, label_a, label_b) {
+  let _try_err;
+  _L: {
+    const _bind = _M0FP317xiang_2dning_2dzi9moonshark5bytes9from__hex(hex_a);
+    let ba;
+    if (_bind.$tag === 1) {
+      const _ok = _bind;
+      ba = _ok._0;
+    } else {
+      const _err = _bind;
+      _try_err = _err._0;
+      break _L;
+    }
+    const _bind$2 = _M0FP317xiang_2dning_2dzi9moonshark5bytes9from__hex(hex_b);
+    let bb;
+    if (_bind$2.$tag === 1) {
+      const _ok = _bind$2;
+      bb = _ok._0;
+    } else {
+      const _err = _bind$2;
+      _try_err = _err._0;
+      break _L;
+    }
+    const _bind$3 = _M0FP217xiang_2dning_2dzi9moonshark22diff__captures_2einner(ba, bb, label_a, label_b);
+    let d;
+    if (_bind$3.$tag === 1) {
+      const _ok = _bind$3;
+      d = _ok._0;
+    } else {
+      const _err = _bind$3;
+      _try_err = _err._0;
+      break _L;
+    }
+    const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+    const _p = "{\"ok\":true,\"diff\":";
+    _string_builder.val = `${_string_builder.val}${_p}`;
+    _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0FP217xiang_2dning_2dzi9moonshark14diff__to__json(d));
+    const _p$2 = "}";
+    _string_builder.val = `${_string_builder.val}${_p$2}`;
+    return _string_builder.val;
+  }
+  const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+  const _p = "{\"ok\":false,\"error\":";
+  _string_builder.val = `${_string_builder.val}${_p}`;
+  _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0FP317xiang_2dning_2dzi9moonshark8web__api17escape__json__str(_M0FP15Error10to__string(_try_err)));
+  const _p$2 = "}";
+  _string_builder.val = `${_string_builder.val}${_p$2}`;
+  return _string_builder.val;
+}
+function _M0FP317xiang_2dning_2dzi9moonshark8web__api35analyze__sample__with__keylog__json(sample_id, filter_query, keylog) {
+  let _try_err;
+  _L: {
+    const _bind = _M0FP217xiang_2dning_2dzi9moonshark23analyze__sample_2einner(sample_id, filter_query, keylog);
+    let report;
+    if (_bind.$tag === 1) {
+      const _ok = _bind;
+      report = _ok._0;
+    } else {
+      const _err = _bind;
+      _try_err = _err._0;
+      break _L;
+    }
+    const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+    const _p = "{\"ok\":true,\"report\":";
+    _string_builder.val = `${_string_builder.val}${_p}`;
+    _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0FP217xiang_2dning_2dzi9moonshark16report__to__json(report));
+    const _p$2 = "}";
+    _string_builder.val = `${_string_builder.val}${_p$2}`;
+    return _string_builder.val;
+  }
+  const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+  const _p = "{\"ok\":false,\"error\":";
+  _string_builder.val = `${_string_builder.val}${_p}`;
+  _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0FP317xiang_2dning_2dzi9moonshark8web__api17escape__json__str(_M0FP15Error10to__string(_try_err)));
+  const _p$2 = "}";
+  _string_builder.val = `${_string_builder.val}${_p$2}`;
+  return _string_builder.val;
+}
+function _M0FP317xiang_2dning_2dzi9moonshark8web__api32analyze__hex__with__keylog__json(hex_capture, filter_query, keylog) {
+  let _try_err;
+  _L: {
+    const _bind = _M0FP317xiang_2dning_2dzi9moonshark5bytes9from__hex(hex_capture);
+    let raw;
+    if (_bind.$tag === 1) {
+      const _ok = _bind;
+      raw = _ok._0;
+    } else {
+      const _err = _bind;
+      _try_err = _err._0;
+      break _L;
+    }
+    const _bind$2 = _M0FP217xiang_2dning_2dzi9moonshark24analyze__capture_2einner(raw, filter_query, keylog);
+    let report;
+    if (_bind$2.$tag === 1) {
+      const _ok = _bind$2;
+      report = _ok._0;
+    } else {
+      const _err = _bind$2;
+      _try_err = _err._0;
+      break _L;
+    }
+    const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+    const _p = "{\"ok\":true,\"report\":";
+    _string_builder.val = `${_string_builder.val}${_p}`;
+    _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0FP217xiang_2dning_2dzi9moonshark16report__to__json(report));
+    const _p$2 = "}";
+    _string_builder.val = `${_string_builder.val}${_p$2}`;
+    return _string_builder.val;
+  }
+  const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+  const _p = "{\"ok\":false,\"error\":";
+  _string_builder.val = `${_string_builder.val}${_p}`;
+  _M0MPB13StringBuilder13write__objectGsE(_string_builder, _M0FP317xiang_2dning_2dzi9moonshark8web__api17escape__json__str(_M0FP15Error10to__string(_try_err)));
+  const _p$2 = "}";
+  _string_builder.val = `${_string_builder.val}${_p$2}`;
+  return _string_builder.val;
+}
+function _M0FP317xiang_2dning_2dzi9moonshark8web__api17get__demo__keylog() {
+  return "# MoonShark Demo SSLKEYLOGFILE (RFC 8446 TLS 1.3 AES-128-GCM)\nCLIENT_TRAFFIC_SECRET_0 1112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30 a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0\nSERVER_TRAFFIC_SECRET_0 1112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30 b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0\n";
+}
+export { _M0FP317xiang_2dning_2dzi9moonshark8web__api19list__samples__json as list_samples_json, _M0FP317xiang_2dning_2dzi9moonshark8web__api21analyze__sample__json as analyze_sample_json, _M0FP317xiang_2dning_2dzi9moonshark8web__api18analyze__hex__json as analyze_hex_json, _M0FP317xiang_2dning_2dzi9moonshark8web__api16get__sample__hex as get_sample_hex, _M0FP317xiang_2dning_2dzi9moonshark8web__api29export__filtered__pcapng__hex as export_filtered_pcapng_hex, _M0FP317xiang_2dning_2dzi9moonshark8web__api24export__markdown__report as export_markdown_report, _M0FP317xiang_2dning_2dzi9moonshark8web__api19export__csv__report as export_csv_report, _M0FP317xiang_2dning_2dzi9moonshark8web__api25export__mermaid__sequence as export_mermaid_sequence, _M0FP317xiang_2dning_2dzi9moonshark8web__api27run__synthetic__bench__json as run_synthetic_bench_json, _M0FP317xiang_2dning_2dzi9moonshark8web__api19diff__samples__json as diff_samples_json, _M0FP317xiang_2dning_2dzi9moonshark8web__api15diff__hex__json as diff_hex_json, _M0FP317xiang_2dning_2dzi9moonshark8web__api35analyze__sample__with__keylog__json as analyze_sample_with_keylog_json, _M0FP317xiang_2dning_2dzi9moonshark8web__api32analyze__hex__with__keylog__json as analyze_hex_with_keylog_json, _M0FP317xiang_2dning_2dzi9moonshark8web__api17get__demo__keylog as get_demo_keylog }

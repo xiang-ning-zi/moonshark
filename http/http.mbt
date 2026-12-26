@@ -374,6 +374,60 @@ pub fn decode_chunked_body(data : Bytes, offset : Int32, len : Int32) -> String 
 }
 
 ///|
+fn shell_escape_single(s : String) -> String {
+  let sb = StringBuilder()
+  for c in s {
+    if c == '\'' {
+      sb.write_string("'\\''")
+    } else if c != '\r' && c != '\n' {
+      sb.write_char(c)
+    }
+  }
+  sb.to_string()
+}
+
+///|
+/// Generate a ready-to-run `curl` command reproducing an HTTP/1.x request packet.
+pub fn HttpMessage::to_curl(
+  self : HttpMessage,
+  dst_ip : String,
+  dst_port : UInt32,
+  is_https~ : Bool = false,
+) -> String? {
+  if !self.is_request || self.method_name.length() == 0 {
+    return None
+  }
+  let scheme = if is_https || dst_port == 443U { "https" } else { "http" }
+  let host_str = match self.host {
+    Some(h) => h
+    None =>
+      if (scheme == "http" && dst_port == 80U) ||
+        (scheme == "https" && dst_port == 443U) {
+        dst_ip
+      } else {
+        "\{dst_ip}:\{dst_port}"
+      }
+  }
+  let sb = StringBuilder()
+  sb.write_string(
+    "curl -X \{self.method_name} '\{scheme}://\{shell_escape_single(host_str)}\{shell_escape_single(self.uri)}'",
+  )
+  for kv in self.headers {
+    let lk = to_lower_ascii(kv.0)
+    if lk == "host" || lk == "content-length" {
+      continue
+    }
+    sb.write_string(
+      " -H '\{shell_escape_single(kv.0)}: \{shell_escape_single(kv.1)}'",
+    )
+  }
+  if self.body_preview.length() > 0 {
+    sb.write_string(" --data-raw '\{shell_escape_single(self.body_preview)}'")
+  }
+  Some(sb.to_string())
+}
+
+///|
 /// Parse an RFC 6455 WebSocket frame and automatically unmask masked client payloads.
 pub fn parse_websocket_frame(
   data : Bytes,

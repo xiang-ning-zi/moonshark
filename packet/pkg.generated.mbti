@@ -33,7 +33,7 @@ pub(all) struct DissectedPacket {
   file_offset : Int32
   src : String
   dst : String
-  protocol : String
+  mut protocol : String
   mut info : String
   layers : Array[ProtocolLayer]
   link : @l2.LinkFrame?
@@ -45,10 +45,10 @@ pub(all) struct DissectedPacket {
   udp : @l4.UdpDatagram?
   dns : @dns.DnsMessage?
   dhcp : @dhcp.DhcpPacket?
-  http : @http.HttpMessage?
+  mut http : @http.HttpMessage?
   mut http2 : @http.Http2Frame?
   ws : @http.WebSocketFrame?
-  tls : @tls.TlsRecord?
+  mut tls : @tls.TlsRecord?
   quic : @tls.QuicLongHeader?
   redis : @db.RedisMessage?
   postgres : @db.PostgresMessage?

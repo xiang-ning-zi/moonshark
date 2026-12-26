@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub fn demo_tls13_keylog() -> String
+
 pub fn generate_sample_by_id(String) -> Bytes?
 
 pub fn generate_synthetic_capture(Int32) -> Bytes
@@ -19,6 +21,8 @@ pub fn sample_dhcp_http2_enterprise() -> Bytes
 pub fn sample_dns_nxdomain_storm() -> Bytes
 
 pub fn sample_grpc_protobuf_microservices() -> Bytes
+
+pub fn sample_https_tls13_keylog_demo() -> Bytes
 
 pub fn sample_incident_http_502() -> Bytes
 

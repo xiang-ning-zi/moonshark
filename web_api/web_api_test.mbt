@@ -1,9 +1,9 @@
 ///|
-test "web_api: list_samples_json returns 14 valid JSON sample records" {
+test "web_api: list_samples_json returns 15 valid JSON sample records" {
   let txt = @web_api.list_samples_json()
   let parsed = @json.parse(txt)
   match parsed {
-    @json.Json::Array(arr) => assert_eq(arr.length(), 14)
+    @json.Json::Array(arr) => assert_eq(arr.length(), 15)
     _ => abort("expected JSON array")
   }
 }
@@ -85,6 +85,20 @@ test "web_api: diff_samples_json returns valid REGRESSION diff & handles unknown
     _ => abort("expected JSON object")
   }
   assert_true(ok_txt.contains("\"verdict\":\"REGRESSION\""))
+
+  // Verify local hex A/B Diff & TLS 1.3 SSLKEYLOGFILE live decryption via web_api!
+  let h_a = @web_api.get_sample_hex("tls_ja3_handshake")
+  let h_b = @web_api.get_sample_hex("incident_http_502")
+  let hex_diff = @web_api.diff_hex_json(h_a, h_b, "a.pcap", "b.pcapng")
+  assert_true(hex_diff.contains("\"verdict\":\"REGRESSION\""))
+
+  let kl = @web_api.get_demo_keylog()
+  let dec_resp = @web_api.analyze_sample_with_keylog_json(
+    "https_tls13_keylog_demo", "http", kl,
+  )
+  assert_true(dec_resp.contains("\"ok\":true"))
+  assert_true(dec_resp.contains("[DECRYPTED] POST /v1/checkout/pay"))
+  assert_true(dec_resp.contains("curl -X POST"))
 
   let err_txt = @web_api.diff_samples_json("missing_a", "incident_http_502")
   let parsed_err = @json.parse(err_txt)

@@ -5,10 +5,11 @@ import {
   "moonbitlang/core/debug",
   "xiang-ning-zi/moonshark/l3",
   "xiang-ning-zi/moonshark/packet",
+  "xiang-ning-zi/moonshark/tls",
 }
 
 // Values
-pub fn analyze_flows(Array[@packet.DissectedPacket]) -> FlowAnalysis
+pub fn analyze_flows(Array[@packet.DissectedPacket], keylog? : @tls.TlsKeyLog?) -> FlowAnalysis
 
 pub fn compute_capture_stats(Array[@packet.DissectedPacket], Array[TcpFlow]) -> CaptureStats
 

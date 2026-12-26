@@ -196,3 +196,62 @@ pub fn diff_samples_json(sample_a : String, sample_b : String) -> String {
     e => "{\"ok\":false,\"error\":\{escape_json_str(e.to_string())}}"
   }
 }
+
+///|
+/// Compare two arbitrary local PCAP/PCAPNG captures (hex) client-side and return structured JSON diff.
+#export_name("diff_hex_json")
+pub fn diff_hex_json(
+  hex_a : String,
+  hex_b : String,
+  label_a : String,
+  label_b : String,
+) -> String {
+  try {
+    let ba = @bin.from_hex(hex_a)
+    let bb = @bin.from_hex(hex_b)
+    let d = @moonshark.diff_captures(ba, bb, label_a~, label_b~)
+    "{\"ok\":true,\"diff\":\{@moonshark.diff_to_json(d)}}"
+  } catch {
+    e => "{\"ok\":false,\"error\":\{escape_json_str(e.to_string())}}"
+  }
+}
+
+///|
+/// Analyze a built-in capture with optional Wireshark/BPF filter and NSS SSLKEYLOGFILE text.
+#export_name("analyze_sample_with_keylog_json")
+pub fn analyze_sample_with_keylog_json(
+  sample_id : String,
+  filter_query : String,
+  keylog : String,
+) -> String {
+  try {
+    let report = @moonshark.analyze_sample(sample_id, filter_query~, keylog~)
+    "{\"ok\":true,\"report\":\{@moonshark.report_to_json(report)}}"
+  } catch {
+    e => "{\"ok\":false,\"error\":\{escape_json_str(e.to_string())}}"
+  }
+}
+
+///|
+/// Analyze arbitrary local capture bytes (hex) with optional filter and NSS SSLKEYLOGFILE text.
+#export_name("analyze_hex_with_keylog_json")
+pub fn analyze_hex_with_keylog_json(
+  hex_capture : String,
+  filter_query : String,
+  keylog : String,
+) -> String {
+  try {
+    let raw = @bin.from_hex(hex_capture)
+    let report = @moonshark.analyze_capture(raw, filter_query~, keylog~)
+    "{\"ok\":true,\"report\":\{@moonshark.report_to_json(report)}}"
+  } catch {
+    e => "{\"ok\":false,\"error\":\{escape_json_str(e.to_string())}}"
+  }
+}
+
+///|
+/// Return the demo NSS SSLKEYLOGFILE matching `https_tls13_keylog_demo` for 1-click browser decryption.
+#export_name("get_demo_keylog")
+pub fn get_demo_keylog() -> String {
+  @samples.demo_tls13_keylog()
+}

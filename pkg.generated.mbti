@@ -10,9 +10,9 @@ import {
 }
 
 // Values
-pub fn analyze_capture(Bytes, filter_query? : String) -> AnalysisReport raise
+pub fn analyze_capture(Bytes, filter_query? : String, keylog? : String) -> AnalysisReport raise
 
-pub fn analyze_sample(String, filter_query? : String) -> AnalysisReport raise
+pub fn analyze_sample(String, filter_query? : String, keylog? : String) -> AnalysisReport raise
 
 pub fn diff_captures(Bytes, Bytes, label_a? : String, label_b? : String) -> CaptureDiff raise
 

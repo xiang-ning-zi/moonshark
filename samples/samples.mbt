@@ -95,6 +95,12 @@ pub fn list_samples() -> Array[SampleInfo] {
       description: "Decrypts genuine RFC 9001 AES-128-GCM encrypted QUIC v1 Initial packets (incl. official IETF RFC 9001 Appendix A.2) purely in MoonBit to reveal hidden TLS 1.3 SNI/ALPN(h3)/JA4, alongside coalesced weak-cipher TLS+X.509 and VXLAN.",
       format: "PCAPNG",
     },
+    {
+      id: "https_tls13_keylog_demo",
+      title: "Encrypted TLS 1.3 HTTPS + SSLKEYLOGFILE Live Decryption (AES-128-GCM)",
+      description: "Real RFC 8446 TLS 1.3 AES-128-GCM encrypted HTTPS API outage. Load the matching SSLKEYLOGFILE to decrypt Application Data live into plaintext HTTP POST/502, Follow-TCP stream, and Copy-as-cURL.",
+      format: "PCAPNG",
+    },
   ]
 }
 
@@ -2159,6 +2165,139 @@ pub fn sample_quic_v1_http3_decrypted() -> Bytes {
 }
 
 ///|
+/// Return the matching NSS `SSLKEYLOGFILE` for `sample_https_tls13_keylog_demo`.
+pub fn demo_tls13_keylog() -> String {
+  "# MoonShark Demo SSLKEYLOGFILE (RFC 8446 TLS 1.3 AES-128-GCM)\n" +
+  "CLIENT_TRAFFIC_SECRET_0 1112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30 a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0\n" +
+  "SERVER_TRAFFIC_SECRET_0 1112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30 b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0\n"
+}
+
+///|
+/// Generate Scenario #15: Genuine RFC 8446 TLS 1.3 AES-128-GCM encrypted HTTPS API session
+/// decryptable live with `demo_tls13_keylog()` via CLI `--keylog` or Studio Keylog drawer.
+pub fn sample_https_tls13_keylog_demo() -> Bytes {
+  let t0 = 1735170000UL
+  let crand = @bin.from_hex(
+    "1112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30",
+  ) catch {
+    _ => Bytes::make(32, b'\x11')
+  }
+  let csec = @bin.from_hex(
+    "a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0",
+  ) catch {
+    _ => Bytes::make(32, b'\xa1')
+  }
+  let ssec = @bin.from_hex(
+    "b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0",
+  ) catch {
+    _ => Bytes::make(32, b'\xb1')
+  }
+
+  let ch = @tls.build_tls_client_hello(
+    "checkout.moonshark.io",
+    ["http/1.1"],
+    [0x1301U, 0x1302U],
+    [29U, 23U],
+    include_grease=true,
+    client_random=Some(crand),
+  )
+  let sh = build_tls_server_hello(0x1301U)
+  let enc_req = @tls.encrypt_tls13_record(
+    csec,
+    0UL,
+    23,
+    ascii_bytes(
+      "POST /v1/checkout/pay HTTP/1.1\r\nHost: checkout.moonshark.io\r\nContent-Type: application/json\r\nAuthorization: Bearer sk_live_moonshark_demo\r\n\r\n{\"order\":\"ORD-2026-88\",\"amount\":12000}",
+    ),
+  )
+  let enc_resp = @tls.encrypt_tls13_record(
+    ssec,
+    0UL,
+    23,
+    ascii_bytes(
+      "HTTP/1.1 502 Bad Gateway\r\nContent-Type: application/json\r\n\r\n{\"error\":\"payment_gateway_timeout\",\"retry\":true}",
+    ),
+  )
+
+  let c0 = 10001U
+  let s0 = 20001U
+  let c1 = c0 + ch.length().reinterpret_as_uint()
+  let c2 = c1 + enc_req.length().reinterpret_as_uint()
+  let s1 = s0 + sh.length().reinterpret_as_uint()
+  let s2 = s1 + enc_resp.length().reinterpret_as_uint()
+
+  let pkts = [
+    @pcap.make_raw_packet(
+      1,
+      t0,
+      0U,
+      tcp_eth(
+        "10.98.1.10", "10.98.4.44", 57200U, 443U, 10000U, 0U, 0x0002U, 65535U, b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      2,
+      t0,
+      4_200_000U,
+      tcp_eth(
+        "10.98.4.44", "10.98.1.10", 443U, 57200U, 20000U, c0, 0x0012U, 65535U, b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      3,
+      t0,
+      4_500_000U,
+      tcp_eth(
+        "10.98.1.10", "10.98.4.44", 57200U, 443U, c0, s0, 0x0010U, 65535U, b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      4,
+      t0,
+      6_000_000U,
+      tcp_eth(
+        "10.98.1.10", "10.98.4.44", 57200U, 443U, c0, s0, 0x0018U, 65535U, ch,
+      ),
+    ),
+    @pcap.make_raw_packet(
+      5,
+      t0,
+      11_000_000U,
+      tcp_eth(
+        "10.98.4.44", "10.98.1.10", 443U, 57200U, s0, c1, 0x0018U, 65535U, sh,
+      ),
+    ),
+    @pcap.make_raw_packet(
+      6,
+      t0,
+      15_000_000U,
+      tcp_eth(
+        "10.98.1.10", "10.98.4.44", 57200U, 443U, c1, s1, 0x0018U, 65535U, enc_req,
+      ),
+      comment=Some("Encrypted TLS 1.3 Application Data (Client POST)"),
+    ),
+    @pcap.make_raw_packet(
+      7,
+      t0,
+      26_000_000U,
+      tcp_eth(
+        "10.98.4.44", "10.98.1.10", 443U, 57200U, s1, c2, 0x0018U, 65535U, enc_resp,
+      ),
+      comment=Some("Encrypted TLS 1.3 Application Data (Server 502)"),
+    ),
+    @pcap.make_raw_packet(
+      8,
+      t0,
+      30_000_000U,
+      tcp_eth(
+        "10.98.4.44", "10.98.1.10", 443U, 57200U, s2, c2, 0x0011U, 65535U, b"",
+      ),
+    ),
+  ]
+  @pcapng.write_pcapng(pkts, if_name="tls0", user_appl="MoonShark/0.8")
+}
+
+///|
 /// Look up and generate a built-in diagnostic capture by its scenario ID.
 pub fn generate_sample_by_id(id : String) -> Bytes? {
   match id {
@@ -2176,6 +2315,7 @@ pub fn generate_sample_by_id(id : String) -> Bytes? {
     "grpc_protobuf_microservices" => Some(sample_grpc_protobuf_microservices())
     "tls_x509_hpack_ipfrag" => Some(sample_tls_x509_hpack_ipfrag())
     "quic_v1_http3_decrypted" => Some(sample_quic_v1_http3_decrypted())
+    "https_tls13_keylog_demo" => Some(sample_https_tls13_keylog_demo())
     _ => None
   }
 }

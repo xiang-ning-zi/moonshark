@@ -88,6 +88,10 @@ priv struct DirTracker {
   chunks : Array[(UInt32, Bytes)]
   mut bytes : Int32
   hpack : @http.HpackDecoder
+  mut tls_app_seq : UInt64
+  mut pending_tls_pkt : @packet.DissectedPacket?
+  mut pending_tls_needed : Int32
+  mut pending_tls_buf : Array[Bytes]
 }
 
 ///|
@@ -99,6 +103,10 @@ fn DirTracker::new() -> DirTracker {
     chunks: [],
     bytes: 0,
     hpack: @http.HpackDecoder::new(),
+    tls_app_seq: 0UL,
+    pending_tls_pkt: None,
+    pending_tls_needed: 0,
+    pending_tls_buf: [],
   }
 }
 
@@ -125,6 +133,7 @@ priv struct FlowBuilder {
   mut rst_count : Int32
   mut sni : String?
   mut http_host : String?
+  mut client_random : String?
   stream_turns : Array[StreamTurn]
 }
 
@@ -215,9 +224,12 @@ fn first_dns_label(name : String) -> String {
 }
 
 ///|
-/// Run stateful bidirectional TCP stream reassembly and automated anomaly detection
-/// across all dissected packets in a capture (mutates packet annotations in place).
-pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
+/// Run stateful bidirectional TCP stream reassembly, optional RFC 8446 TLS 1.3 keylog decryption,
+/// multi-segment TLS handshake reassembly, and 23 automated anomaly detectors across all packets.
+pub fn analyze_flows(
+  packets : Array[@packet.DissectedPacket],
+  keylog~ : @tls.TlsKeyLog? = None,
+) -> FlowAnalysis {
   let flow_map : Map[String, Int32] = Map([])
   let builders : Array[FlowBuilder] = []
   let diagnostics : Array[Diagnostic] = []
@@ -480,6 +492,7 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
               rst_count: 0,
               sni: None,
               http_host: None,
+              client_random: None,
               stream_turns: [],
             })
             new_id
@@ -489,13 +502,18 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
         let fb = builders[fid]
         fb.packet_indices.push(pkt.index)
 
-        // Capture metadata
+        // Capture metadata (SNI, ClientRandom for SSLKEYLOGFILE, HTTP Host)
         match pkt.tls {
-          Some(tl) =>
+          Some(tl) => {
             match tl.sni {
               Some(s) => fb.sni = Some(s)
               None => ()
             }
+            match tl.client_random_hex {
+              Some(cr) => fb.client_random = Some(cr)
+              None => ()
+            }
+          }
           None => ()
         }
         match pkt.http {
@@ -648,24 +666,253 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
               chunk_w.write_byte(pkt.raw_data[tcp.payload_offset + k])
             }
             let chunk_bytes = chunk_w.to_bytes()
-            tracker.chunks.push((tcp.seq, chunk_bytes))
+            let mut turn_bytes = chunk_bytes
+
+            // 1. Multi-segment MTU-split TLS Handshake/Certificate reassembly
+            match tracker.pending_tls_pkt {
+              Some(orig_pkt) => {
+                tracker.pending_tls_buf.push(chunk_bytes)
+                let mut acc_len = 0
+                for b in tracker.pending_tls_buf {
+                  acc_len += b.length()
+                }
+                if acc_len >= tracker.pending_tls_needed {
+                  let full_w = @bin.ByteWriter::new(capacity=acc_len)
+                  for b in tracker.pending_tls_buf {
+                    full_w.write_bytes(b)
+                  }
+                  let full_bytes = full_w.to_bytes()
+                  let re_res : Result[@tls.TlsRecord, @bin.ParseError] = Ok(
+                    @tls.parse_tls_record(full_bytes, 0, full_bytes.length()),
+                  ) catch {
+                    e => Err(e)
+                  }
+                  match re_res {
+                    Ok(full_tl) => {
+                      orig_pkt.tls = Some(full_tl)
+                      orig_pkt.info = "\{full_tl.summary()} [TCP Reassembled]"
+                      for ci = 0; ci < full_tl.certs.length(); ci = ci + 1 {
+                        let cert = full_tl.certs[ci]
+                        let key_desc = if cert.public_key_bits > 0 {
+                          "\{cert.public_key_algorithm} (\{cert.public_key_bits} bits)"
+                        } else {
+                          cert.public_key_algorithm
+                        }
+                        let cfields : Array[(String, String)] = [
+                          ("Version", "v\{cert.version}"),
+                          ("Serial Number", cert.serial_hex),
+                          ("Signature Algorithm", cert.signature_algorithm),
+                          ("Public Key", key_desc),
+                          ("Is CA", cert.is_ca.to_string()),
+                          ("Subject DN", cert.subject_dn),
+                          ("Issuer DN", cert.issuer_dn),
+                          ("Not Before", cert.not_before),
+                          ("Not After", cert.not_after),
+                          ("Self-Signed", cert.is_self_signed.to_string()),
+                          ("SHA-256 Thumbprint", cert.sha256_fingerprint),
+                        ]
+                        orig_pkt.layers.push({
+                          name: if ci == 0 {
+                            "X.509 Certificate (Reassembled)"
+                          } else {
+                            "X.509 Chain Cert #\{ci + 1} (Reassembled)"
+                          },
+                          summary: cert.summary(),
+                          offset: orig_pkt.layers[orig_pkt.layers.length() - 1].offset,
+                          length: orig_pkt.layers[orig_pkt.layers.length() - 1].length,
+                          fields: cfields,
+                        })
+                      }
+                      if full_tl.certs.length() > 0 {
+                        let leaf = full_tl.certs[0]
+                        let expired = leaf.not_after_year > 0 &&
+                          leaf.not_after_year < 2026
+                        let weak_rsa = leaf.public_key_algorithm == "RSA" &&
+                          leaf.public_key_bits > 0 &&
+                          leaf.public_key_bits < 2048
+                        if (leaf.is_self_signed || expired || weak_rsa) &&
+                          !x509_issue_pkts.contains(orig_pkt.index) {
+                          x509_issue_pkts.push(orig_pkt.index)
+                        }
+                      }
+                    }
+                    Err(_) => ()
+                  }
+                  tracker.pending_tls_pkt = None
+                  tracker.pending_tls_needed = 0
+                  tracker.pending_tls_buf = []
+                }
+              }
+              None =>
+                match pkt.tls {
+                  Some(tl) =>
+                    if tl.content_type == 22 &&
+                      5 + tl.record_length > tcp.payload_len &&
+                      tl.record_length <= 32768 {
+                      tracker.pending_tls_pkt = Some(pkt)
+                      tracker.pending_tls_needed = 5 + tl.record_length
+                      tracker.pending_tls_buf = [chunk_bytes]
+                    }
+                  None => ()
+                }
+            }
+
+            // 2. RFC 8446 TLS 1.3 SSLKEYLOGFILE Application Data decryption!
+            match (keylog, fb.client_random, pkt.tls) {
+              (Some(kl), Some(cr), Some(tl)) =>
+                if !kl.is_empty() && tl.content_type == 23 {
+                  let sec_opt = if is_c2s {
+                    kl.client_traffic_secrets.get(cr)
+                  } else {
+                    kl.server_traffic_secrets.get(cr)
+                  }
+                  match sec_opt {
+                    Some(sec) =>
+                      match
+                        @tls.decrypt_tls13_record(
+                          pkt.raw_data,
+                          tcp.payload_offset,
+                          tcp.payload_len,
+                          sec,
+                          tracker.tls_app_seq,
+                        ) {
+                        Some(dec) => {
+                          tracker.tls_app_seq += 1UL
+                          turn_bytes = dec.plaintext
+                          if dec.inner_content_type == 23 &&
+                            @http.looks_like_http(
+                              dec.plaintext,
+                              0,
+                              dec.plaintext.length(),
+                            ) {
+                            let hres : Result[
+                              @http.HttpMessage,
+                              @bin.ParseError,
+                            ] = Ok(
+                              @http.parse_http(
+                                dec.plaintext,
+                                0,
+                                dec.plaintext.length(),
+                              ),
+                            ) catch {
+                              e => Err(e)
+                            }
+                            match hres {
+                              Ok(h) => {
+                                pkt.http = Some(h)
+                                pkt.protocol = "HTTPS"
+                                pkt.info = "[DECRYPTED] \{h.summary()}"
+                                match h.host {
+                                  Some(host) => fb.http_host = Some(host)
+                                  None => ()
+                                }
+                                let hfields : Array[(String, String)] = [
+                                  (
+                                    "TLS 1.3 Decryption",
+                                    "AES-128-GCM Verified (SSLKEYLOGFILE seq=\{dec.seq_num})",
+                                  ),
+                                ]
+                                if h.is_request {
+                                  hfields.push(("Method", h.method_name))
+                                  hfields.push(("URI", h.uri))
+                                } else {
+                                  hfields.push(
+                                    ("Status", "\{h.status_code} \{h.reason}"),
+                                  )
+                                }
+                                for kv in h.headers {
+                                  hfields.push((kv.0, kv.1))
+                                }
+                                if h.body_preview.length() > 0 {
+                                  hfields.push(("Body Preview", h.body_preview))
+                                }
+                                pkt.layers.push({
+                                  name: "HTTP (TLS 1.3 Decrypted)",
+                                  summary: h.summary(),
+                                  offset: tl.offset,
+                                  length: tl.length,
+                                  fields: hfields,
+                                })
+                                // Re-run HTTP 5xx & secret-leak detectors on decrypted HTTPS!
+                                if !h.is_request &&
+                                  h.status_code >= 500 &&
+                                  h.status_code < 600 &&
+                                  !http_5xx_pkts.contains(pkt.index) {
+                                  http_5xx_pkts.push(pkt.index)
+                                }
+                                for kv in h.headers {
+                                  let lk = lower_ascii(kv.0)
+                                  let lv = lower_ascii(kv.1)
+                                  if (
+                                      (
+                                        lk == "authorization" &&
+                                        (
+                                          lv.has_prefix("basic ") ||
+                                          lv.has_prefix("bearer ")
+                                        )
+                                      ) ||
+                                      lk == "x-api-key"
+                                    ) &&
+                                    !secret_leak_pkts.contains(pkt.index) {
+                                    secret_leak_pkts.push(pkt.index)
+                                  }
+                                }
+                              }
+                              Err(_) => ()
+                            }
+                          } else {
+                            let pt_str = @bin.bytes_to_ascii_lossy(
+                              dec.plaintext,
+                              0,
+                              if dec.plaintext.length() > 256 {
+                                256
+                              } else {
+                                dec.plaintext.length()
+                              },
+                            )
+                            pkt.info = "[DECRYPTED TLS 1.3 seq=\{dec.seq_num}] \{pt_str}"
+                            pkt.layers.push({
+                              name: "TLS 1.3 Decrypted Payload",
+                              summary: "Inner ContentType=\{dec.inner_content_type}, \{dec.plaintext.length()}B",
+                              offset: tl.offset,
+                              length: tl.length,
+                              fields: [
+                                ("Record Seq", dec.seq_num.to_string()),
+                                (
+                                  "Inner Content Type",
+                                  dec.inner_content_type.to_string(),
+                                ),
+                                ("Decrypted Preview", pt_str),
+                              ],
+                            })
+                          }
+                        }
+                        None => ()
+                      }
+                    None => ()
+                  }
+                }
+              _ => ()
+            }
+
+            tracker.chunks.push((tcp.seq, turn_bytes))
             tracker.bytes += tcp.payload_len
             if fb.stream_turns.length() < 40 {
-              let preview_len = if chunk_bytes.length() > 256 {
+              let preview_len = if turn_bytes.length() > 256 {
                 256
               } else {
-                chunk_bytes.length()
+                turn_bytes.length()
               }
               let hex_w = @bin.ByteWriter::new(capacity=preview_len)
               for k = 0; k < preview_len; k = k + 1 {
-                hex_w.write_byte(chunk_bytes[k])
+                hex_w.write_byte(turn_bytes[k])
               }
               let slice_bytes = hex_w.to_bytes()
               fb.stream_turns.push({
                 packet_index: pkt.index,
                 is_client: is_c2s,
                 seq: tcp.seq,
-                byte_len: tcp.payload_len,
+                byte_len: turn_bytes.length(),
                 text: @bin.bytes_to_ascii_lossy(
                   slice_bytes,
                   0,

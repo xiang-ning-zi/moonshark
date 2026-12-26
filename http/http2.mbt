@@ -355,3 +355,48 @@ pub fn build_http2_frame(
   w.write_bytes(payload)
   w.to_bytes()
 }
+
+///|
+/// Generate a ready-to-run `curl --http2` command reproducing a decoded HTTP/2 HEADERS request.
+pub fn Http2Frame::to_curl(
+  self : Http2Frame,
+  dst_ip : String,
+  dst_port : UInt32,
+) -> String? {
+  let mut meth = ""
+  let mut path = ""
+  let mut auth = ""
+  let mut scheme = "https"
+  for kv in self.headers {
+    if kv.0 == ":method" {
+      meth = kv.1
+    } else if kv.0 == ":path" {
+      path = kv.1
+    } else if kv.0 == ":authority" {
+      auth = kv.1
+    } else if kv.0 == ":scheme" {
+      scheme = kv.1
+    }
+  }
+  if meth.length() == 0 {
+    return None
+  }
+  let target_host = if auth.length() > 0 {
+    auth
+  } else {
+    "\{dst_ip}:\{dst_port}"
+  }
+  let sb = StringBuilder()
+  sb.write_string(
+    "curl --http2 -X \{meth} '\{shell_escape_single(scheme)}://\{shell_escape_single(target_host)}\{shell_escape_single(path)}'",
+  )
+  for kv in self.headers {
+    if kv.0.has_prefix(":") {
+      continue
+    }
+    sb.write_string(
+      " -H '\{shell_escape_single(kv.0)}: \{shell_escape_single(kv.1)}'",
+    )
+  }
+  Some(sb.to_string())
+}

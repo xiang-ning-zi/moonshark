@@ -179,3 +179,162 @@ test "Flow detector #23 catches deprecated TLS weak cipher & computes multi-flow
   assert_true(res.stats.top_talkers.length() >= 3)
   assert_eq(res.stats.top_ports[0].port, 443U)
 }
+
+///|
+test "Flow reassembles multi-segment MTU-split TLS Certificate chain across TCP segments" {
+  let cert = @x509.build_test_x509_cert(
+    "split-mtu.moonshark.io",
+    "split-mtu.moonshark.io",
+    "220101000000Z",
+    "240101000000Z",
+    ["split-mtu.moonshark.io"],
+  )
+  let full_rec = @tls.build_tls_certificate([cert])
+  let split_at = full_rec.length() / 2
+  let seg1_w = @bin.ByteWriter::new(capacity=split_at)
+  for i = 0; i < split_at; i = i + 1 {
+    seg1_w.write_byte(full_rec[i])
+  }
+  let seg2_w = @bin.ByteWriter::new(capacity=full_rec.length() - split_at)
+  for i = split_at; i < full_rec.length(); i = i + 1 {
+    seg2_w.write_byte(full_rec[i])
+  }
+  let p1 = make_tcp_frame(
+    1,
+    1735100000UL,
+    0U,
+    "10.2.0.2",
+    "10.2.0.1",
+    443U,
+    51234U,
+    1000U,
+    2000U,
+    0x0018U,
+    65535U,
+    seg1_w.to_bytes(),
+  )
+  let p2 = make_tcp_frame(
+    2,
+    1735100000UL,
+    1_000_000U,
+    "10.2.0.2",
+    "10.2.0.1",
+    443U,
+    51234U,
+    1000U + split_at.reinterpret_as_uint(),
+    2000U,
+    0x0018U,
+    65535U,
+    seg2_w.to_bytes(),
+  )
+  // Single segment #1 cannot decode truncated X.509 cert before TCP reassembly
+  assert_eq(p1.tls.unwrap().certs.length(), 0)
+
+  // After flow reassembly across TCP segments #1 + #2, full X.509 cert & PKI audit succeed!
+  let res = @flow.analyze_flows([p1, p2])
+  assert_eq(p1.tls.unwrap().certs.length(), 1)
+  assert_eq(p1.tls.unwrap().certs[0].subject_cn, Some("split-mtu.moonshark.io"))
+  assert_true(p1.info.contains("[TCP Reassembled]"))
+  let mut has_pki = false
+  for d in res.diagnostics {
+    if d.category == "PKI / X.509" {
+      has_pki = true
+    }
+  }
+  assert_true(has_pki)
+}
+
+///|
+test "Flow RFC 8446 SSLKEYLOGFILE decrypts TLS 1.3 HTTPS into plaintext HTTP + Copy as cURL + diagnostics" {
+  let crand = "1112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30"
+  let csec = "a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0"
+  let ssec = "b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0"
+  let kl = @tls.parse_sslkeylog(
+    "CLIENT_TRAFFIC_SECRET_0 \{crand} \{csec}\nSERVER_TRAFFIC_SECRET_0 \{crand} \{ssec}\n",
+  )
+
+  let ch = @tls.build_tls_client_hello(
+    "secure.moonshark.io",
+    ["http/1.1"],
+    [0x1301U],
+    [29U],
+    client_random=Some(@bin.from_hex(crand)),
+  )
+  let enc_req = @tls.encrypt_tls13_record(
+    @bin.from_hex(csec),
+    0UL,
+    23,
+    b"POST /v1/orders HTTP/1.1\r\nHost: secure.moonshark.io\r\nAuthorization: Bearer sk_test_999\r\nContent-Type: application/json\r\n\r\n{\"id\":42}",
+  )
+  let enc_resp = @tls.encrypt_tls13_record(
+    @bin.from_hex(ssec),
+    0UL,
+    23,
+    b"HTTP/1.1 502 Bad Gateway\r\nContent-Type: application/json\r\n\r\n{\"err\":\"upstream\"}",
+  )
+
+  let p1 = make_tcp_frame(
+    1, 1735100000UL, 0U, "10.3.0.1", "10.3.0.2", 54000U, 443U, 100U, 200U, 0x0018U,
+    65535U, ch,
+  )
+  let p2 = make_tcp_frame(
+    2,
+    1735100000UL,
+    5_000_000U,
+    "10.3.0.1",
+    "10.3.0.2",
+    54000U,
+    443U,
+    100U + ch.length().reinterpret_as_uint(),
+    200U,
+    0x0018U,
+    65535U,
+    enc_req,
+  )
+  let p3 = make_tcp_frame(
+    3,
+    1735100000UL,
+    9_000_000U,
+    "10.3.0.2",
+    "10.3.0.1",
+    443U,
+    54000U,
+    200U,
+    100U +
+    ch.length().reinterpret_as_uint() +
+    enc_req.length().reinterpret_as_uint(),
+    0x0018U,
+    65535U,
+    enc_resp,
+  )
+
+  let res = @flow.analyze_flows([p1, p2, p3], keylog=Some(kl))
+  assert_eq(p2.protocol, "HTTPS")
+  assert_true(p2.info.contains("[DECRYPTED] POST /v1/orders"))
+  assert_eq(p3.protocol, "HTTPS")
+  assert_eq(p3.http.unwrap().status_code, 502)
+  // Verify Copy as cURL works on decrypted HTTPS request!
+  let curl_cmd = p2.http
+    .unwrap()
+    .to_curl("10.3.0.2", 443U, is_https=true)
+    .unwrap()
+  assert_true(
+    curl_cmd.contains("curl -X POST 'https://secure.moonshark.io/v1/orders'"),
+  )
+  assert_true(curl_cmd.contains("--data-raw"))
+  // Verify decrypted Follow TCP Stream contains plaintext HTTP
+  assert_true(res.flows[0].client_stream_preview.contains("POST /v1/orders"))
+  assert_true(res.flows[0].server_stream_preview.contains("502 Bad Gateway"))
+  // Verify automated diagnostics caught the decrypted 502 & Bearer leak!
+  let mut has_502 = false
+  let mut has_leak = false
+  for d in res.diagnostics {
+    if d.category == "Application Error" {
+      has_502 = true
+    } else if d.category == "Data Leak" {
+      has_leak = true
+    }
+  }
+  assert_true(has_502)
+  assert_true(has_leak)
+}

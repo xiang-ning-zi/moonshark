@@ -30,6 +30,7 @@ fn parse_pos_int(s : String, fallback : Int32) -> Int32 {
 fn main {
   let args = @env.args()
   let mut input_path = ""
+  let mut keylog_path = ""
   let mut diff_path_a = ""
   let mut diff_path_b = ""
   let mut write_pcapng_path = ""
@@ -89,6 +90,13 @@ fn main {
       "--read" | "-r" =>
         if i + 1 < args.length() {
           input_path = args[i + 1]
+          i += 2
+        } else {
+          i += 1
+        }
+      "--keylog" | "-k" =>
+        if i + 1 < args.length() {
+          keylog_path = args[i + 1]
           i += 2
         } else {
           i += 1
@@ -229,7 +237,16 @@ fn main {
       )
     }
 
-    let full_report = @moonshark.analyze_capture(raw_bytes, filter_query~)
+    let keylog_text = if keylog_path.length() > 0 {
+      @fs.read_file_to_string(keylog_path)
+    } else {
+      ""
+    }
+    let full_report = @moonshark.analyze_capture(
+      raw_bytes,
+      filter_query~,
+      keylog=keylog_text,
+    )
     let report = if limit_count > 0 &&
       limit_count < full_report.packets.length() {
       let capped = []

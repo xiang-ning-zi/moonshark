@@ -4,7 +4,13 @@ package "xiang-ning-zi/moonshark/web_api"
 // Values
 pub fn analyze_hex_json(String, String) -> String
 
+pub fn analyze_hex_with_keylog_json(String, String, String) -> String
+
 pub fn analyze_sample_json(String, String) -> String
+
+pub fn analyze_sample_with_keylog_json(String, String, String) -> String
+
+pub fn diff_hex_json(String, String, String, String) -> String
 
 pub fn diff_samples_json(String, String) -> String
 
@@ -15,6 +21,8 @@ pub fn export_filtered_pcapng_hex(String, String, String) -> String
 pub fn export_markdown_report(String, String, String) -> String
 
 pub fn export_mermaid_sequence(String, String, String) -> String
+
+pub fn get_demo_keylog() -> String
 
 pub fn get_sample_hex(String) -> String
 

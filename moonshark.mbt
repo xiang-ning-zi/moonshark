@@ -24,6 +24,7 @@ pub(all) struct AnalysisReport {
 pub fn analyze_capture(
   data : Bytes,
   filter_query~ : String = "",
+  keylog~ : String = "",
 ) -> AnalysisReport raise {
   let unified = @pcapng.parse_any_capture(data)
   let base_ts_us = if unified.packets.length() > 0 {
@@ -42,7 +43,12 @@ pub fn analyze_capture(
     }
     all_pkts.push(dp)
   }
-  let flow_res = @flow.analyze_flows(all_pkts)
+  let kl_opt = if keylog.length() > 0 {
+    Some(@tls.parse_sslkeylog(keylog))
+  } else {
+    None
+  }
+  let flow_res = @flow.analyze_flows(all_pkts, keylog=kl_opt)
   let mut has_non_ws = false
   for c in filter_query {
     if c != ' ' && c != '\t' && c != '\r' && c != '\n' {
@@ -90,9 +96,10 @@ pub fn analyze_capture(
 pub fn analyze_sample(
   sample_id : String,
   filter_query~ : String = "",
+  keylog~ : String = "",
 ) -> AnalysisReport raise {
   match @samples.generate_sample_by_id(sample_id) {
-    Some(bytes) => analyze_capture(bytes, filter_query~)
+    Some(bytes) => analyze_capture(bytes, filter_query~, keylog~)
     None =>
       raise @bin.ParseError::UnsupportedFormat(
         reason="unknown sample capture id: \{sample_id}",
@@ -375,6 +382,20 @@ pub fn report_to_json(report : AnalysisReport) -> String {
     sb.write_string(p.is_out_of_order.to_string())
     sb.write_string(",\"is_zero_window\":")
     sb.write_string(p.is_zero_window.to_string())
+    let dport = match p.tcp {
+      Some(t) => t.dst_port
+      None => 80U
+    }
+    let curl_opt : String? = match p.http {
+      Some(h) => h.to_curl(p.dst, dport, is_https=p.protocol == "HTTPS")
+      None =>
+        match p.http2 {
+          Some(h2) => h2.to_curl(p.dst, dport)
+          None => None
+        }
+    }
+    sb.write_string(",\"curl\":")
+    write_json_opt_str(sb, curl_opt)
     sb.write_string(",\"hex\":")
     write_json_str(sb, @bin.to_hex(p.raw_data))
     sb.write_string(",\"layers\":[")
