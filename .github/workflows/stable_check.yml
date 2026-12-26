@@ -27,8 +27,10 @@ jobs:
       - name: Update mooncakes registry index
         run: moon update
 
-      - name: Static check (deny warnings)
-        run: moon check --deny-warn
+      - name: Static check (deny warnings — wasm-gc & native targets)
+        run: |
+          moon check --deny-warn
+          moon check --target native --deny-warn
 
       - name: Format check
         run: |
@@ -44,19 +46,28 @@ jobs:
       - name: Test js target
         run: moon test --target js
 
-      - name: Release tests, runnable example, real CLI -r/--diff/--stats conformance check, 1k-pkt bench & multi-target builds
+      - name: Test & benchmark native machine-code target (Linux / macOS)
+        if: runner.os != 'Windows'
+        run: |
+          moon test --target native
+          moon build --target native --release
+          ./_build/native/release/build/cmd/main/main.exe -r conformance/third_party/rusticata_test001-be.pcapng -Y "dhcp"
+          ./_build/native/release/build/cmd/main/main.exe --bench 5000
+
+      - name: Release tests, runnable example, real CLI -r/--diff/--stats/--ndjson conformance check, 2k-pkt bench & multi-target builds
         run: |
           moon test --target wasm-gc --release
           moon run --target wasm-gc examples/quickstart
           moon run --target wasm-gc cmd/main -- -r conformance/third_party/rusticata_test001-be.pcapng -Y "dhcp"
           moon run --target wasm-gc cmd/main -- --diff conformance/third_party/rusticata_test001-be.pcapng conformance/third_party/tcpdump_vxlan.pcap
+          moon run --target wasm-gc cmd/main -- --sample incident_http_502 -Y "src net 10.12.0.0/16 and tcp dst port 80" --ndjson
           moon run --target wasm-gc cmd/main -- --sample incident_http_502 --stats
-          moon run --target wasm-gc cmd/main -- --bench 1000
+          moon run --target wasm-gc cmd/main -- --bench 2000
           moon build --target wasm-gc --release
           moon build --target js --release
 
   studio-smoke:
-    name: studio v0.6 ESM smoke test
+    name: studio v0.7 ESM smoke test
     runs-on: ubuntu-latest
     needs: check
     steps:
@@ -64,7 +75,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Verify Studio v0.6 exports, 13 captures, A/B Diff, Stats, X.509/HPACK/IPv4 filters, 4 exports & 1k-pkt bench
+      - name: Verify Studio v0.7 exports, 14 captures, RFC 9001 QUIC decrypt, BPF filter, A/B Diff, Stats, 4 exports & 2k-pkt bench
         run: |
           node --input-type=module -e '
             import {
@@ -78,15 +89,19 @@ jobs:
               run_synthetic_bench_json,
             } from "./docs/moonshark_engine.js";
             const samples = JSON.parse(list_samples_json());
-            if (samples.length !== 13) throw new Error("Expected 13 samples, got " + samples.length);
+            if (samples.length !== 14) throw new Error("Expected 14 samples, got " + samples.length);
             for (const s of samples) {
               const r = JSON.parse(analyze_sample_json(s.id, ""));
               if (!r.ok || r.report.total_packets <= 0) throw new Error("Failed sample: " + s.id);
             }
+            const q = JSON.parse(analyze_sample_json("quic_v1_http3_decrypted", "quic.decrypted == true"));
+            if (!q.ok || q.report.matched_packets !== 2) throw new Error("RFC 9001 QUIC decrypt check failed");
+            const bpf = JSON.parse(analyze_sample_json("incident_http_502", "src net 10.12.0.0/16 and tcp dst port 80"));
+            if (!bpf.ok || bpf.report.matched_packets !== 4) throw new Error("BPF filter check failed");
             const f = JSON.parse(analyze_sample_json("incident_http_502", "ip.addr == 10.12.0.0/16 && tcp.port in {80, 443}"));
             if (!f.ok || f.report.matched_packets !== 8 || f.report.stats.rtt_p50_ms !== 235) throw new Error("CIDR+Set+Stats check failed");
             const deep = JSON.parse(analyze_sample_json("tls_x509_hpack_ipfrag", "x509 || http2.status == 503 || ip.frag == true"));
-            if (!deep.ok || deep.report.matched_packets !== 4) throw new Error("v0.5 deep protocol filter check failed");
+            if (!deep.ok || deep.report.matched_packets !== 4) throw new Error("Deep protocol filter check failed");
             const df = JSON.parse(diff_samples_json("tls_ja3_handshake", "incident_http_502"));
             if (!df.ok || df.diff.verdict !== "REGRESSION") throw new Error("A/B Diff check failed");
             const sl = JSON.parse(export_filtered_pcapng_hex("security_pentest_exfil", "", "dns.high_entropy"));
@@ -94,7 +109,7 @@ jobs:
             const md = JSON.parse(export_markdown_report("security_pentest_exfil", "", ""));
             const csv = JSON.parse(export_csv_report("security_pentest_exfil", "", ""));
             const mm = JSON.parse(export_mermaid_sequence("grpc_protobuf_microservices", "", ""));
-            const bn = JSON.parse(run_synthetic_bench_json(1000));
-            if (!md.ok || !csv.ok || !mm.ok || !bn.ok || bn.packets !== 1000) throw new Error("Export or bench failed");
-            console.log("Studio v0.6 ESM smoke test passed: 13/13 captures + A/B Diff + Stats + 4 exports + 1k-pkt bench verified.");
+            const bn = JSON.parse(run_synthetic_bench_json(2000));
+            if (!md.ok || !csv.ok || !mm.ok || !bn.ok || bn.packets !== 2000) throw new Error("Export or bench failed");
+            console.log("Studio v0.7 ESM smoke test passed: 14/14 captures + RFC 9001 QUIC decrypt + BPF + A/B Diff + 2k-pkt bench verified.");
           '

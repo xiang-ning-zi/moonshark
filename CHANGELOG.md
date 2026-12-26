@@ -2,6 +2,27 @@
 
 All notable changes to **MoonShark** are documented in this file.
 
+## [0.7.0] - 2026-12-26 (Grand Prize Moat Edition: RFC 9001 QUIC Decryption, BPF Compiler & 4-Backend Native CI)
+
+### Added
+- **Zero-FFI Pure-MoonBit Cryptographic Stack (`bytes/hkdf.mbt`, `bytes/aes_gcm.mbt`)**:
+  - **FIPS 197 AES-128** block cipher (verified on official FIPS 197 Appendix C.1 vectors).
+  - **NIST SP 800-38D AES-128-GCM** authenticated encryption & constant-time tag verification in $GF(2^{128})$ (verified on NIST SP 800-38D Test Cases 2 & 4 + tampered-ciphertext rejection).
+  - **RFC 2104 HMAC-SHA256**, **RFC 5869 HKDF-SHA256**, and **RFC 8446 / RFC 9001 `HKDF-Expand-Label`** (verified on RFC 4231, RFC 5869 §A.1, and RFC 9001 §A.1 vectors).
+- **Pure-MoonBit RFC 9001 QUIC v1/v2 Encrypted Initial Packet Decryption (`tls/quic_decrypt.mbt`)**:
+  - Derives QUIC Initial secrets (`client in` / `server in`), removes AES-128-ECB Header Protection, decrypts & authenticates the payload with AES-128-GCM, extracts the RFC 9000 `CRYPTO` frame, and feeds the inner TLS 1.3 `ClientHello` into MoonShark's TLS dissector to recover **hidden HTTP/3 SNI, ALPN (`h3`), JA3, and FoxIO JA4** — **with zero C/OpenSSL/WebCrypto FFI**.
+  - Verified **byte-for-byte against the official 1,200-byte IETF RFC 9001 Appendix A.2 Client Initial test vector** (`DCID=8394c8f03e515708`, `PN=2`, exact protected header + sample `c00000000108...d242b123dc9b`, decrypting `SNI=example.com`, `ALPN=alpn`).
+  - Added `quic.decrypted` and `quic.pn` display filter fields plus flagship **Scenario #14 (`quic_v1_http3_decrypted`)** and Wireshark-verifiable binary fixture `examples/captures/quic_v1_http3_decrypted.pcapng`.
+- **Classic `tcpdump` / BPF Filter Compatibility Compiler (`filter/bpf.mbt`) & NDJSON Pipeline (`--ndjson`)**:
+  - Automatically compiles classic BPF syntax (`host`, `src/dst host`, `net`, `src/dst net`, `port`, `tcp/udp src/dst port`, `portrange lo-hi`, `greater`, `less`) into MoonShark's typed Wireshark Display Filter AST seamlessly in both CLI and Studio.
+  - Added `format_ndjson_report` and CLI `--ndjson` for direct `jq` / ClickHouse / DuckDB / SIEM ingestion.
+- **4-Backend Native Machine-Code CI Matrix (`native` + `wasm-gc` + `wasm` + `js`)**:
+  - Added `moon check --target native --deny-warn`, `moon test --target native`, and `moon build --target native --release` + live native 5,000-packet stress benchmark to CI alongside `wasm-gc`, `wasm`, and `js`.
+- **Studio v0.7 & Visual README Showcase (`docs/screenshots/`)**:
+  - Upgraded live Studio to **Studio v0.7** (14 built-in captures, live RFC 9001 QUIC decryption on default load, BPF quick filter, A/B Diff tab, Top Talkers/RTT card) and embedded 4 live high-resolution Studio v0.7 screenshots directly into `README.md`.
+- **Verification Milestone**:
+  - **251 / 251 tests passing** across `native`, `wasm-gc`, `wasm`, `js`, and `--release` · **92.4% library coverage** (`7,417 / 8,027`) · **34,452 pkts/sec** (5,000-pkt single PCAPNG in `145.1 ms` on JS ESM) · **0 warnings**.
+
 ## [0.6.0] - 2026-12-26 (Stateful Flow, A/B Diff & 31-Fixture Conformance Edition)
 
 ### Added

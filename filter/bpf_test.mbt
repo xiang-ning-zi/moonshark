@@ -33,4 +33,22 @@ test "BPF/tcpdump compatibility compiler translates host, net, port, portrange &
 
   let matched_range = @filter.filter_packets(pkts, "portrange 50-90")
   assert_eq(matched_range.length(), 10)
+
+  // Additional BPF qualifiers & error-path coverage
+  assert_eq(
+    @filter.translate_bpf_to_display_filter(
+      "dst host 10.12.4.88 and tcp src port 48210",
+    ),
+    "ip.dst == \"10.12.4.88\" and tcp.srcport == 48210",
+  )
+  assert_eq(
+    @filter.translate_bpf_to_display_filter("udp portrange 50-60 or port 443"),
+    "(udp.port >= 50 && udp.port <= 60) or (tcp.port == 443 || udp.port == 443)",
+  )
+  let bad_pr : Result[String, @filter.FilterError] = Ok(
+    @filter.translate_bpf_to_display_filter("portrange badvalue"),
+  ) catch {
+    e => Err(e)
+  }
+  assert_true(bad_pr is Err(_))
 }

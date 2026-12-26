@@ -1267,7 +1267,7 @@
         const mbps = ((res.file_bytes / (1024 * 1024)) / (ms / 1000)).toFixed(2);
         box.textContent =
           `✅ 完成！单文件 PCAPNG (${(res.file_bytes / 1024).toFixed(1)} KiB) 含 ${res.packets.toLocaleString()} 个混合协议数据包\n` +
-          `⏱ 生成 + 全栈 L2–L7 解码 + TCP 重组 + 20 类安全诊断总耗时：${ms.toFixed(1)} ms\n` +
+          `⏱ 生成 + 全栈 L2–L7 解码 + TCP 重组 + 23 类安全诊断总耗时：${ms.toFixed(1)} ms\n` +
           `🚀 实测端到端吞吐：${pps.toLocaleString()} packets/sec  (${mbps} MiB/s) | 健康评级：${res.health_grade}`;
       }, 20);
     };
