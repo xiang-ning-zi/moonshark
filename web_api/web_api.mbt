@@ -141,6 +141,42 @@ pub fn export_filtered_pcapng_with_keylog_hex(
 }
 
 ///|
+/// Filter & slice a capture into a self-decrypting PCAPNG embedding an IETF `0x0000000A` (`TLSK`)
+/// Decryption Secrets Block (merging any source DSB keylog + user `keylog`) so desktop Wireshark
+/// and MoonShark auto-decrypt the exported `.pcapng` with zero separate keylog files.
+#export_name("export_filtered_pcapng_with_dsb_hex")
+pub fn export_filtered_pcapng_with_dsb_hex(
+  sample_id : String,
+  hex_capture : String,
+  filter_query : String,
+  keylog : String,
+) -> String {
+  try {
+    let raw = if hex_capture.length() > 0 {
+      @bin.from_hex(hex_capture)
+    } else {
+      match @samples.generate_sample_by_id(sample_id) {
+        Some(b) => b
+        None =>
+          raise @bin.ParseError::UnsupportedFormat(
+            reason="unknown sample id: \{sample_id}",
+          )
+      }
+    }
+    let (out_bytes, matched) = @moonshark.export_filtered_pcapng(
+      raw,
+      filter_query,
+      keylog~,
+      embed_secrets=true,
+    )
+    let has_dsb = @pcapng.extract_dsb_keylog(out_bytes).length() > 0
+    "{\"ok\":true,\"matched\":\{matched},\"has_dsb\":\{has_dsb},\"hex\":\{escape_json_str(@bin.to_hex(out_bytes))}}"
+  } catch {
+    e => "{\"ok\":false,\"error\":\{escape_json_str(e.to_string())}}"
+  }
+}
+
+///|
 /// Generate a structured Markdown incident report from either a built-in sample or local capture hex.
 #export_name("export_markdown_report")
 pub fn export_markdown_report(

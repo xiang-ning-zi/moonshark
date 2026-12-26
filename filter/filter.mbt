@@ -371,6 +371,7 @@ fn Parser::parse_primary(self : Parser) -> Expr raise FilterError {
       }
     }
     Ident(field) => {
+      validate_field_name(field, tok.pos)
       let _ = self.advance()
       match self.peek().kind {
         In => {
@@ -504,6 +505,75 @@ priv enum FieldValue {
 }
 
 ///|
+fn has_layer_prefix(pkt : @packet.DissectedPacket, prefix : String) -> Bool {
+  for l in pkt.layers {
+    if l.name.has_prefix(prefix) {
+      return true
+    }
+  }
+  false
+}
+
+///|
+fn has_layer_contains(pkt : @packet.DissectedPacket, needle : String) -> Bool {
+  for l in pkt.layers {
+    if l.name.contains(needle) {
+      return true
+    }
+  }
+  false
+}
+
+///|
+fn find_layer_field(
+  pkt : @packet.DissectedPacket,
+  layer_prefix : String,
+  keys : Array[String],
+) -> String? {
+  for l in pkt.layers {
+    if l.name.has_prefix(layer_prefix) {
+      for kv in l.fields {
+        let lk = to_lower(kv.0)
+        for want in keys {
+          if lk == want {
+            return Some(kv.1)
+          }
+        }
+      }
+    }
+  }
+  None
+}
+
+///|
+fn parse_leading_int(s : String) -> Int32? {
+  let mut started = false
+  let mut val = 0
+  for c in s {
+    let code = c.to_int()
+    if code >= 48 && code <= 57 {
+      started = true
+      val = val * 10 + (code - 48)
+    } else if started {
+      break
+    } else if c != ' ' && c != '\t' {
+      return None
+    }
+  }
+  if started {
+    Some(val)
+  } else {
+    None
+  }
+}
+
+///|
+fn is_weak_sig_text(s : String) -> Bool {
+  let ls = to_lower(s)
+  ls.contains("sha1") || ls.contains("sha-1") || ls.contains("md5")
+}
+
+///|
 fn extract_field(pkt : @packet.DissectedPacket, field : String) -> FieldValue {
   match field {
     // Protocol presence checks
@@ -511,20 +581,36 @@ fn extract_field(pkt : @packet.DissectedPacket, field : String) -> FieldValue {
     "ip" | "ipv4" => VBool(pkt.ipv4 is Some(_))
     "ipv6" => VBool(pkt.ipv6 is Some(_))
     "icmp" => VBool(pkt.icmp is Some(_))
+    "icmpv6" =>
+      VBool(pkt.protocol == "ICMPv6" || has_layer_prefix(pkt, "ICMPv6"))
     "tcp" => VBool(pkt.tcp is Some(_))
     "udp" => VBool(pkt.udp is Some(_))
     "dns" => VBool(pkt.dns is Some(_))
     "dhcp" => VBool(pkt.dhcp is Some(_))
     "http" => VBool(pkt.http is Some(_))
+    "https" =>
+      VBool(
+        pkt.protocol == "HTTPS" || has_layer_contains(pkt, "TLS 1.3 Decrypted"),
+      )
     "http2" => VBool(pkt.http2 is Some(_))
+    "http3" =>
+      VBool(
+        pkt.protocol == "HTTP3" ||
+        pkt.protocol == "HTTP/3" ||
+        has_layer_prefix(pkt, "HTTP/3") ||
+        has_layer_prefix(pkt, "HTTP3"),
+      )
     "ws" | "websocket" => VBool(pkt.ws is Some(_))
     "tls" => VBool(pkt.tls is Some(_))
-    "x509" =>
-      match pkt.tls {
-        Some(tl) => VBool(tl.certs.length() > 0)
-        None => VBool(false)
+    "x509" => {
+      let has_cert = match pkt.tls {
+        Some(tl) => tl.certs.length() > 0
+        None => false
       }
-    "quic" => VBool(pkt.quic is Some(_))
+      VBool(has_cert || has_layer_prefix(pkt, "X.509"))
+    }
+    "quic" => VBool(pkt.quic is Some(_) || has_layer_prefix(pkt, "QUIC"))
+    "vxlan" => VBool(pkt.protocol == "VXLAN" || has_layer_prefix(pkt, "VXLAN"))
     "redis" => VBool(pkt.redis is Some(_))
     "pg" | "postgres" | "postgresql" => VBool(pkt.postgres is Some(_))
     "ssh" => VBool(pkt.ssh is Some(_))
@@ -709,6 +795,75 @@ fn extract_field(pkt : @packet.DissectedPacket, field : String) -> FieldValue {
         Some(h) => VBool(h.is_chunked)
         None => VNone
       }
+    "http.gzip_decoded" => {
+      let mut has_http_layer = pkt.http is Some(_)
+      let mut decoded = false
+      for l in pkt.layers {
+        if l.name.has_prefix("HTTP") {
+          has_http_layer = true
+          for kv in l.fields {
+            let lk = to_lower(kv.0)
+            let lv = to_lower(kv.1)
+            if lk == "gzip decompressed" ||
+              lk == "deflate decompressed" ||
+              lk == "content-encoding decompressed" ||
+              (lk.contains("gzip") && lk.contains("decomp")) ||
+              (lk == "content-encoding" && lv.contains("decomp")) {
+              decoded = true
+              break
+            }
+          }
+        }
+        if decoded {
+          break
+        }
+      }
+      if decoded {
+        VBool(true)
+      } else if has_http_layer {
+        VBool(false)
+      } else {
+        VNone
+      }
+    }
+    // HTTP/3 (RFC 9114 + QPACK) layer-backed fields
+    "http3.method" => {
+      let keys = ["method", ":method", "qpack :method"]
+      match find_layer_field(pkt, "HTTP/3", keys) {
+        Some(v) => VStr(v)
+        None =>
+          match find_layer_field(pkt, "HTTP3", keys) {
+            Some(v) => VStr(v)
+            None => VNone
+          }
+      }
+    }
+    "http3.status" => {
+      let keys = ["status", ":status", "qpack :status"]
+      let raw_opt = match find_layer_field(pkt, "HTTP/3", keys) {
+        Some(v) => Some(v)
+        None => find_layer_field(pkt, "HTTP3", keys)
+      }
+      match raw_opt {
+        Some(v) =>
+          match parse_leading_int(v) {
+            Some(n) => VInt(n)
+            None => VNone
+          }
+        None => VNone
+      }
+    }
+    "http3.path" => {
+      let keys = ["path", ":path", "qpack :path", "uri"]
+      match find_layer_field(pkt, "HTTP/3", keys) {
+        Some(v) => VStr(v)
+        None =>
+          match find_layer_field(pkt, "HTTP3", keys) {
+            Some(v) => VStr(v)
+            None => VNone
+          }
+      }
+    }
 
     // TLS fields
     "tls.sni" | "tls.handshake.extensions_server_name" =>
@@ -873,21 +1028,161 @@ fn extract_field(pkt : @packet.DissectedPacket, field : String) -> FieldValue {
         Some(tl) => VInt(tl.record_count)
         None => VNone
       }
-    // QUIC fields
+    "tls.cert.weak_sig" => {
+      let mut has_cert = false
+      let mut weak = false
+      match pkt.tls {
+        Some(tl) =>
+          if tl.certs.length() > 0 {
+            has_cert = true
+            for cert in tl.certs {
+              if is_weak_sig_text(cert.signature_algorithm) {
+                weak = true
+                break
+              }
+            }
+          }
+        None => ()
+      }
+      if !weak {
+        for l in pkt.layers {
+          if l.name.has_prefix("X.509") {
+            has_cert = true
+            for kv in l.fields {
+              let lk = to_lower(kv.0)
+              let lv = to_lower(kv.1)
+              if lk == "weak signature" &&
+                (lv == "true" || lv.contains("weak") || is_weak_sig_text(lv)) {
+                weak = true
+                break
+              } else if lk == "signature algorithm" && is_weak_sig_text(lv) {
+                weak = true
+                break
+              }
+            }
+          }
+          if weak {
+            break
+          }
+        }
+      }
+      if weak {
+        VBool(true)
+      } else if has_cert {
+        VBool(false)
+      } else {
+        VNone
+      }
+    }
+    // QUIC fields (supports both Long Header struct and 1-RTT Short Header layer metadata)
     "quic.decrypted" =>
       match pkt.quic {
-        Some(q) => VBool(q.decrypted is Some(_))
-        None => VNone
+        Some(q) =>
+          if q.decrypted is Some(_) {
+            VBool(true)
+          } else {
+            match
+              find_layer_field(pkt, "QUIC", [
+                "rfc 9001 decryption", "decrypted packet number", "1-rtt decryption",
+              ]) {
+              Some(_) => VBool(true)
+              None => VBool(false)
+            }
+          }
+        None =>
+          if has_layer_prefix(pkt, "QUIC") {
+            match
+              find_layer_field(pkt, "QUIC", [
+                "rfc 9001 decryption", "decrypted packet number", "1-rtt decryption",
+              ]) {
+              Some(_) => VBool(true)
+              None => VBool(false)
+            }
+          } else {
+            VNone
+          }
       }
     "quic.pn" =>
       match pkt.quic {
         Some(q) =>
           match q.decrypted {
             Some(dec) => VInt(dec.packet_number.to_int())
+            None =>
+              match
+                find_layer_field(pkt, "QUIC", [
+                  "decrypted packet number", "packet number",
+                ]) {
+                Some(v) =>
+                  match parse_leading_int(v) {
+                    Some(n) => VInt(n)
+                    None => VNone
+                  }
+                None => VNone
+              }
+          }
+        None =>
+          match
+            find_layer_field(pkt, "QUIC", [
+              "decrypted packet number", "packet number",
+            ]) {
+            Some(v) =>
+              match parse_leading_int(v) {
+                Some(n) => VInt(n)
+                None => VNone
+              }
+            None => VNone
+          }
+      }
+    "quic.stream_id" => {
+      let keys = ["stream id", "quic stream id"]
+      let raw_opt = match find_layer_field(pkt, "QUIC", keys) {
+        Some(v) => Some(v)
+        None =>
+          match find_layer_field(pkt, "HTTP/3", keys) {
+            Some(v) => Some(v)
+            None => find_layer_field(pkt, "HTTP3", keys)
+          }
+      }
+      match raw_opt {
+        Some(v) =>
+          match parse_leading_int(v) {
+            Some(n) => VInt(n)
             None => VNone
           }
         None => VNone
       }
+    }
+    "quic.encrypted_1rtt" => {
+      let mut is_quic = pkt.quic is Some(_)
+      let mut is_1rtt = false
+      for l in pkt.layers {
+        if l.name.has_prefix("QUIC") {
+          is_quic = true
+          for kv in l.fields {
+            let lk = to_lower(kv.0)
+            let lv = to_lower(kv.1)
+            if lk == "packet type" &&
+              (lv.contains("1-rtt") || lv.contains("short")) {
+              is_1rtt = true
+              break
+            } else if lk == "encrypted 1-rtt" && lv == "true" {
+              is_1rtt = true
+              break
+            }
+          }
+        }
+        if is_1rtt {
+          break
+        }
+      }
+      if is_1rtt {
+        VBool(true)
+      } else if is_quic {
+        VBool(false)
+      } else {
+        VNone
+      }
+    }
     // DHCP fields
     "dhcp.type" =>
       match pkt.dhcp {

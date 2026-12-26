@@ -236,3 +236,257 @@ test "display filter DSL full operator, AST canonicalization, and cross-protocol
     1,
   )
 }
+
+///|
+fn make_base_test_pkt() -> @packet.DissectedPacket raise {
+  let smac = @bin.from_hex("001122334455")
+  let dmac = @bin.from_hex("aabbccddeeff")
+  let sip = @bin.parse_ipv4("10.10.0.10").unwrap()
+  let dip = @bin.parse_ipv4("10.10.0.20").unwrap()
+  let udp = @l4.build_udp_datagram(sip, dip, 54321U, 443U, b"\x40\x00\x00\x01")
+  let ip = @l3.build_ipv4_packet(sip, dip, 17, udp)
+  let eth = @l2.build_ethernet_frame(dmac, smac, 0x0800U, ip)
+  @packet.dissect_packet(@pcap.make_raw_packet(1, 1735100000UL, 0U, eth))
+}
+
+///|
+test "v0.10 filter: HTTP/3, QUIC 1-RTT, Gzip decoded, and weak X.509 signature fields" {
+  // 1. QUIC 1-RTT Short Header + HTTP/3 QPACK request
+  let h3_req = make_base_test_pkt()
+  h3_req.protocol = "HTTP3"
+  h3_req.layers.push({
+    name: "QUIC",
+    summary: "QUIC 1-RTT (Short Header) PN=7 Stream=0",
+    offset: 42,
+    length: 4,
+    fields: [
+      ("Packet Type", "1-RTT (Short Header)"),
+      ("RFC 9001 Decryption", "AES-128-GCM Verified (Client 1-RTT)"),
+      ("Decrypted Packet Number", "7"),
+      ("Stream ID", "0"),
+    ],
+  })
+  h3_req.layers.push({
+    name: "HTTP/3 (QUIC 1-RTT Decrypted)",
+    summary: "POST /v2/payments",
+    offset: 42,
+    length: 4,
+    fields: [
+      ("Method", "POST"),
+      ("Path", "/v2/payments"),
+      ("Stream ID", "0"),
+      ("QPACK :authority", "pay.moonshark.io"),
+    ],
+  })
+
+  assert_true(
+    @filter.eval_filter(
+      @filter.parse_filter(
+        "http3 && http3.method == \"POST\" && http3.path startswith \"/v2/\" && quic && quic.decrypted == true && quic.encrypted_1rtt == true && quic.stream_id == 0 && quic.pn == 7",
+      ),
+      h3_req,
+    ),
+  )
+  assert_eq(
+    @filter.eval_filter(@filter.parse_filter("http3.status == 200"), h3_req),
+    false,
+  )
+
+  // 2. QUIC 1-RTT + HTTP/3 503 response with Gzip decompression & QPACK header keys
+  let h3_resp = make_base_test_pkt()
+  h3_resp.protocol = "HTTP3"
+  h3_resp.layers.push({
+    name: "QUIC",
+    summary: "QUIC 1-RTT (Short Header) PN=8 Stream=4",
+    offset: 42,
+    length: 4,
+    fields: [
+      ("Packet Type", "1-RTT (Short Header)"),
+      ("RFC 9001 Decryption", "AES-128-GCM Verified (Server 1-RTT)"),
+      ("Decrypted Packet Number", "8"),
+      ("Stream ID", "4"),
+    ],
+  })
+  h3_resp.layers.push({
+    name: "HTTP/3 (QUIC 1-RTT Decrypted)",
+    summary: "HTTP/3 503 Service Unavailable",
+    offset: 42,
+    length: 4,
+    fields: [
+      ("QPACK :status", "503"),
+      ("Stream ID", "4"),
+      ("Gzip Decompressed", "96B -> 248B"),
+    ],
+  })
+  assert_true(
+    @filter.eval_filter(
+      @filter.parse_filter(
+        "http3 && http3.status >= 500 && quic.stream_id == 4 && http.gzip_decoded == true",
+      ),
+      h3_resp,
+    ),
+  )
+
+  // 3. Decrypted TLS 1.3 HTTP with Gzip Decompressed vs plain HTTP without Gzip
+  let gzip_http = make_base_test_pkt()
+  gzip_http.protocol = "HTTPS"
+  gzip_http.layers.push({
+    name: "HTTP (TLS 1.3 Decrypted)",
+    summary: "HTTP/1.1 200 OK",
+    offset: 42,
+    length: 4,
+    fields: [
+      ("Status", "200 OK"),
+      ("Content-Encoding", "gzip"),
+      ("Gzip Decompressed", "118B -> 412B"),
+      ("Body Preview", "{\"ok\":true}"),
+    ],
+  })
+  assert_true(
+    @filter.eval_filter(
+      @filter.parse_filter("https && http.gzip_decoded == true && !http3"),
+      gzip_http,
+    ),
+  )
+
+  let plain_http = make_base_test_pkt()
+  plain_http.layers.push({
+    name: "HTTP",
+    summary: "HTTP/1.1 200 OK",
+    offset: 42,
+    length: 4,
+    fields: [("Status", "200 OK")],
+  })
+  assert_true(
+    @filter.eval_filter(
+      @filter.parse_filter("http.gzip_decoded == false"),
+      plain_http,
+    ),
+  )
+  assert_eq(
+    @filter.eval_filter(@filter.parse_filter("http.gzip_decoded"), plain_http),
+    false,
+  )
+
+  // 4. X.509 weak signature detection (SHA-1 / MD5 vs SHA-256)
+  let weak_cert_pkt = make_base_test_pkt()
+  weak_cert_pkt.layers.push({
+    name: "X.509 Certificate",
+    summary: "CN=legacy.corp.local",
+    offset: 42,
+    length: 4,
+    fields: [
+      ("Signature Algorithm", "sha1WithRSAEncryption"),
+      ("Weak Signature", "true"),
+    ],
+  })
+  assert_true(
+    @filter.eval_filter(
+      @filter.parse_filter("x509 && tls.cert.weak_sig == true"),
+      weak_cert_pkt,
+    ),
+  )
+
+  let md5_cert_pkt = make_base_test_pkt()
+  md5_cert_pkt.layers.push({
+    name: "X.509 Certificate (TLS 1.3 Decrypted)",
+    summary: "CN=old-ca.local",
+    offset: 42,
+    length: 4,
+    fields: [("Signature Algorithm", "md5WithRSAEncryption")],
+  })
+  assert_true(
+    @filter.eval_filter(@filter.parse_filter("tls.cert.weak_sig"), md5_cert_pkt),
+  )
+
+  let strong_cert_pkt = make_base_test_pkt()
+  strong_cert_pkt.layers.push({
+    name: "X.509 Certificate",
+    summary: "CN=modern.moonshark.io",
+    offset: 42,
+    length: 4,
+    fields: [("Signature Algorithm", "ecdsa-with-SHA256")],
+  })
+  assert_true(
+    @filter.eval_filter(
+      @filter.parse_filter("x509 && tls.cert.weak_sig == false"),
+      strong_cert_pkt,
+    ),
+  )
+
+  // Existing QUIC Initial sample should report quic.encrypted_1rtt == false
+  let raw_q = @samples.sample_quic_v1_http3_decrypted()
+  let uq = @pcapng.parse_any_capture(raw_q)
+  let pq : Array[@packet.DissectedPacket] = []
+  for r in uq.packets {
+    pq.push(@packet.dissect_packet(r))
+  }
+  assert_eq(
+    @filter.filter_packets(pq, "quic && quic.encrypted_1rtt == false").length(),
+    2,
+  )
+  assert_eq(@filter.filter_packets(pq, "vxlan").length(), 1)
+}
+
+///|
+test "v0.10 filter: typo-aware Levenshtein suggestions and parse_filter error diagnostics" {
+  // Direct suggestion checks
+  assert_eq(@filter.suggest_filter_field("tcp.prot"), Some("tcp.port"))
+  assert_eq(@filter.suggest_filter_field("htp.status"), Some("http.status"))
+  assert_eq(
+    @filter.suggest_filter_field("quic.decrypt"),
+    Some("quic.decrypted"),
+  )
+  assert_eq(@filter.suggest_filter_field("http3.stat"), Some("http3.status"))
+  assert_eq(
+    @filter.suggest_filter_field("tls.cert.weaksig"),
+    Some("tls.cert.weak_sig"),
+  )
+  assert_eq(
+    @filter.suggest_filter_field("http.gzip"),
+    Some("http.gzip_decoded"),
+  )
+  assert_eq(@filter.suggest_filter_field("quic.stream"), Some("quic.stream_id"))
+
+  // Valid fields and unrelated gibberish return None
+  assert_eq(@filter.suggest_filter_field("tcp.port"), None)
+  assert_eq(@filter.suggest_filter_field("http3.method"), None)
+  assert_eq(@filter.suggest_filter_field("tls.cert.weak_sig"), None)
+  assert_eq(@filter.suggest_filter_field("ab"), None)
+  assert_eq(@filter.suggest_filter_field("completely_bogus_identifier"), None)
+
+  // Every registered known field must parse cleanly
+  let all_fields = @filter.known_filter_fields()
+  assert_true(all_fields.length() >= 90)
+  for f in all_fields {
+    assert_true(@filter.is_known_filter_field(f))
+    let ast = @filter.parse_filter(f)
+    assert_eq(ast.to_canonical(), f)
+  }
+
+  // parse_filter raises ParseError with "did you mean '...'?" on mistyped fields
+  let expect_hint = fn(query : String, expected_sug : String) -> Unit raise {
+    let mut msg = ""
+    try {
+      let _ = @filter.parse_filter(query)
+    } catch {
+      e => msg = "\{e}"
+    }
+    assert_true(msg.contains("did you mean '\{expected_sug}'?"))
+  }
+  expect_hint("tcp.prot == 443", "tcp.port")
+  expect_hint("htp.status >= 500", "http.status")
+  expect_hint("quic.decrypt", "quic.decrypted")
+  expect_hint("http3.stat == 503", "http3.status")
+  expect_hint("tls.cert.weaksig == true", "tls.cert.weak_sig")
+
+  // Unknown field with no close match still produces clean ParseError without bogus hint
+  let mut bogus_msg = ""
+  try {
+    let _ = @filter.parse_filter("completely_bogus_identifier == 1")
+  } catch {
+    e => bogus_msg = "\{e}"
+  }
+  assert_true(bogus_msg.contains("unknown filter field"))
+  assert_eq(bogus_msg.contains("did you mean"), false)
+}

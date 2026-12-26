@@ -19,6 +19,10 @@ pub(all) struct X509Certificate {
   is_self_signed : Bool
   sha256_fingerprint : String
   der_length : Int32
+  signature_alg : String
+  weak_signature : Bool
+  key_usage : Array[String]
+  ext_key_usage : Array[String]
 }
 
 ///|
@@ -27,12 +31,54 @@ pub fn X509Certificate::summary(self : X509Certificate) -> String {
   let iss = self.issuer_cn.unwrap_or(self.issuer_dn)
   let self_tag = if self.is_self_signed { " [SELF-SIGNED]" } else { "" }
   let ca_tag = if self.is_ca { " [CA]" } else { "" }
+  let weak_tag = if self.weak_signature { " [WEAK-SIG]" } else { "" }
   let key_tag = if self.public_key_bits > 0 {
     ", \{self.public_key_algorithm} \{self.public_key_bits}b"
   } else {
     ""
   }
-  "X.509v\{self.version} CN=\{subj} (Issuer=\{iss}, ValidUntil=\{self.not_after}\{key_tag})\{ca_tag}\{self_tag}"
+  "X.509v\{self.version} CN=\{subj} (Issuer=\{iss}, ValidUntil=\{self.not_after}\{key_tag})\{ca_tag}\{self_tag}\{weak_tag}"
+}
+
+///|
+/// Map signature algorithm OIDs (including SHA-512, weak SHA-1/MD5/MD2, ECDSA, EdDSA)
+/// to canonical RFC 5280 / PKIX algorithm names.
+pub fn signature_oid_name(oid : String) -> String {
+  match oid {
+    "1.2.840.113549.1.1.2" => "md2WithRSAEncryption"
+    "1.2.840.113549.1.1.4" => "md5WithRSAEncryption"
+    "1.2.840.113549.1.1.5" => "sha1WithRSAEncryption"
+    "1.2.840.113549.1.1.10" => "rsassaPss"
+    "1.2.840.113549.1.1.11" => "sha256WithRSAEncryption"
+    "1.2.840.113549.1.1.12" => "sha384WithRSAEncryption"
+    "1.2.840.113549.1.1.13" => "sha512WithRSAEncryption"
+    "1.2.840.113549.1.1.14" => "sha224WithRSAEncryption"
+    "1.2.840.10045.4.1" => "ecdsa-with-SHA1"
+    "1.2.840.10045.4.3.1" => "ecdsa-with-SHA224"
+    "1.2.840.10045.4.3.2" => "ecdsa-with-SHA256"
+    "1.2.840.10045.4.3.3" => "ecdsa-with-SHA384"
+    "1.2.840.10045.4.3.4" => "ecdsa-with-SHA512"
+    "1.2.840.10040.4.3" => "dsa-with-sha1"
+    "1.3.14.3.2.29" => "sha1WithRSASignature"
+    "1.3.101.112" => "Ed25519"
+    "1.3.101.113" => "Ed448"
+    other => oid_name(other)
+  }
+}
+
+///|
+/// Return `true` if the signature OID represents a cryptographically weak legacy digest
+/// (MD2, MD5, or SHA-1).
+pub fn is_weak_signature_oid(oid : String) -> Bool {
+  match oid {
+    "1.2.840.113549.1.1.2" => true
+    "1.2.840.113549.1.1.4" => true
+    "1.2.840.113549.1.1.5" => true
+    "1.3.14.3.2.29" => true
+    "1.2.840.10045.4.1" => true
+    "1.2.840.10040.4.3" => true
+    _ => false
+  }
 }
 
 ///|
@@ -326,6 +372,124 @@ fn parse_basic_constraints_ca(data : Bytes, extn_value : DerElement) -> Bool {
 }
 
 ///|
+fn parse_key_usage_extension(
+  data : Bytes,
+  extn_value : DerElement,
+  out : Array[String],
+) -> Unit {
+  let bs_res : Result[DerElement, @bin.ParseError] = Ok(
+    read_der_tlv(
+      data,
+      extn_value.value_offset,
+      extn_value.value_offset + extn_value.value_len,
+    ),
+  ) catch {
+    e => Err(e)
+  }
+  match bs_res {
+    Ok(bs) =>
+      if bs.tag == 0x03 && bs.value_len >= 2 {
+        let unused = data[bs.value_offset].to_int()
+        if unused < 0 || unused > 7 {
+          return
+        }
+        let total_bits = (bs.value_len - 1) * 8 - unused
+        let names : FixedArray[String] = [
+          "digitalSignature", "nonRepudiation", "keyEncipherment", "dataEncipherment",
+          "keyAgreement", "keyCertSign", "cRLSign", "encipherOnly", "decipherOnly",
+        ]
+        for bit_idx = 0
+            bit_idx < 9 && bit_idx < total_bits
+            bit_idx = bit_idx + 1 {
+          let byte_val = data[bs.value_offset + 1 + bit_idx / 8].to_int()
+          let mask = 1 << (7 - bit_idx % 8)
+          if (byte_val & mask) != 0 {
+            out.push(names[bit_idx])
+          }
+        }
+      }
+    Err(_) => ()
+  }
+}
+
+///|
+fn eku_oid_name(oid : String) -> String {
+  match oid {
+    "1.3.6.1.5.5.7.3.1" => "serverAuth"
+    "1.3.6.1.5.5.7.3.2" => "clientAuth"
+    "1.3.6.1.5.5.7.3.3" => "codeSigning"
+    "1.3.6.1.5.5.7.3.4" => "emailProtection"
+    "1.3.6.1.5.5.7.3.8" => "timeStamping"
+    "1.3.6.1.5.5.7.3.9" => "OCSPSigning"
+    "2.5.29.37.0" => "anyExtendedKeyUsage"
+    other => other
+  }
+}
+
+///|
+fn parse_eku_extension(
+  data : Bytes,
+  extn_value : DerElement,
+  out : Array[String],
+) -> Unit {
+  let seq_res : Result[DerElement, @bin.ParseError] = Ok(
+    read_der_tlv(
+      data,
+      extn_value.value_offset,
+      extn_value.value_offset + extn_value.value_len,
+    ),
+  ) catch {
+    e => Err(e)
+  }
+  match seq_res {
+    Ok(seq) =>
+      if seq.tag == 0x30 {
+        let oids_res : Result[Array[DerElement], @bin.ParseError] = Ok(
+          read_der_children(
+            data,
+            seq.value_offset,
+            seq.value_offset + seq.value_len,
+          ),
+        ) catch {
+          e => Err(e)
+        }
+        match oids_res {
+          Ok(oids) =>
+            for item in oids {
+              if item.tag == 0x06 && item.value_len > 0 {
+                let oid = decode_oid(data, item.value_offset, item.value_len)
+                out.push(eku_oid_name(oid))
+              }
+            }
+          Err(_) => ()
+        }
+      }
+    Err(_) => ()
+  }
+}
+
+///|
+fn parse_alg_id_oid(data : Bytes, seq : DerElement) -> String? {
+  if seq.tag != 0x30 {
+    return None
+  }
+  let sc_res : Result[Array[DerElement], @bin.ParseError] = Ok(
+    read_der_children(data, seq.value_offset, seq.value_offset + seq.value_len),
+  ) catch {
+    e => Err(e)
+  }
+  match sc_res {
+    Ok(sc) =>
+      if sc.length() >= 1 && sc[0].tag == 0x06 {
+        Some(decode_oid(data, sc[0].value_offset, sc[0].value_len))
+      } else {
+        None
+      }
+    Err(_) => None
+  }
+}
+
+///|
 /// Parse an RFC 5280 DER-encoded X.509 certificate starting at `offset` (`len` bytes).
 pub fn parse_x509_der(
   data : Bytes,
@@ -392,22 +556,31 @@ pub fn parse_x509_der(
   }
   let serial_hex = ser_sb.to_string()
 
-  // Signature AlgorithmIdentifier SEQUENCE
+  // Signature AlgorithmIdentifier SEQUENCE (decode both TBS & outer Certificate.signatureAlgorithm)
   let sig_seq = tbs[idx]
   idx += 1
-  let mut signature_algorithm = "unknown"
-  if sig_seq.tag == 0x30 {
-    let sc = read_der_children(
-      data,
-      sig_seq.value_offset,
-      sig_seq.value_offset + sig_seq.value_len,
-    )
-    if sc.length() >= 1 && sc[0].tag == 0x06 {
-      signature_algorithm = oid_name(
-        decode_oid(data, sc[0].value_offset, sc[0].value_len),
-      )
-    }
+  let tbs_sig_oid = parse_alg_id_oid(data, sig_seq)
+  let outer_sig_oid = if top.length() >= 2 {
+    parse_alg_id_oid(data, top[1])
+  } else {
+    None
   }
+  let effective_sig_oid = match outer_sig_oid {
+    Some(o) => Some(o)
+    None => tbs_sig_oid
+  }
+  let signature_algorithm = match effective_sig_oid {
+    Some(o) => signature_oid_name(o)
+    None => "unknown"
+  }
+  let weak_signature = (match tbs_sig_oid {
+      Some(o) => is_weak_signature_oid(o)
+      None => false
+    }) ||
+    (match outer_sig_oid {
+      Some(o) => is_weak_signature_oid(o)
+      None => false
+    })
 
   // Issuer Name
   let (issuer_dn, issuer_cn) = parse_x509_name(data, tbs[idx])
@@ -449,6 +622,8 @@ pub fn parse_x509_der(
 
   // Optional Extensions [3] (tag 0xA3)
   let san_dns_names : Array[String] = []
+  let key_usage : Array[String] = []
+  let ext_key_usage : Array[String] = []
   let mut is_ca = false
   while idx < tbs.length() {
     if tbs[idx].tag == 0xA3 {
@@ -485,10 +660,14 @@ pub fn parse_x509_der(
                   parts[0].value_len,
                 )
                 let oct = parts[parts.length() - 1]
-                if oid == "2.5.29.17" && oct.tag == 0x04 {
+                if oid == "2.5.29.15" && oct.tag == 0x04 {
+                  parse_key_usage_extension(data, oct, key_usage)
+                } else if oid == "2.5.29.17" && oct.tag == 0x04 {
                   parse_san_extension(data, oct, san_dns_names)
                 } else if oid == "2.5.29.19" && oct.tag == 0x04 {
                   is_ca = parse_basic_constraints_ca(data, oct)
+                } else if oid == "2.5.29.37" && oct.tag == 0x04 {
+                  parse_eku_extension(data, oct, ext_key_usage)
                 }
               }
             }
@@ -526,6 +705,10 @@ pub fn parse_x509_der(
     is_self_signed,
     sha256_fingerprint,
     der_length: cert_len,
+    signature_alg: signature_algorithm,
+    weak_signature,
+    key_usage,
+    ext_key_usage,
   }
 }
 
@@ -550,15 +733,17 @@ pub fn build_test_x509_cert(
   not_after_utc : String,
   san_dns : Array[String],
   org~ : String = "MoonShark PKI",
+  sig_oid~ : Bytes = b"\x2a\x86\x48\x86\xf7\x0d\x01\x01\x0b",
+  key_usage_byte~ : Int32 = -1,
+  eku_oids~ : Array[Bytes] = [],
 ) -> Bytes {
   // [0] version = v3 (INTEGER 2)
   let ver = encode_der_tlv(0xA0, encode_der_tlv(0x02, b"\x02"))
   // serialNumber
   let serial = encode_der_tlv(0x02, b"\x01\x23\x45\x67\x89\xab")
-  // signatureAlgorithm = sha256WithRSAEncryption (1.2.840.113549.1.1.11)
-  let oid_sha256_rsa = b"\x2a\x86\x48\x86\xf7\x0d\x01\x01\x0b"
+  // signatureAlgorithm (default sha256WithRSAEncryption = 1.2.840.113549.1.1.11)
   let alg_w = @bin.ByteWriter::new(capacity=20)
-  alg_w.write_bytes(encode_der_tlv(0x06, oid_sha256_rsa))
+  alg_w.write_bytes(encode_der_tlv(0x06, sig_oid))
   alg_w.write_bytes(encode_der_tlv(0x05, b""))
   let alg = encode_der_tlv(0x30, alg_w.to_bytes())
 
@@ -586,7 +771,7 @@ pub fn build_test_x509_cert(
   // Minimal SubjectPublicKeyInfo
   let spki = encode_der_tlv(0x30, encode_der_tlv(0x03, b"\x00\x01\x02\x03\x04"))
 
-  // [3] Extensions -> subjectAltName (2.5.29.17 => 55 1d 11)
+  // [3] Extensions
   let tbs_w = @bin.ByteWriter::new(capacity=256)
   tbs_w.write_bytes(ver)
   tbs_w.write_bytes(serial)
@@ -596,6 +781,7 @@ pub fn build_test_x509_cert(
   tbs_w.write_bytes(subject)
   tbs_w.write_bytes(spki)
 
+  let exts_w = @bin.ByteWriter::new(capacity=128)
   if san_dns.length() > 0 {
     let gn_w = @bin.ByteWriter::new(capacity=64)
     for d in san_dns {
@@ -607,8 +793,36 @@ pub fn build_test_x509_cert(
     let ext_w = @bin.ByteWriter::new(capacity=san_oct.length() + 16)
     ext_w.write_bytes(encode_der_tlv(0x06, b"\x55\x1d\x11"))
     ext_w.write_bytes(san_oct)
-    let ext = encode_der_tlv(0x30, ext_w.to_bytes())
-    tbs_w.write_bytes(encode_der_tlv(0xA3, encode_der_tlv(0x30, ext)))
+    exts_w.write_bytes(encode_der_tlv(0x30, ext_w.to_bytes()))
+  }
+  if key_usage_byte >= 0 {
+    let ku_bs_w = @bin.ByteWriter::new(capacity=2)
+    ku_bs_w.write_u8(0)
+    ku_bs_w.write_u8(key_usage_byte & 0xFF)
+    let ku_oct = encode_der_tlv(0x04, encode_der_tlv(0x03, ku_bs_w.to_bytes()))
+    let ext_w = @bin.ByteWriter::new(capacity=ku_oct.length() + 16)
+    ext_w.write_bytes(encode_der_tlv(0x06, b"\x55\x1d\x0f"))
+    ext_w.write_bytes(ku_oct)
+    exts_w.write_bytes(encode_der_tlv(0x30, ext_w.to_bytes()))
+  }
+  if eku_oids.length() > 0 {
+    let eku_seq_w = @bin.ByteWriter::new(capacity=64)
+    for oid_b in eku_oids {
+      eku_seq_w.write_bytes(encode_der_tlv(0x06, oid_b))
+    }
+    let eku_oct = encode_der_tlv(
+      0x04,
+      encode_der_tlv(0x30, eku_seq_w.to_bytes()),
+    )
+    let ext_w = @bin.ByteWriter::new(capacity=eku_oct.length() + 16)
+    ext_w.write_bytes(encode_der_tlv(0x06, b"\x55\x1d\x25"))
+    ext_w.write_bytes(eku_oct)
+    exts_w.write_bytes(encode_der_tlv(0x30, ext_w.to_bytes()))
+  }
+  if exts_w.len() > 0 {
+    tbs_w.write_bytes(
+      encode_der_tlv(0xA3, encode_der_tlv(0x30, exts_w.to_bytes())),
+    )
   }
 
   let tbs = encode_der_tlv(0x30, tbs_w.to_bytes())

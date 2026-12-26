@@ -25,12 +25,14 @@ pub(all) struct InterfaceInfo {
 }
 
 ///|
-/// Parsed PCAPNG capture with sections, interfaces, and normalized packets.
+/// Parsed PCAPNG capture with sections, interfaces, normalized packets,
+/// and any embedded IETF Decryption Secrets Block (0x0000000A, TLSK) keylog.
 #derive(Eq, Debug)
 pub(all) struct PcapngCapture {
   sections : Array[SectionInfo]
   interfaces : Array[InterfaceInfo]
   packets : Array[@pcap.RawPacket]
+  embedded_keylog : String
 }
 
 ///|
@@ -49,6 +51,7 @@ pub(all) struct UnifiedCapture {
   sections : Array[SectionInfo]
   interfaces : Array[InterfaceInfo]
   packets : Array[@pcap.RawPacket]
+  embedded_keylog : String
 }
 
 ///|
@@ -150,7 +153,104 @@ fn convert_pcapng_ts(ts_raw : UInt64, ts_resol : Int32) -> (UInt64, UInt32) {
 }
 
 ///|
-/// Parse a PCAPNG capture file supporting SHB, IDB, EPB, SPB, and options.
+/// IETF PCAPNG Decryption Secrets Block (DSB) type & TLS Key Log secrets type ("TLSK").
+let dsb_block_type : UInt32 = 0x0000000AU
+
+///|
+let dsb_secrets_type_tlsk : UInt32 = 0x544c534bU
+
+///|
+fn encode_utf8_bytes(s : String) -> Bytes {
+  let w = @bin.ByteWriter::new(capacity=s.length())
+  for c in s {
+    let cp = c.to_int()
+    if cp < 0x80 {
+      w.write_u8(cp)
+    } else if cp < 0x800 {
+      w.write_u8(0xC0 | (cp >> 6))
+      w.write_u8(0x80 | (cp & 0x3F))
+    } else if cp < 0x10000 {
+      w.write_u8(0xE0 | (cp >> 12))
+      w.write_u8(0x80 | ((cp >> 6) & 0x3F))
+      w.write_u8(0x80 | (cp & 0x3F))
+    } else {
+      w.write_u8(0xF0 | (cp >> 18))
+      w.write_u8(0x80 | ((cp >> 12) & 0x3F))
+      w.write_u8(0x80 | ((cp >> 6) & 0x3F))
+      w.write_u8(0x80 | (cp & 0x3F))
+    }
+  }
+  w.to_bytes()
+}
+
+///|
+fn decode_utf8_lossy(data : Bytes) -> String {
+  let sb = StringBuilder()
+  let n = data.length()
+  let mut i = 0
+  while i < n {
+    let b0 = data[i].to_int()
+    if b0 < 0x80 {
+      sb.write_char(b0.unsafe_to_char())
+      i += 1
+    } else if (b0 & 0xE0) == 0xC0 && i + 1 < n {
+      let b1 = data[i + 1].to_int()
+      if (b1 & 0xC0) == 0x80 {
+        let cp = ((b0 & 0x1F) << 6) | (b1 & 0x3F)
+        if cp >= 0x80 {
+          sb.write_char(cp.unsafe_to_char())
+        } else {
+          sb.write_char('\u{FFFD}')
+        }
+        i += 2
+      } else {
+        sb.write_char('\u{FFFD}')
+        i += 1
+      }
+    } else if (b0 & 0xF0) == 0xE0 && i + 2 < n {
+      let b1 = data[i + 1].to_int()
+      let b2 = data[i + 2].to_int()
+      if (b1 & 0xC0) == 0x80 && (b2 & 0xC0) == 0x80 {
+        let cp = ((b0 & 0x0F) << 12) | ((b1 & 0x3F) << 6) | (b2 & 0x3F)
+        if cp >= 0x800 && !(cp >= 0xD800 && cp <= 0xDFFF) {
+          sb.write_char(cp.unsafe_to_char())
+        } else {
+          sb.write_char('\u{FFFD}')
+        }
+        i += 3
+      } else {
+        sb.write_char('\u{FFFD}')
+        i += 1
+      }
+    } else if (b0 & 0xF8) == 0xF0 && i + 3 < n {
+      let b1 = data[i + 1].to_int()
+      let b2 = data[i + 2].to_int()
+      let b3 = data[i + 3].to_int()
+      if (b1 & 0xC0) == 0x80 && (b2 & 0xC0) == 0x80 && (b3 & 0xC0) == 0x80 {
+        let cp = ((b0 & 0x07) << 18) |
+          ((b1 & 0x3F) << 12) |
+          ((b2 & 0x3F) << 6) |
+          (b3 & 0x3F)
+        if cp >= 0x10000 && cp <= 0x10FFFF {
+          sb.write_char(cp.unsafe_to_char())
+        } else {
+          sb.write_char('\u{FFFD}')
+        }
+        i += 4
+      } else {
+        sb.write_char('\u{FFFD}')
+        i += 1
+      }
+    } else {
+      sb.write_char('\u{FFFD}')
+      i += 1
+    }
+  }
+  sb.to_string()
+}
+
+///|
+/// Parse a PCAPNG capture file supporting SHB, IDB, EPB, SPB, DSB (0x0000000A), and options.
 pub fn parse_pcapng(data : Bytes) -> PcapngCapture raise @bin.ParseError {
   if !is_pcapng(data) {
     raise @bin.ParseError::InvalidHeader(
@@ -162,6 +262,9 @@ pub fn parse_pcapng(data : Bytes) -> PcapngCapture raise @bin.ParseError {
   let sections : Array[SectionInfo] = []
   let interfaces : Array[InterfaceInfo] = []
   let packets : Array[@pcap.RawPacket] = []
+  let keylog_sb = StringBuilder()
+  let mut has_keylog = false
+  let mut keylog_ends_nl = true
   let mut le = true
   let mut pkt_idx = 1
 
@@ -356,10 +459,69 @@ pub fn parse_pcapng(data : Bytes) -> PcapngCapture raise @bin.ParseError {
         })
         pkt_idx += 1
       }
+      0x0000000AU => {
+        // Decryption Secrets Block (DSB, IETF PCAPNG Spec §4.7)
+        if body.remaining() < 8 {
+          raise @bin.ParseError::InvalidHeader(
+            offset=block_start,
+            reason="truncated PCAPNG Decryption Secrets Block header",
+          )
+        }
+        let secrets_type = body.read_u32(le)
+        let secrets_len_u = body.read_u32(le)
+        let rem_u = body.remaining().reinterpret_as_uint()
+        if secrets_len_u > rem_u {
+          raise @bin.ParseError::InvalidHeader(
+            offset=block_start,
+            reason="PCAPNG DSB secrets_len (\{secrets_len_u}) exceeds block body (\{rem_u})",
+          )
+        }
+        let secrets_len = secrets_len_u.reinterpret_as_int()
+        let secrets_bytes = body.read_bytes(secrets_len)
+        let pad = align4(secrets_len) - secrets_len
+        if pad > 0 {
+          if body.remaining() < pad {
+            raise @bin.ParseError::InvalidHeader(
+              offset=block_start,
+              reason="PCAPNG DSB missing 32-bit alignment padding",
+            )
+          }
+          body.skip(pad)
+        }
+        let _ = parse_options(body, le)
+        if secrets_type == dsb_secrets_type_tlsk && secrets_len > 0 {
+          let chunk = decode_utf8_lossy(secrets_bytes)
+          if has_keylog &&
+            !keylog_ends_nl &&
+            chunk.length() > 0 &&
+            secrets_bytes[0] != b'\x0a' {
+            keylog_sb.write_char('\n')
+          }
+          keylog_sb.write_string(chunk)
+          has_keylog = true
+          keylog_ends_nl = secrets_bytes[secrets_len - 1] == b'\x0a'
+        }
+      }
       _ => () // Skip ISB, Name Resolution Block, Custom Blocks cleanly
     }
   }
-  { sections, interfaces, packets, }
+  { sections, interfaces, packets, embedded_keylog: keylog_sb.to_string(), }
+}
+
+///|
+/// Extract any embedded IETF PCAPNG Decryption Secrets Block (`0x0000000A`, `TLSK`)
+/// TLS keylog from raw capture bytes. Returns `""` if absent or not a valid PCAPNG.
+pub fn extract_dsb_keylog(data : Bytes) -> String {
+  if !is_pcapng(data) {
+    return ""
+  }
+  let res : Result[PcapngCapture, @bin.ParseError] = Ok(parse_pcapng(data)) catch {
+    e => Err(e)
+  }
+  match res {
+    Ok(cap) => cap.embedded_keylog
+    Err(_) => ""
+  }
 }
 
 ///|
@@ -389,14 +551,32 @@ fn write_opt_end(w : @bin.ByteWriter) -> Unit {
 }
 
 ///|
+fn write_dsb_block(out : @bin.ByteWriter, dsb_keylog : String) -> Unit {
+  let secret_bytes = encode_utf8_bytes(dsb_keylog)
+  let slen = secret_bytes.length()
+  let pad = align4(slen) - slen
+  let dsb = @bin.ByteWriter::new(capacity=8 + slen + pad)
+  dsb.write_u32_le(dsb_secrets_type_tlsk)
+  dsb.write_u32_le(slen.reinterpret_as_uint())
+  dsb.write_bytes(secret_bytes)
+  dsb.write_zeros(pad)
+  write_block(out, dsb_block_type, dsb.to_bytes())
+}
+
+///|
 /// Write normalized packets into a valid little-endian PCAPNG file with nanosecond precision.
+/// When `dsb_keylog` is non-empty, emits an IETF `0x0000000A` (`TLSK`) Decryption Secrets Block
+/// before packets so Wireshark and MoonShark auto-decrypt the single `.pcapng` file.
 pub fn write_pcapng(
   packets : Array[@pcap.RawPacket],
   link_type~ : @pcap.LinkType = Ethernet,
   if_name~ : String = "eth0",
   user_appl~ : String = "MoonShark/0.1",
+  dsb_keylog~ : String = "",
 ) -> Bytes {
-  let out = @bin.ByteWriter::new(capacity=256 + packets.length() * 128)
+  let out = @bin.ByteWriter::new(
+    capacity=256 + dsb_keylog.length() + packets.length() * 128,
+  )
   // 1. Section Header Block
   let shb = @bin.ByteWriter::new(capacity=64)
   shb.write_u32_le(0x1A2B3C4DU)
@@ -420,6 +600,11 @@ pub fn write_pcapng(
   idb.write_zeros(3)
   write_opt_end(idb)
   write_block(out, 0x00000001U, idb.to_bytes())
+
+  // 2b. Optional IETF Decryption Secrets Block (0x0000000A, TLSK)
+  if dsb_keylog.length() > 0 {
+    write_dsb_block(out, dsb_keylog)
+  }
 
   // 3. Enhanced Packet Blocks
   for pkt in packets {
@@ -451,6 +636,19 @@ pub fn write_pcapng(
 }
 
 ///|
+/// Write normalized packets into a self-decrypting PCAPNG file with an embedded
+/// IETF `0x0000000A` (`TLSK`) Decryption Secrets Block.
+pub fn write_pcapng_with_dsb(
+  packets : Array[@pcap.RawPacket],
+  dsb_keylog : String,
+  link_type~ : @pcap.LinkType = Ethernet,
+  if_name~ : String = "eth0",
+  user_appl~ : String = "MoonShark/0.1",
+) -> Bytes {
+  write_pcapng(packets, link_type~, if_name~, user_appl~, dsb_keylog~)
+}
+
+///|
 /// Auto-detect classic PCAP or PCAPNG and return a unified capture representation.
 pub fn parse_any_capture(data : Bytes) -> UnifiedCapture raise @bin.ParseError {
   if is_pcapng(data) {
@@ -460,6 +658,7 @@ pub fn parse_any_capture(data : Bytes) -> UnifiedCapture raise @bin.ParseError {
       sections: ng.sections,
       interfaces: ng.interfaces,
       packets: ng.packets,
+      embedded_keylog: ng.embedded_keylog,
     }
   } else if @pcap.is_classic_pcap(data) {
     let classic = @pcap.parse_pcap(data)
@@ -480,6 +679,7 @@ pub fn parse_any_capture(data : Bytes) -> UnifiedCapture raise @bin.ParseError {
       sections: [],
       interfaces: [iface],
       packets: classic.packets,
+      embedded_keylog: "",
     }
   } else {
     raise @bin.ParseError::UnsupportedFormat(

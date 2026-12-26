@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MoonShark Studio v0.9.2 — 纯 MoonBit 零上传抓包解析与 QUIC / TLS 1.3 解密工作台</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d152a'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle'%3E%F0%9F%A6%88%3C/text%3E%3C/svg%3E" />
+  <title>MoonShark Studio v0.10.0 — 纯 MoonBit 零上传抓包解析与 QUIC / HTTP/3 / TLS 1.3 解密工作台</title>
   <style>
     :root {
       --bg: #090e1c;
@@ -109,7 +110,7 @@
       position: absolute;
       right: 0;
       top: calc(100% + 6px);
-      min-width: 196px;
+      min-width: 248px;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -203,8 +204,10 @@
     .drop-zone:hover, .drop-zone.drag { background: rgba(56, 189, 248, 0.16); }
 
     .filter-wrap { display: flex; gap: 6px; flex: 1; min-width: 280px; }
+    .filter-input-box { position: relative; flex: 1; display: flex; min-width: 180px; }
     .filter-input {
       flex: 1;
+      width: 100%;
       background: var(--input-bg);
       color: var(--text);
       border: 1px solid var(--border);
@@ -216,6 +219,58 @@
     }
     .filter-input:focus { border-color: var(--accent); }
     .filter-input.error { border-color: var(--crit); }
+    .ac-dropdown {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      max-height: 248px;
+      overflow-y: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 4px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.48);
+      z-index: 85;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    [data-theme="light"] .ac-dropdown { box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16); }
+    .ac-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 5px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--text);
+    }
+    .ac-item:hover, .ac-item.active { background: rgba(56, 189, 248, 0.16); }
+    [data-theme="light"] .ac-item:hover, [data-theme="light"] .ac-item.active { background: rgba(2, 132, 199, 0.12); }
+    .ac-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .ac-token { font-family: var(--mono); font-weight: 600; color: var(--accent); white-space: nowrap; }
+    .ac-tag {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .ac-hint {
+      font-size: 11.5px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: right;
+    }
     .filter-err { color: var(--crit); font-size: 12px; font-family: var(--mono); }
     .ast-bar {
       font-family: var(--mono);
@@ -318,12 +373,33 @@
     /* Main Workspace: True IDE Split-Pane Workbench */
     main { flex: 1; padding: 12px 20px 14px; display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: auto; }
     .grid-packets {
+      --pkt-top-pct: 40%;
       display: grid;
-      grid-template-rows: minmax(150px, 40%) minmax(210px, 60%);
-      gap: 12px;
+      grid-template-rows: minmax(120px, var(--pkt-top-pct)) 8px minmax(180px, 1fr);
+      gap: 0;
       flex: 1;
-      min-height: 370px;
+      min-height: 0;
     }
+    .splitter {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      touch-action: none;
+      z-index: 5;
+    }
+    .splitter::after {
+      content: "";
+      border-radius: 999px;
+      background: var(--border);
+      transition: background 0.14s, transform 0.14s;
+    }
+    .splitter-h { cursor: row-resize; height: 8px; }
+    .splitter-h::after { width: 42px; height: 3px; }
+    .splitter-v { cursor: col-resize; width: 8px; }
+    .splitter-v::after { width: 3px; height: 42px; }
+    .splitter:hover::after, .splitter.dragging::after { background: var(--accent); }
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -386,6 +462,11 @@
     }
     .p-HTTP { background: rgba(52, 211, 153, 0.2); color: #10b981; }
     .p-HTTP2 { background: rgba(16, 185, 129, 0.24); color: #059669; }
+    .p-HTTP3 {
+      background: rgba(6, 182, 212, 0.24);
+      color: #22d3ee;
+      border: 1px solid rgba(34, 211, 238, 0.45);
+    }
     .p-gRPC { background: rgba(6, 182, 212, 0.22); color: #22d3ee; }
     .p-DNS { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
     .p-DHCP { background: rgba(232, 121, 249, 0.22); color: #d946ef; }
@@ -417,6 +498,14 @@
       min-height: 0;
       height: 100%;
     }
+    .detail-split-resizable {
+      --detail-left-pct: 48%;
+      display: grid;
+      grid-template-columns: minmax(260px, var(--detail-left-pct)) 8px minmax(360px, 1fr);
+      gap: 0;
+      min-height: 0;
+      height: 100%;
+    }
     .visual-grid {
       display: grid;
       grid-template-columns: 1.55fr 1fr;
@@ -426,8 +515,9 @@
     @media (max-width: 1024px) {
       body { height: auto; min-height: 100vh; overflow: auto; }
       main { overflow: visible; }
-      .grid-packets { flex: none; height: auto; grid-template-rows: minmax(220px, 38vh) auto; }
-      .detail-split, .visual-grid { grid-template-columns: 1fr; height: auto; }
+      .splitter { display: none; }
+      .grid-packets { flex: none; height: auto; grid-template-rows: minmax(220px, 38vh) auto; gap: 12px; }
+      .detail-split, .detail-split-resizable, .visual-grid { grid-template-columns: 1fr; height: auto; gap: 12px; }
     }
 
     .layer-box {
@@ -440,7 +530,7 @@
     .layer-title { font-weight: 600; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .layer-fields { margin-top: 6px; padding-left: 12px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
     .field-row { display: flex; align-items: baseline; gap: 6px; margin: 2px 0; line-height: 1.45; }
-    .field-row span.k { color: var(--accent); }
+    .field-row span.k { color: var(--accent); white-space: nowrap; flex-shrink: 0; }
     .field-val { color: var(--text); word-break: break-all; }
     .field-filter-btn {
       background: transparent;
@@ -455,6 +545,75 @@
       flex-shrink: 0;
     }
     .field-row:hover .field-filter-btn { opacity: 1; border-color: rgba(56, 189, 248, 0.4); color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+
+    /* Smart JSON Pretty-Printer Card */
+    .json-card {
+      margin-top: 7px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--svg-bg);
+      overflow: hidden;
+    }
+    [data-theme="light"] .layer-box .json-card { background: #f8fafc; border-color: #cbd5e1; }
+    .json-card-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 8px;
+      background: rgba(56, 189, 248, 0.08);
+      border-bottom: 1px solid var(--border-soft);
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+    .json-toggle-btn {
+      background: transparent;
+      border: none;
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+    }
+    .json-copy-btn {
+      background: rgba(52, 211, 153, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.42);
+      color: #34d399;
+      border-radius: 5px;
+      padding: 1px 7px;
+      font-size: 10.5px;
+      cursor: pointer;
+      font-family: var(--mono);
+    }
+    [data-theme="light"] .layer-box .json-copy-btn { color: #047857; border-color: rgba(5, 150, 105, 0.45); }
+    .json-copy-btn:hover { background: rgba(52, 211, 153, 0.26); }
+    .json-pre {
+      margin: 0;
+      padding: 7px 10px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.48;
+      max-height: 200px;
+      overflow: auto;
+      white-space: pre;
+      color: #cbd5e1;
+    }
+    .json-card.collapsed .json-pre { display: none; }
+    .json-card.collapsed .json-card-hdr { border-bottom: none; }
+    .json-key { color: #7dd3fc; }
+    .json-str { color: #6ee7b7; }
+    .json-num { color: #fbbf24; }
+    .json-bool { color: #c084fc; font-weight: 600; }
+    .json-null { color: #94a3b8; font-style: italic; }
+    [data-theme="light"] .layer-box .json-pre { color: #334155; }
+    [data-theme="light"] .layer-box .json-key { color: #0369a1; }
+    [data-theme="light"] .layer-box .json-str { color: #047857; }
+    [data-theme="light"] .layer-box .json-num { color: #b45309; }
+    [data-theme="light"] .layer-box .json-bool { color: #6d28d9; }
+    [data-theme="light"] .layer-box .json-null { color: #64748b; }
+    .io-bucket { cursor: pointer; }
+    .io-bucket:hover rect.io-hit { fill: rgba(56, 189, 248, 0.14); }
 
     .curl-bar {
       margin: 8px 12px 4px;
@@ -534,6 +693,8 @@
       font-weight: 600;
     }
     [data-theme="light"] .p-HTTPS { background: rgba(5, 150, 105, 0.14); color: #047857; border-color: rgba(5, 150, 105, 0.42); }
+    [data-theme="light"] .p-HTTP3 { background: rgba(8, 145, 178, 0.14); color: #0e7490; border-color: rgba(8, 145, 178, 0.42); }
+    [data-theme="light"] .pill-purple { background: rgba(79, 70, 229, 0.12); color: #4338ca; border-color: rgba(79, 70, 229, 0.35); }
     [data-theme="light"] .btn-ok, [data-theme="light"] .btn-ok-fill { color: #047857 !important; }
     [data-theme="light"] header .btn-ok { color: #6ee7b7 !important; border-color: rgba(52, 211, 153, 0.6) !important; }
     [data-theme="light"] .grade-A { color: #047857; background: rgba(5, 150, 105, 0.14); border-color: rgba(5, 150, 105, 0.45); }
@@ -658,21 +819,22 @@
   <header>
     <div class="brand">
       <h1>🦈 MoonShark Studio</h1>
-      <span class="pill">v0.9.2</span>
-      <span class="pill pill-green">纯 MoonBit 零上传引擎 · 270 项测试</span>
+      <span class="pill">v0.10.0</span>
+      <span class="pill pill-green">纯 MoonBit 零上传引擎 · QUIC/H3 · Gzip · DSB</span>
     </div>
     <div class="row">
       <button class="action-btn btn-ok" id="exportFilteredBtn" title="按当前过滤表达式切包导出为新 .pcapng">✂ 切包 .pcapng</button>
       <div class="menu-wrap">
         <button class="action-btn" id="exportMenuBtn">⬇ 导出 ▾</button>
         <div class="menu-panel hidden" id="exportMenuPanel">
+          <button class="menu-item" id="exportDsbPcapngBtn">🔐 导出自解密 .pcapng (含 DSB 密钥)</button>
           <button class="menu-item" id="exportMdBtn">📝 Markdown 故障报告</button>
           <button class="menu-item" id="exportCsvBtn">📊 RFC 4180 CSV 表格</button>
           <button class="menu-item" id="exportMermaidBtn">🧜 复制 Mermaid 时序图</button>
           <button class="menu-item" id="downloadPcapBtn">📦 下载原始抓包文件</button>
         </div>
       </div>
-      <button class="action-btn" id="themeToggleBtn" title="切换暗色/亮色主题">🌓</button>
+      <button class="action-btn" id="themeToggleBtn" title="切换暗色/亮色主题 (快捷键 t)">🌓</button>
       <a class="action-btn" style="text-decoration:none" href="https://mooncakes.io/docs/xiang-ning-zi/moonshark" target="_blank">mooncakes.io ↗</a>
       <a class="action-btn" style="text-decoration:none" href="https://github.com/xiang-ning-zi/moonshark" target="_blank">GitHub ↗</a>
     </div>
@@ -682,7 +844,7 @@
     <div class="row" style="justify-content:space-between">
       <div class="row">
         <select id="sampleSelect" class="sample-select" aria-label="选择内置实战抓包"></select>
-        <button class="sample-btn hero-pill active" data-sid="quic_v1_http3_decrypted">🔓 QUIC 解密</button>
+        <button class="sample-btn hero-pill active" id="heroPillPrimary" data-sid="quic_v1_http3_decrypted">🔓 QUIC 解密</button>
         <button class="sample-btn hero-pill" data-sid="https_tls13_keylog_demo">🔑 HTTPS Keylog</button>
         <button class="sample-btn hero-pill" data-sid="tls_x509_hpack_ipfrag">📜 X.509+HPACK</button>
         <button class="sample-btn hero-pill" data-sid="security_pentest_exfil">🛡 红蓝渗透</button>
@@ -698,17 +860,22 @@
 
     <div class="row">
       <div class="filter-wrap">
-        <input
-          id="filterInput"
-          class="filter-input"
-          placeholder='Wireshark 或 tcpdump BPF 过滤：quic.decrypted || host 10.98.4.44 and tcp port 443'
-        />
+        <div class="filter-input-box">
+          <input
+            id="filterInput"
+            class="filter-input"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder='Wireshark 或 BPF 过滤（Ctrl+Space 补全）：http3 || http.gzip_decoded || tcp.port == 443'
+          />
+          <div id="filterAutocomplete" class="ac-dropdown hidden" role="listbox"></div>
+        </div>
         <button class="action-btn" id="applyFilterBtn">应用</button>
         <button class="action-btn" id="clearFilterBtn">清除</button>
       </div>
-      <button class="sample-btn quick-f" data-q="quic.decrypted == true || http || http2">🔓 解密/HTTP</button>
+      <button class="sample-btn quick-f" data-q="http3 || quic.decrypted == true || http.gzip_decoded == true">🔓 H3/Gzip/解密</button>
       <button class="sample-btn quick-f" data-q="frame.anomaly == true || tcp.flags.rst">🚨 TCP 异常</button>
-      <button class="sample-btn quick-f" data-q="x509 && (tls.cert.expired == true || tls.cert.self_signed == true || tls.weak == true)">📜 弱证书/TLS</button>
+      <button class="sample-btn quick-f" data-q="x509 && (tls.cert.weak_sig == true || tls.cert.expired == true || tls.cert.self_signed == true || tls.weak == true)">📜 弱证书/TLS</button>
       <button class="sample-btn quick-f" data-q="redis.is_error || pg.is_error || mysql.is_error">🗄 数据库报错</button>
       <span id="filterErr" class="filter-err"></span>
       <span id="filterAstBadge" class="ast-bar hidden"></span>
@@ -742,7 +909,7 @@
     </div>
   </section>
 
-  <div class="stats-bar" id="statsBar">正在加载纯 MoonBit v0.9.2 全套件解析与加密解密引擎...</div>
+  <div class="stats-bar" id="statsBar">正在加载纯 MoonBit v0.10.0 全套件解析与加密解密引擎...</div>
 
   <div class="tabs">
     <div class="tab-group">
@@ -752,7 +919,7 @@
       <div class="tab" data-tab="flows">🔀 TCP 流重组 (<span id="flowBadge">0</span>)</div>
       <div class="tab" data-tab="diff">⚖️ A/B 回归 Diff</div>
     </div>
-    <div class="kbd-hint">↑/↓ 切包 · / 聚焦过滤 · 点击字段 🔍 快速过滤</div>
+    <div class="kbd-hint">j/k ↑/↓ 切包 · 1-5 切页 · / 过滤 · d 明文 · t 主题</div>
   </div>
 
   <main>
@@ -780,7 +947,9 @@
         </div>
       </div>
 
-      <div class="detail-split">
+      <div class="splitter splitter-h" id="splitH" role="separator" aria-orientation="horizontal" title="拖动调整上下分栏高度（双击重置）"></div>
+
+      <div class="detail-split-resizable" id="detailSplit">
         <div class="card">
           <div class="card-hdr">
             <span>协议解析树（点击层联动高亮 · 点击 🔍 按字段过滤）</span>
@@ -795,6 +964,7 @@
           </div>
           <div class="table-scroll" id="layerTree"></div>
         </div>
+        <div class="splitter splitter-v" id="splitV" role="separator" aria-orientation="vertical" title="拖动调整协议树与十六进制视图宽度（双击重置）"></div>
         <div class="card">
           <div class="card-hdr">
             <div class="row" style="gap:6px">
@@ -828,7 +998,13 @@
       </div>
       <div style="display:flex;flex-direction:column;gap:14px">
         <div class="card">
-          <div class="card-hdr"><span>📈 数据包字节量时间分布</span></div>
+          <div class="card-hdr">
+            <span>📊 交互式 IO-Graph（时间桶吞吐与异常 · 点击柱体过滤）</span>
+            <div class="row" style="gap:4px">
+              <button class="hex-tab-btn active" id="ioMetricBytesBtn">字节 (B)</button>
+              <button class="hex-tab-btn" id="ioMetricPktsBtn">包数 (Pkts)</button>
+            </div>
+          </div>
           <div class="svg-wrap" id="timelineSvgWrap"></div>
         </div>
         <div class="card">
@@ -842,7 +1018,7 @@
         <div class="card">
           <div class="card-hdr"><span>⚡ 浏览器端 2,000 包单文件实时压测</span></div>
           <div class="bench-box">
-            <div>在浏览器端用纯 MoonBit 引擎动态生成 <strong>单个含 2,000 个混合协议数据包的 PCAPNG</strong>，完整执行 L2–L7 解码 + TCP 流重组 + 23 类诊断：</div>
+            <div>在浏览器端用纯 MoonBit 引擎动态生成 <strong>单个含 2,000 个混合协议数据包的 PCAPNG</strong>，完整执行 L2–L7 解码 + TCP 流重组 + 25 类诊断：</div>
             <button class="action-btn btn-ok" id="runBenchBtn" style="align-self:flex-start">▶ 运行 2,000 包全栈压测</button>
             <div id="benchResult" class="bench-result hidden"></div>
           </div>
@@ -851,7 +1027,7 @@
     </section>
 
     <section id="tab-diagnostics" class="card hidden">
-      <div class="card-hdr"><span>23 类网络故障、PKI/X.509 证书、数据库与安全威胁自动诊断（点击帧号直达）</span></div>
+      <div class="card-hdr"><span>25 类网络故障、QUIC/HTTP3、PKI/X.509 弱签名证书、数据库与安全威胁自动诊断（点击帧号直达）</span></div>
       <div class="table-scroll" id="diagList"></div>
     </section>
 
@@ -910,7 +1086,8 @@
   <div id="toast" class="toast hidden"></div>
 
   <script type="module">
-    import {
+    import * as engine from "./moonshark_engine.js";
+    const {
       list_samples_json,
       analyze_sample_json,
       analyze_hex_json,
@@ -925,7 +1102,7 @@
       run_synthetic_bench_json,
       diff_samples_json,
       diff_hex_json,
-    } from "./moonshark_engine.js";
+    } = engine;
 
     let currentSource = { kind: "sample", id: "quic_v1_http3_decrypted", hex: "" };
     let currentKeylog = "";
@@ -933,12 +1110,16 @@
     let selectedPktIndex = 0;
     let selectedLayerIdx = 1;
     let hexViewMode = "wire"; // "wire" | "plaintext"
+    let ioGraphMetric = "bytes"; // "bytes" | "packets"
     let diffLocalA = null;
     let diffLocalB = null;
     const flowDisplayMode = new Map();
+    const jsonCardPayloads = new Map();
+    let jsonCardSeq = 0;
 
     const sampleSelect = document.getElementById("sampleSelect");
     const filterInput = document.getElementById("filterInput");
+    const filterAutocomplete = document.getElementById("filterAutocomplete");
     const filterErr = document.getElementById("filterErr");
     const filterAstBadge = document.getElementById("filterAstBadge");
     const statsBar = document.getElementById("statsBar");
@@ -965,6 +1146,7 @@
       {
         label: "🔓 加密解密与深度协议",
         items: [
+          { id: "quic_http3_dsb_gzip_demo", label: "🔐 内嵌 DSB 自解密：QUIC 1-RTT HTTP/3 + Gzip JSON" },
           { id: "quic_v1_http3_decrypted", label: "RFC 9001 QUIC v1/HTTP3 解密 + VXLAN" },
           { id: "https_tls13_keylog_demo", label: "RFC 8446 TLS 1.3 HTTPS + SSLKEYLOGFILE 解密" },
           { id: "tls_x509_hpack_ipfrag", label: "X.509 证书链 + HPACK HTTP/2 + IPv4 分片" },
@@ -1004,6 +1186,7 @@
       HTTPS: "#34d399",
       HTTP: "#10b981",
       HTTP2: "#059669",
+      HTTP3: "#22d3ee",
       gRPC: "#22d3ee",
       DNS: "#38bdf8",
       DHCP: "#e879f9",
@@ -1048,6 +1231,119 @@
       return out;
     }
 
+    const utf8Decoder = typeof TextDecoder !== "undefined" ? new TextDecoder("utf-8", { fatal: false }) : null;
+    function hexToUtf8(hex) {
+      if (!hex) return "";
+      const bytes = hexToBytes(hex);
+      if (utf8Decoder) return utf8Decoder.decode(bytes);
+      let s = "";
+      for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+      return s;
+    }
+
+    function tryParseJsonCandidate(rawText) {
+      if (!rawText || typeof rawText !== "string") return null;
+      const tryDirect = (candidate) => {
+        const t = candidate.trim();
+        if (!t || (t[0] !== "{" && t[0] !== "[")) return null;
+        try {
+          const parsed = JSON.parse(t);
+          if (parsed && typeof parsed === "object") {
+            return { parsed, formatted: JSON.stringify(parsed, null, 2) };
+          }
+        } catch (_) {}
+        return null;
+      };
+      const direct = tryDirect(rawText);
+      if (direct) return direct;
+      // Extract HTTP body after header delimiter (\r\n\r\n or \n\n)
+      const sepMatch = rawText.match(/\r?\n\r?\n/);
+      if (sepMatch && sepMatch.index !== undefined) {
+        let body = rawText.slice(sepMatch.index + sepMatch[0].length).trim();
+        const directBody = tryDirect(body);
+        if (directBody) return directBody;
+        // Strip single chunked-transfer framing if present (hex size + CRLF + JSON + CRLF + 0)
+        const chunkMatch = body.match(/^[0-9a-fA-F]+\r?\n([\s\S]*?)(?:\r?\n0\r?\n|$)/);
+        if (chunkMatch) {
+          const chunkJson = tryDirect(chunkMatch[1]);
+          if (chunkJson) return chunkJson;
+        }
+      }
+      return null;
+    }
+
+    function highlightJsonHtml(formatted) {
+      const tokenRe = /("(?:\\u[0-9a-fA-F]{4}|\\[^u]|[^\\"])*"(?:\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
+      let out = "";
+      let lastIdx = 0;
+      let m;
+      while ((m = tokenRe.exec(formatted)) !== null) {
+        if (m.index > lastIdx) out += esc(formatted.slice(lastIdx, m.index));
+        const tok = m[0];
+        let cls = "json-num";
+        if (tok[0] === '"') {
+          if (tok.endsWith(":")) {
+            const colonIdx = tok.lastIndexOf(":");
+            out += `<span class="json-key">${esc(tok.slice(0, colonIdx))}</span>${esc(tok.slice(colonIdx))}`;
+            lastIdx = tokenRe.lastIndex;
+            continue;
+          }
+          cls = "json-str";
+        } else if (tok === "true" || tok === "false") {
+          cls = "json-bool";
+        } else if (tok === "null") {
+          cls = "json-null";
+        }
+        out += `<span class="${cls}">${esc(tok)}</span>`;
+        lastIdx = tokenRe.lastIndex;
+      }
+      if (lastIdx < formatted.length) out += esc(formatted.slice(lastIdx));
+      return out;
+    }
+
+    function renderJsonPrettyCard(jsonResult) {
+      const id = `jc-${++jsonCardSeq}`;
+      jsonCardPayloads.set(id, jsonResult.formatted);
+      const lines = jsonResult.formatted.split("\n").length;
+      const collapsed = lines > 16;
+      return `
+        <div class="json-card ${collapsed ? "collapsed" : ""}" data-jcid="${id}">
+          <div class="json-card-hdr">
+            <button type="button" class="json-toggle-btn" data-jcid="${id}">${collapsed ? "▸" : "▾"} JSON 预览 (${lines} 行 · ${jsonResult.formatted.length} B)</button>
+            <button type="button" class="json-copy-btn" data-jcid="${id}">📋 复制 JSON</button>
+          </div>
+          <pre class="json-pre">${highlightJsonHtml(jsonResult.formatted)}</pre>
+        </div>`;
+    }
+
+    function bindJsonCardEvents(container) {
+      container.querySelectorAll(".json-card").forEach((card) => {
+        card.onclick = (e) => e.stopPropagation();
+      });
+      container.querySelectorAll(".json-toggle-btn").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const card = btn.closest(".json-card");
+          if (!card) return;
+          const isCollapsed = card.classList.toggle("collapsed");
+          btn.textContent = btn.textContent.replace(/^[▸▾]/, isCollapsed ? "▸" : "▾");
+        };
+      });
+      container.querySelectorAll(".json-copy-btn").forEach((btn) => {
+        btn.onclick = async (e) => {
+          e.stopPropagation();
+          const txt = jsonCardPayloads.get(btn.dataset.jcid);
+          if (!txt) return;
+          try {
+            await navigator.clipboard.writeText(txt);
+            showToast("✅ 已复制格式化 JSON！");
+          } catch (_) {
+            showToast("JSON 复制失败，请手动选中复制");
+          }
+        };
+      });
+    }
+
     function formatSpacedHex(hex) {
       let out = "";
       for (let i = 0; i < hex.length; i += 2) {
@@ -1089,6 +1385,20 @@
         const n = parseInt(v, 10);
         return Number.isFinite(n) ? `quic.pn == ${n}` : null;
       }
+      if (k === "Stream ID" && (ln.startsWith("QUIC") || ln.startsWith("HTTP/3"))) {
+        const n = parseInt(v, 10);
+        return Number.isFinite(n) ? `quic.stream_id == ${n}` : null;
+      }
+      if (k === "Packet Type" && ln.startsWith("QUIC") && /1-rtt|short/i.test(String(v))) {
+        return "quic.encrypted_1rtt == true";
+      }
+      if (k === "Gzip Decompressed" && ln.startsWith("HTTP")) return "http.gzip_decoded == true";
+      if ((k === "Method" || k === "QPACK :method") && ln.startsWith("HTTP/3")) return `http3.method == ${quoteFilterVal(v)}`;
+      if ((k === "Path" || k === "QPACK :path") && ln.startsWith("HTTP/3")) return `http3.path == ${quoteFilterVal(v)}`;
+      if ((k === "Status" || k === "QPACK :status") && ln.startsWith("HTTP/3")) {
+        const n = parseInt(v, 10);
+        return Number.isFinite(n) ? `http3.status == ${n}` : null;
+      }
       if (k === "Method") return `http.method == ${quoteFilterVal(v)}`;
       if (k === "URI") return `http.uri == ${quoteFilterVal(v)}`;
       if (k.toLowerCase() === "host" && ln.startsWith("HTTP")) return `http.host == ${quoteFilterVal(v)}`;
@@ -1103,6 +1413,7 @@
         const n = parseInt(v, 10);
         return Number.isFinite(n) ? `http2.status == ${n}` : null;
       }
+      if (k === "Weak Signature" && ln.startsWith("X.509")) return `tls.cert.weak_sig == ${v}`;
       if (k === "Self-Signed" && ln.startsWith("X.509")) return `tls.cert.self_signed == ${v}`;
       if (k === "Is CA" && ln.startsWith("X.509")) return `tls.cert.is_ca == ${v}`;
       if (k === "SHA-256 Thumbprint" && ln.startsWith("X.509")) return `tls.cert.sha256 == ${quoteFilterVal(v)}`;
@@ -1173,8 +1484,22 @@
 
       if (!parsed.ok) {
         filterInput.classList.add("error");
+        const typoMatch = String(parsed.error || "").match(/unknown filter field '([^']+)'\s+—\s+did you mean '([^']+)'\?/i);
         const safeSug = `frame.info contains ${quoteFilterVal(q)}`;
-        filterErr.innerHTML = `${esc(parsed.error)} <button class="frame-chip" id="suggestFilterBtn" style="margin-left:6px">💡 改用关键字搜索：${esc(safeSug)}</button>`;
+        let fixHtml = "";
+        if (typoMatch) {
+          fixHtml += ` <button class="frame-chip" id="typoFixBtn" style="margin-left:6px;border-color:rgba(52,211,153,0.6);color:var(--ok)">💡 替换为 ${esc(typoMatch[2])}</button>`;
+        }
+        fixHtml += ` <button class="frame-chip" id="suggestFilterBtn" style="margin-left:6px">🔎 按摘要搜索</button>`;
+        filterErr.innerHTML = `${esc(parsed.error)}${fixHtml}`;
+        const typoBtn = document.getElementById("typoFixBtn");
+        if (typoBtn && typoMatch) {
+          typoBtn.onclick = () => {
+            const badEsc = typoMatch[1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            filterInput.value = q.replace(new RegExp(`\\b${badEsc}\\b`, "i"), typoMatch[2]);
+            runAnalysis();
+          };
+        }
         const sugBtn = document.getElementById("suggestFilterBtn");
         if (sugBtn) {
           sugBtn.onclick = () => {
@@ -1198,7 +1523,10 @@
 
       // Smart default packet focus for flagship decryption demos
       let defaultIdx = 0;
-      if (currentSource.kind === "sample" && currentSource.id === "quic_v1_http3_decrypted" && currentReport.packets.length > 2) {
+      if (currentSource.kind === "sample" && currentSource.id === "quic_http3_dsb_gzip_demo") {
+        const h3Idx = currentReport.packets.findIndex((p) => p.protocol === "HTTP3" || p.protocol === "HTTPS");
+        if (h3Idx >= 0) defaultIdx = h3Idx;
+      } else if (currentSource.kind === "sample" && currentSource.id === "quic_v1_http3_decrypted" && currentReport.packets.length > 2) {
         defaultIdx = 2;
       } else if (currentSource.kind === "sample" && currentSource.id === "https_tls13_keylog_demo") {
         const decIdx = currentReport.packets.findIndex((p) => p.protocol === "HTTPS");
@@ -1237,9 +1565,14 @@
     function renderAll() {
       const r = currentReport;
       if (!r) return;
+      jsonCardPayloads.clear();
       const protos = r.protocol_counts.map((x) => `${x.protocol}:${x.count}`).join(" · ");
       const gCls = gradeClass(r.health_grade || "A+");
+      const hasEmbeddedDsb = Boolean(r.has_embedded_dsb || r.dsb_keylog_present);
       const decTlsCount = r.packets.filter((p) => p.decrypted_hex && p.protocol !== "QUIC").length;
+      const dsbBadge = hasEmbeddedDsb
+        ? '<span class="pill pill-purple">🔐 内嵌 DSB 密钥已自动解密</span>'
+        : "";
       const keyBadge = currentKeylog.trim()
         ? (decTlsCount > 0
             ? `<span class="pill pill-green">🔓 已解密 ${decTlsCount} 帧 TLS 1.3</span>`
@@ -1247,6 +1580,7 @@
         : "";
       statsBar.innerHTML = `
         <span class="grade-badge ${gCls}">健康评级 ${esc(r.health_grade)} (${r.health_score}/100)</span>
+        ${dsbBadge}
         ${keyBadge}
         <span>格式：<strong>${esc(r.format)}</strong></span>
         <span>匹配包：<strong>${r.matched_packets} / ${r.total_packets}</strong></span>
@@ -1261,7 +1595,7 @@
 
       if (r.packets.length === 0) {
         const curQ = filterInput.value.trim();
-        const knownProtos = new Set(["tcp", "udp", "http", "http2", "https", "dns", "tls", "quic", "grpc", "redis", "pg", "mysql", "mqtt", "ssh", "dhcp", "arp", "icmp", "icmpv6", "ws", "vxlan", "x509", "ip", "ipv6"]);
+        const knownProtos = new Set(["tcp", "udp", "http", "http2", "http3", "https", "dns", "tls", "quic", "grpc", "redis", "pg", "mysql", "mqtt", "ssh", "dhcp", "arp", "icmp", "icmpv6", "ws", "vxlan", "x509", "ip", "ipv6"]);
         const offerKw = curQ.length > 0 && !knownProtos.has(curQ.toLowerCase()) && !/[=<>!&|.]|\bcontains\b/i.test(curQ);
         const kwExpr = offerKw ? `frame.info contains ${quoteFilterVal(curQ)}` : "";
         packetTbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:28px;color:var(--muted)">
@@ -1309,7 +1643,7 @@
       renderPacketDetail();
       renderSequenceDiagram();
       renderTopologyGraph();
-      renderTimelineSparkline();
+      renderIoGraph();
       renderProtoBars();
       renderStatsCard();
       renderDiagnostics();
@@ -1372,8 +1706,14 @@
 
       layerTree.innerHTML = pkt.layers
         .map((l, i) => {
+          let layerJson = null;
+          const isPayloadLayer = /^(HTTP|WebSocket)/i.test(l.name) || l.name.includes("Decrypted");
           const fieldsHtml = l.fields
             .map((f) => {
+              if (!layerJson && (f.k === "Body Preview" || f.k === "Payload" || isPayloadLayer)) {
+                const cand = tryParseJsonCandidate(f.v);
+                if (cand) layerJson = cand;
+              }
               const expr = buildFieldFilter(l.name, f.k, f.v);
               const btn = expr
                 ? `<button class="field-filter-btn" data-expr="${esc(expr)}" title="按此字段过滤：${esc(expr)}">🔍</button>`
@@ -1381,16 +1721,29 @@
               return `<div class="field-row">${btn}<span class="k">${esc(f.k)}:</span> <span class="field-val">${esc(f.v)}</span></div>`;
             })
             .join("");
+          // Fallback: parse full untruncated JSON body from decrypted_hex or wire layer slice
+          if (!layerJson && isPayloadLayer) {
+            if (pkt.decrypted_hex && l.name.includes("Decrypted")) {
+              layerJson = tryParseJsonCandidate(hexToUtf8(pkt.decrypted_hex));
+            }
+            if (!layerJson && pkt.hex && l.length > 0) {
+              const sliceHex = pkt.hex.slice(l.offset * 2, (l.offset + l.length) * 2);
+              layerJson = tryParseJsonCandidate(hexToUtf8(sliceHex));
+            }
+          }
+          const jsonHtml = layerJson ? renderJsonPrettyCard(layerJson) : "";
           return `
             <div class="layer-box ${i === selectedLayerIdx ? "active-layer" : ""}" data-lidx="${i}">
               <div class="layer-title">
                 <span>▸ ${esc(l.name)} — ${esc(l.summary)}</span>
                 <span style="font-size:11px;color:var(--muted)">[${l.offset}..${l.offset + l.length})</span>
               </div>
-              <div class="layer-fields">${fieldsHtml}</div>
+              <div class="layer-fields">${fieldsHtml}${jsonHtml}</div>
             </div>`;
         })
         .join("");
+
+      bindJsonCardEvents(layerTree);
 
       layerTree.querySelectorAll(".field-filter-btn").forEach((btn) => {
         btn.onclick = (e) => {
@@ -1457,7 +1810,7 @@
             const ch = b >= 0x20 && b <= 0x7e ? esc(String.fromCharCode(b)) : ".";
             asciiPart += `<span class="${cls}">${ch}</span>`;
           } else {
-            hexPart += "   ";
+            hexPart += '<span class="hb">  </span> ';
           }
         }
         lines.push(`${addr}  ${hexPart} |${asciiPart}|`);
@@ -1607,37 +1960,142 @@
       });
     }
 
-    function renderTimelineSparkline() {
+    function formatBytesCompact(b) {
+      if (b >= 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(1)}M`;
+      if (b >= 1024) return `${(b / 1024).toFixed(1)}K`;
+      return `${b}B`;
+    }
+
+    function renderIoGraph() {
       const pkts = currentReport.packets;
+      const bytesBtn = document.getElementById("ioMetricBytesBtn");
+      const pktsBtn = document.getElementById("ioMetricPktsBtn");
+      if (bytesBtn && pktsBtn) {
+        bytesBtn.classList.toggle("active", ioGraphMetric === "bytes");
+        pktsBtn.classList.toggle("active", ioGraphMetric === "packets");
+      }
       if (pkts.length === 0) {
         timelineSvgWrap.innerHTML = '<div style="padding:10px;color:#94a3b8">无数据包</div>';
         return;
       }
       const anomFrames = getAnomalousFrameSet();
-      const W = 420, H = 128, padL = 34, padR = 12, padT = 14, padB = 22;
-      const maxBytes = Math.max(64, ...pkts.map((p) => p.captured_len));
-      const bw = Math.max(4, Math.min(22, (W - padL - padR) / pkts.length - 2));
-      const step = (W - padL - padR) / pkts.length;
-      let svg = `<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="font-family:var(--mono)">`;
-      svg += `<line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#334155" />`;
-      svg += `<text x="4" y="${padT + 6}" fill="#94a3b8" font-size="9.5">${maxBytes}B</text>`;
-      svg += `<text x="4" y="${H - padB}" fill="#94a3b8" font-size="9.5">0B</text>`;
-      pkts.forEach((p, i) => {
-        const bh = Math.max(4, (p.captured_len / maxBytes) * (H - padT - padB));
-        const x = padL + i * step + (step - bw) / 2;
-        const y = H - padB - bh;
+      const minMs = pkts.reduce((m, p) => Math.min(m, p.relative_ms), pkts[0].relative_ms);
+      const maxMs = pkts.reduce((m, p) => Math.max(m, p.relative_ms), pkts[0].relative_ms);
+      const spanMs = maxMs - minMs;
+      const bucketCount = spanMs > 0
+        ? Math.min(18, Math.max(6, Math.min(pkts.length, 14)))
+        : Math.min(12, pkts.length);
+
+      const buckets = Array.from({ length: bucketCount }, (_, i) => ({
+        startMs: spanMs > 0 ? minMs + (spanMs * i) / bucketCount : minMs,
+        endMs: spanMs > 0 ? minMs + (spanMs * (i + 1)) / bucketCount : maxMs,
+        totalBytes: 0,
+        anomBytes: 0,
+        totalPkts: 0,
+        anomPkts: 0,
+        frameIndices: [],
+      }));
+
+      pkts.forEach((p, idx) => {
+        const bi = spanMs > 0
+          ? Math.min(bucketCount - 1, Math.floor(((p.relative_ms - minMs) / spanMs) * bucketCount))
+          : Math.min(bucketCount - 1, Math.floor((idx / pkts.length) * bucketCount));
+        const b = buckets[bi];
         const isAnom = p.is_retransmission || p.is_out_of_order || p.is_zero_window || anomFrames.has(p.index);
-        const col = isAnom ? "#f87171" : (PROTO_COLORS[p.protocol] || "#38bdf8");
-        svg += `<rect class="ladder-row" data-fno="${p.index}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${col}"><title>#${p.index} ${p.protocol} ${p.captured_len}B (+${p.relative_ms.toFixed(1)}ms)</title></rect>`;
+        b.totalBytes += p.captured_len;
+        b.totalPkts += 1;
+        if (isAnom) {
+          b.anomBytes += p.captured_len;
+          b.anomPkts += 1;
+        }
+        b.frameIndices.push(p.index);
       });
-      svg += `<text x="${padL}" y="${H - 5}" fill="#94a3b8" font-size="9.5">Frame #${pkts[0].index}</text>`;
-      svg += `<text x="${W - padR}" y="${H - 5}" text-anchor="end" fill="#94a3b8" font-size="9.5">Frame #${pkts[pkts.length - 1].index} (${currentReport.duration_ms.toFixed(1)}ms)</text>`;
+
+      const W = 450, H = 152, padL = 44, padR = 12, padT = 18, padB = 26;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const valOf = (b) => (ioGraphMetric === "bytes" ? b.totalBytes : b.totalPkts);
+      const anomValOf = (b) => (ioGraphMetric === "bytes" ? b.anomBytes : b.anomPkts);
+      const maxVal = Math.max(1, ...buckets.map(valOf));
+      const slotW = plotW / bucketCount;
+      const barW = Math.max(8, Math.min(28, slotW - 5));
+
+      let svg = `<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="font-family:var(--mono)">`;
+      // Horizontal gridlines & Y-axis ticks
+      [0, 0.5, 1].forEach((frac) => {
+        const gy = padT + plotH * (1 - frac);
+        const tickVal = Math.round(maxVal * frac);
+        const tickLbl = ioGraphMetric === "bytes" ? formatBytesCompact(tickVal) : `${tickVal}`;
+        svg += `<line x1="${padL}" y1="${gy.toFixed(1)}" x2="${W - padR}" y2="${gy.toFixed(1)}" stroke="#243356" stroke-dasharray="${frac === 0 ? "" : "3 3"}" />`;
+        svg += `<text x="${padL - 5}" y="${(gy + 3).toFixed(1)}" text-anchor="end" fill="#8ea0c2" font-size="9.5">${esc(tickLbl)}</text>`;
+      });
+
+      // Legend
+      svg += `<rect x="${W - 156}" y="3" width="8" height="8" rx="2" fill="#38bdf8" />`;
+      svg += `<text x="${W - 144}" y="10.5" fill="#94a3b8" font-size="9.5">正常吞吐</text>`;
+      svg += `<rect x="${W - 84}" y="3" width="8" height="8" rx="2" fill="#f87171" />`;
+      svg += `<text x="${W - 72}" y="10.5" fill="#fca5a5" font-size="9.5">异常帧</text>`;
+
+      buckets.forEach((b, i) => {
+        const slotX = padL + i * slotW;
+        const barX = slotX + (slotW - barW) / 2;
+        const v = valOf(b);
+        const av = anomValOf(b);
+        const totalH = v > 0 ? Math.max(4, (v / maxVal) * plotH) : 0;
+        const anomH = av > 0 ? Math.max(4, (av / maxVal) * plotH) : 0;
+        const yTop = padT + plotH - totalH;
+        const tip = b.totalPkts > 0
+          ? `时间窗 ${b.startMs.toFixed(1)}~${b.endMs.toFixed(1)}ms | ${b.totalPkts} 包 · ${b.totalBytes}B | 异常 ${b.anomPkts} 帧 (#${b.frameIndices[0]}..#${b.frameIndices[b.frameIndices.length - 1]}) — 点击筛选`
+          : `时间窗 ${b.startMs.toFixed(1)}~${b.endMs.toFixed(1)}ms（无数据包）`;
+        svg += `<g class="io-bucket" data-bidx="${i}">`;
+        svg += `<rect class="io-hit" x="${slotX.toFixed(1)}" y="${padT}" width="${slotW.toFixed(1)}" height="${plotH}" rx="3" fill="transparent"><title>${esc(tip)}</title></rect>`;
+        if (totalH > 0) {
+          svg += `<rect x="${barX.toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${totalH.toFixed(1)}" rx="2.5" fill="#38bdf8" fill-opacity="0.88"><title>${esc(tip)}</title></rect>`;
+        }
+        if (anomH > 0) {
+          const anomY = padT + plotH - anomH;
+          svg += `<rect x="${barX.toFixed(1)}" y="${anomY.toFixed(1)}" width="${barW.toFixed(1)}" height="${anomH.toFixed(1)}" rx="2.5" fill="#f87171"><title>${esc(tip)}</title></rect>`;
+          svg += `<circle cx="${(barX + barW / 2).toFixed(1)}" cy="${Math.max(padT + 3, yTop - 4).toFixed(1)}" r="2.6" fill="#f87171" />`;
+        }
+        svg += `</g>`;
+      });
+
+      const midMs = minMs + spanMs / 2;
+      svg += `<text x="${padL}" y="${H - 7}" fill="#94a3b8" font-size="9.5">${minMs.toFixed(1)}ms</text>`;
+      if (spanMs > 0) {
+        svg += `<text x="${(padL + plotW / 2).toFixed(1)}" y="${H - 7}" text-anchor="middle" fill="#64748b" font-size="9.5">${midMs.toFixed(1)}ms</text>`;
+      }
+      svg += `<text x="${W - padR}" y="${H - 7}" text-anchor="end" fill="#94a3b8" font-size="9.5">${maxMs.toFixed(1)}ms (${pkts.length} pkts)</text>`;
       svg += `</svg>`;
       timelineSvgWrap.innerHTML = svg;
-      timelineSvgWrap.querySelectorAll(".ladder-row").forEach((r) => {
-        r.onclick = () => jumpToFrameNumber(Number(r.dataset.fno));
+
+      timelineSvgWrap.querySelectorAll(".io-bucket").forEach((g) => {
+        g.onclick = () => {
+          const b = buckets[Number(g.dataset.bidx)];
+          if (!b || b.frameIndices.length === 0) return;
+          if (b.frameIndices.length === 1) {
+            jumpToFrameNumber(b.frameIndices[0]);
+            showToast(`📊 已跳转至 Frame #${b.frameIndices[0]}`);
+            return;
+          }
+          const lo = b.frameIndices[0];
+          const hi = b.frameIndices[b.frameIndices.length - 1];
+          const isContiguous = b.frameIndices.every((fno, k) => fno === lo + k);
+          const expr = isContiguous
+            ? `frame.number >= ${lo} && frame.number <= ${hi}`
+            : `frame.number in {${b.frameIndices.join(", ")}}`;
+          filterInput.value = expr;
+          switchTab("packets");
+          runAnalysis();
+          showToast(`📊 IO-Graph 时间窗 [${b.startMs.toFixed(1)}~${b.endMs.toFixed(1)}ms]：筛选 ${b.totalPkts} 包 (#${lo}..#${hi})`);
+        };
       });
     }
+
+    const ioMetricBytesBtn = document.getElementById("ioMetricBytesBtn");
+    const ioMetricPktsBtn = document.getElementById("ioMetricPktsBtn");
+    if (ioMetricBytesBtn) ioMetricBytesBtn.onclick = () => { ioGraphMetric = "bytes"; if (currentReport) renderIoGraph(); };
+    if (ioMetricPktsBtn) ioMetricPktsBtn.onclick = () => { ioGraphMetric = "packets"; if (currentReport) renderIoGraph(); };
 
     function renderProtoBars() {
       const counts = [...currentReport.protocol_counts].sort((a, b) => b.count - a.count);
@@ -1690,14 +2148,22 @@
           const turns = f.stream_turns || [];
           const turnsHtml = turns.length === 0
             ? '<div style="color:#94a3b8;font-size:12px;padding:6px">该连接仅含握手/控制包，无应用层载荷数据。</div>'
-            : turns.map((t) => `
+            : turns.map((t) => {
+                let turnJsonHtml = "";
+                if (mode === "ascii") {
+                  const jCand = tryParseJsonCandidate(t.text) || tryParseJsonCandidate(hexToUtf8(t.hex));
+                  if (jCand) turnJsonHtml = renderJsonPrettyCard(jCand);
+                }
+                return `
                 <div class="turn-row ${t.is_client ? "turn-cli" : "turn-srv"}">
                   <div class="turn-meta">
                     <span>${t.is_client ? "🔴 Client → Server" : "🔵 Server → Client"} · Seq=${t.seq} · ${t.byte_len}B</span>
                     <span class="frame-chip" data-fno="${t.packet_index}">Frame #${t.packet_index}</span>
                   </div>
                   <div>${esc(mode === "hex" ? formatSpacedHex(t.hex) : t.text)}</div>
-                </div>`).join("");
+                  ${turnJsonHtml}
+                </div>`;
+              }).join("");
           return `
           <div class="flow-card">
             <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center">
@@ -1718,6 +2184,8 @@
           </div>`;
         })
         .join("");
+
+      bindJsonCardEvents(flowList);
 
       flowList.querySelectorAll(".frame-chip").forEach((el) => {
         el.onclick = () => jumpToFrameNumber(Number(el.dataset.fno));
@@ -1769,6 +2237,34 @@
       a.download = `${currentSource.id}_filtered_${res.matched}pkts.pcapng`;
       a.click();
       showToast(`✅ 已切包导出 .pcapng（共 ${res.matched} 个匹配数据包）`);
+    };
+
+    document.getElementById("exportDsbPcapngBtn").onclick = () => {
+      const [sid, hex, q, kl] = srcArgs();
+      const dsbFn = engine.export_filtered_pcapng_with_dsb_hex;
+      if (typeof dsbFn === "function") {
+        const res = JSON.parse(dsbFn(sid, hex, q, kl));
+        if (!res.ok) return showToast("自解密 .pcapng 导出失败：" + res.error);
+        const blob = new Blob([hexToBytes(res.hex)], { type: "application/octet-stream" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `${currentSource.id}_self_decrypting_${res.matched}pkts.pcapng`;
+        a.click();
+        showToast(
+          res.has_dsb
+            ? `🔐 已导出自解密 .pcapng（内嵌 TLSK DSB 密钥块 · ${res.matched} 包，Wireshark 打开自动解密）`
+            : `✅ 已导出 .pcapng（${res.matched} 包，当前无 TLS/QUIC 密钥可嵌入）`
+        );
+      } else {
+        const res = JSON.parse(export_filtered_pcapng_with_keylog_hex(sid, hex, q, kl));
+        if (!res.ok) return showToast("导出失败：" + res.error);
+        const blob = new Blob([hexToBytes(res.hex)], { type: "application/octet-stream" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `${currentSource.id}_filtered_${res.matched}pkts.pcapng`;
+        a.click();
+        showToast(`✅ 已导出 .pcapng（${res.matched} 包；当前引擎未启用 DSB 嵌入导出）`);
+      }
     };
 
     document.getElementById("exportMdBtn").onclick = async () => {
@@ -1883,15 +2379,25 @@
         const mbps = ((res.file_bytes / (1024 * 1024)) / (ms / 1000)).toFixed(2);
         box.textContent =
           `✅ 完成！单文件 PCAPNG (${(res.file_bytes / 1024).toFixed(1)} KiB) 含 ${res.packets.toLocaleString()} 个混合协议数据包\n` +
-          `⏱ 生成 + 全栈 L2–L7 解码 + TCP 重组 + 23 类安全诊断总耗时：${ms.toFixed(1)} ms\n` +
+          `⏱ 生成 + 全栈 L2–L7 解码 + TCP 重组 + 25 类安全诊断总耗时：${ms.toFixed(1)} ms\n` +
           `🚀 实测端到端吞吐：${pps.toLocaleString()} packets/sec  (${mbps} MiB/s) | 健康评级：${res.health_grade}`;
       }, 20);
     };
 
-    // Populate categorized <select> (all 15 samples) + A/B Diff selectors
+    // Populate categorized <select> + A/B Diff selectors
     const samples = JSON.parse(list_samples_json());
     const sampleById = new Map(samples.map((s) => [s.id, s]));
     const assignedIds = new Set();
+
+    // Auto-promote v0.10 flagship DSB + HTTP/3 + Gzip scenario when available in engine
+    const heroPrimary = document.getElementById("heroPillPrimary");
+    if (sampleById.has("quic_http3_dsb_gzip_demo")) {
+      currentSource.id = "quic_http3_dsb_gzip_demo";
+      if (heroPrimary) {
+        heroPrimary.dataset.sid = "quic_http3_dsb_gzip_demo";
+        heroPrimary.textContent = "🔐 DSB+H3+Gzip";
+      }
+    }
 
     for (const grp of SAMPLE_GROUPS) {
       const og = document.createElement("optgroup");
@@ -2028,47 +2534,397 @@
     document.getElementById("runDiffBtn").onclick = runStudioDiff;
     runStudioDiff();
 
+    // IDE Filter Autocomplete Dropdown (Wireshark fields + BPF keywords + operators)
+    const FILTER_AC_ITEMS = [
+      // v0.10 HTTP/3, QUIC 1-RTT, Gzip, X.509 weak-sig
+      { token: "http3", tag: "H3", hint: "RFC 9114 HTTP/3 流量 / HTTP/3 frames" },
+      { token: "http3.method", tag: "H3", hint: "HTTP/3 请求方法 (GET/POST)" },
+      { token: "http3.status", tag: "H3", hint: "HTTP/3 响应状态码 (QPACK :status)" },
+      { token: "http3.path", tag: "H3", hint: "HTTP/3 请求路径 (QPACK :path)" },
+      { token: "quic.stream_id", tag: "QUIC", hint: "QUIC STREAM 帧流 ID" },
+      { token: "quic.encrypted_1rtt", tag: "QUIC", hint: "是否为 QUIC 1-RTT 短包头加密帧" },
+      { token: "quic.decrypted", tag: "QUIC", hint: "是否已完成 RFC 9001 解密" },
+      { token: "quic.pn", tag: "QUIC", hint: "QUIC 解密后的 Packet Number" },
+      { token: "quic", tag: "QUIC", hint: "所有 QUIC 协议数据包" },
+      { token: "http.gzip_decoded", tag: "HTTP", hint: "是否触发 Gzip/Deflate 自动解压" },
+      { token: "tls.cert.weak_sig", tag: "X509", hint: "证书是否使用弱签名 (SHA-1/MD5)" },
+      // Core HTTP / HTTPS / HTTP/2
+      { token: "http", tag: "HTTP", hint: "HTTP/1.x 明文或解密后请求/响应" },
+      { token: "https", tag: "HTTPS", hint: "TLS 1.3 已解密的 HTTPS 流量" },
+      { token: "http.method", tag: "HTTP", hint: "HTTP 请求方法 (GET/POST/...)" },
+      { token: "http.status", tag: "HTTP", hint: "HTTP 响应状态码 (200/502/...)" },
+      { token: "http.uri", tag: "HTTP", hint: "HTTP 请求 URI 路径" },
+      { token: "http.host", tag: "HTTP", hint: "HTTP Host 请求头" },
+      { token: "http.chunked", tag: "HTTP", hint: "是否为 Chunked 分块传输" },
+      { token: "http2", tag: "H2", hint: "HTTP/2 帧流量" },
+      { token: "http2.method", tag: "H2", hint: "HTTP/2 HPACK :method" },
+      { token: "http2.status", tag: "H2", hint: "HTTP/2 HPACK :status" },
+      { token: "http2.path", tag: "H2", hint: "HTTP/2 HPACK :path" },
+      { token: "http2.authority", tag: "H2", hint: "HTTP/2 HPACK :authority" },
+      { token: "http2.type", tag: "H2", hint: "HTTP/2 帧类型 (HEADERS/DATA/GOAWAY)" },
+      { token: "http2.stream", tag: "H2", hint: "HTTP/2 Stream ID" },
+      { token: "http2.error", tag: "H2", hint: "HTTP/2 错误码名称" },
+      { token: "http2.header", tag: "H2", hint: "HTTP/2 解码后的任意头部" },
+      // TLS & X.509
+      { token: "tls", tag: "TLS", hint: "TLS 握手/记录流量" },
+      { token: "tls.sni", tag: "TLS", hint: "TLS ClientHello SNI 域名" },
+      { token: "tls.ja3", tag: "TLS", hint: "TLS 客户端 JA3 MD5 指纹" },
+      { token: "tls.ja4", tag: "TLS", hint: "TLS 客户端 JA4 现代指纹" },
+      { token: "tls.version", tag: "TLS", hint: "TLS 协商版本 (TLS 1.3 等)" },
+      { token: "tls.alert", tag: "TLS", hint: "TLS Alert 描述名称" },
+      { token: "tls.alert.level", tag: "TLS", hint: "TLS Alert 级别 (Fatal/Warning)" },
+      { token: "tls.weak", tag: "TLS", hint: "是否使用弱 TLS 版本或弱套件" },
+      { token: "tls.records", tag: "TLS", hint: "单包合并的 TLS 记录数" },
+      { token: "x509", tag: "X509", hint: "包含 X.509 证书的数据包" },
+      { token: "tls.cert.cn", tag: "X509", hint: "X.509 叶子证书 Subject CN" },
+      { token: "tls.cert.issuer", tag: "X509", hint: "X.509 证书颁发者 Issuer" },
+      { token: "tls.cert.san", tag: "X509", hint: "X.509 Subject Alternative Name" },
+      { token: "tls.cert.expired", tag: "X509", hint: "证书是否已过期" },
+      { token: "tls.cert.self_signed", tag: "X509", hint: "证书是否为自签名" },
+      { token: "tls.cert.is_ca", tag: "X509", hint: "证书是否含 CA 基本约束" },
+      { token: "tls.cert.key_bits", tag: "X509", hint: "公钥位数 (RSA/EC)" },
+      { token: "tls.cert.key_alg", tag: "X509", hint: "公钥算法名称" },
+      { token: "tls.cert.sha256", tag: "X509", hint: "证书 SHA-256 指纹" },
+      // TCP / UDP / IP / Frame
+      { token: "tcp", tag: "TCP", hint: "所有 TCP 分段" },
+      { token: "tcp.port", tag: "TCP", hint: "TCP 源或目的端口" },
+      { token: "tcp.srcport", tag: "TCP", hint: "TCP 源端口" },
+      { token: "tcp.dstport", tag: "TCP", hint: "TCP 目的端口" },
+      { token: "tcp.stream", tag: "TCP", hint: "TCP 流编号 (Flow ID)" },
+      { token: "tcp.flags.syn", tag: "TCP", hint: "TCP SYN 标志位" },
+      { token: "tcp.flags.ack", tag: "TCP", hint: "TCP ACK 标志位" },
+      { token: "tcp.flags.rst", tag: "TCP", hint: "TCP RST 复位标志位" },
+      { token: "tcp.flags.fin", tag: "TCP", hint: "TCP FIN 挥手标志位" },
+      { token: "tcp.flags.psh", tag: "TCP", hint: "TCP PSH 推送标志位" },
+      { token: "tcp.retrans", tag: "TCP", hint: "TCP 重传帧" },
+      { token: "tcp.ooo", tag: "TCP", hint: "TCP 乱序到达帧" },
+      { token: "tcp.zero_window", tag: "TCP", hint: "TCP 零窗口拥塞告警" },
+      { token: "tcp.window", tag: "TCP", hint: "TCP 接收窗口大小" },
+      { token: "tcp.len", tag: "TCP", hint: "TCP 载荷字节长度" },
+      { token: "tcp.checksum_valid", tag: "TCP", hint: "TCP 校验和是否有效" },
+      { token: "udp", tag: "UDP", hint: "所有 UDP 数据报" },
+      { token: "udp.port", tag: "UDP", hint: "UDP 源或目的端口" },
+      { token: "udp.srcport", tag: "UDP", hint: "UDP 源端口" },
+      { token: "udp.dstport", tag: "UDP", hint: "UDP 目的端口" },
+      { token: "ip.addr", tag: "IP", hint: "源或目的 IP（支持 CIDR 如 10.0.0.0/8）" },
+      { token: "ip.src", tag: "IP", hint: "源 IP 地址" },
+      { token: "ip.dst", tag: "IP", hint: "目的 IP 地址" },
+      { token: "ip.ttl", tag: "IP", hint: "IPv4 TTL / IPv6 Hop Limit" },
+      { token: "ip.frag", tag: "IP", hint: "是否为 IPv4 分片报文" },
+      { token: "ip.checksum_valid", tag: "IP", hint: "IPv4 首部校验和是否有效" },
+      { token: "frame.number", tag: "FRAME", hint: "数据包序号 (1-based)" },
+      { token: "frame.len", tag: "FRAME", hint: "数据包捕获字节长度" },
+      { token: "frame.protocol", tag: "FRAME", hint: "最高层协议名" },
+      { token: "frame.info", tag: "FRAME", hint: "摘要信息（配合 contains 搜索）" },
+      { token: "frame.anomaly", tag: "FRAME", hint: "任意 TCP 重传/乱序/零窗口异常" },
+      // DNS / DHCP / DB / Cloud / Infra
+      { token: "dns", tag: "DNS", hint: "DNS 查询与响应" },
+      { token: "dns.qry.name", tag: "DNS", hint: "DNS 查询域名" },
+      { token: "dns.rcode", tag: "DNS", hint: "DNS 响应码 (0=NOERROR, 3=NXDOMAIN)" },
+      { token: "dns.high_entropy", tag: "DNS", hint: "高熵 DNS 隐蔽隧道检测" },
+      { token: "dhcp", tag: "DHCP", hint: "DHCP DORA / NAK 流量" },
+      { token: "dhcp.type", tag: "DHCP", hint: "DHCP 消息类型" },
+      { token: "redis", tag: "DB", hint: "Redis RESP 流量" },
+      { token: "redis.cmd", tag: "DB", hint: "Redis 命令 (GET/SET/AUTH)" },
+      { token: "redis.is_error", tag: "DB", hint: "Redis 报错响应 (如 OOM)" },
+      { token: "pg", tag: "DB", hint: "PostgreSQL Wire 协议" },
+      { token: "pg.sqlstate", tag: "DB", hint: "PostgreSQL SQLSTATE 错误码 (40P01)" },
+      { token: "pg.is_error", tag: "DB", hint: "PostgreSQL ErrorResponse" },
+      { token: "mysql", tag: "DB", hint: "MySQL 协议流量" },
+      { token: "mysql.is_error", tag: "DB", hint: "MySQL ERR_Packet 报错" },
+      { token: "mqtt", tag: "IoT", hint: "MQTT 物联网消息" },
+      { token: "mqtt.cleartext_pwd", tag: "IoT", hint: "MQTT 明文密码泄漏" },
+      { token: "grpc", tag: "CLOUD", hint: "gRPC / Protobuf 消息" },
+      { token: "ssh", tag: "SSH", hint: "SSH 握手 Banner" },
+      { token: "ssh.legacy", tag: "SSH", hint: "旧版不安全 SSHv1 告警" },
+      { token: "vxlan", tag: "L2", hint: "RFC 7348 VXLAN 隧道封装" },
+      { token: "ws", tag: "WS", hint: "WebSocket 帧" },
+      { token: "arp", tag: "L2", hint: "ARP 地址解析报文" },
+      { token: "icmp", tag: "L3", hint: "ICMP 报文" },
+      { token: "ipv6", tag: "IP", hint: "IPv6 报文" },
+      // Classic tcpdump BPF keywords & operators
+      { token: "host ", tag: "BPF", hint: "BPF 按 IP 主机过滤 (host 10.12.0.21)" },
+      { token: "src net ", tag: "BPF", hint: "BPF 按源网段过滤 (src net 10.0.0.0/8)" },
+      { token: "tcp dst port ", tag: "BPF", hint: "BPF 按 TCP 目的端口过滤" },
+      { token: "udp port ", tag: "BPF", hint: "BPF 按 UDP 端口过滤" },
+      { token: "portrange ", tag: "BPF", hint: "BPF 端口范围 (portrange 80-443)" },
+      { token: "greater ", tag: "BPF", hint: "BPF 最小包长过滤 (greater 100)" },
+      { token: "less ", tag: "BPF", hint: "BPF 最大包长过滤 (less 200)" },
+      { token: "contains ", tag: "OP", hint: "字符串子串包含匹配" },
+      { token: "startswith ", tag: "OP", hint: "字符串前缀匹配" },
+      { token: "in {", tag: "OP", hint: "集合成员匹配 (tcp.port in {80, 443})" },
+    ];
+
+    let acMatches = [];
+    let acIndex = -1;
+    let acOpen = false;
+
+    function getCursorTokenRange() {
+      const val = filterInput.value;
+      const pos = filterInput.selectionStart ?? val.length;
+      let start = pos;
+      while (start > 0 && /[a-zA-Z0-9_.]/.test(val[start - 1])) start--;
+      let end = pos;
+      while (end < val.length && /[a-zA-Z0-9_.]/.test(val[end])) end++;
+      return { start, end, token: val.slice(start, pos) };
+    }
+
+    function closeAutocomplete() {
+      acOpen = false;
+      acIndex = -1;
+      acMatches = [];
+      filterAutocomplete.classList.add("hidden");
+      filterAutocomplete.innerHTML = "";
+    }
+
+    function renderAutocompleteList() {
+      if (acMatches.length === 0) {
+        closeAutocomplete();
+        return;
+      }
+      acOpen = true;
+      filterAutocomplete.innerHTML = acMatches
+        .map((item, idx) => `
+          <div class="ac-item ${idx === acIndex ? "active" : ""}" data-acidx="${idx}" role="option" aria-selected="${idx === acIndex}">
+            <div class="ac-left">
+              <span class="ac-tag">${esc(item.tag)}</span>
+              <span class="ac-token">${esc(item.token.trim())}</span>
+            </div>
+            <span class="ac-hint">${esc(item.hint)}</span>
+          </div>`)
+        .join("");
+      filterAutocomplete.classList.remove("hidden");
+      filterAutocomplete.querySelectorAll(".ac-item").forEach((el) => {
+        el.addEventListener("mousedown", (e) => {
+          e.preventDefault();
+          applyAutocompleteItem(Number(el.dataset.acidx));
+        });
+      });
+      const activeEl = filterAutocomplete.querySelector(".ac-item.active");
+      if (activeEl) activeEl.scrollIntoView({ block: "nearest" });
+    }
+
+    function updateAutocomplete(forceOpen = false) {
+      const { token } = getCursorTokenRange();
+      const q = token.toLowerCase();
+      if (!forceOpen && q.length === 0) {
+        closeAutocomplete();
+        return;
+      }
+      const prefixHits = [];
+      const subHits = [];
+      for (const item of FILTER_AC_ITEMS) {
+        const lt = item.token.trim().toLowerCase();
+        if (q.length === 0 || lt.startsWith(q)) {
+          prefixHits.push(item);
+        } else if (lt.includes(q) || item.hint.toLowerCase().includes(q)) {
+          subHits.push(item);
+        }
+      }
+      const combined = [...prefixHits, ...subHits].slice(0, 10);
+      if (!forceOpen && combined.length === 1 && combined[0].token.trim().toLowerCase() === q) {
+        closeAutocomplete();
+        return;
+      }
+      acMatches = combined;
+      acIndex = forceOpen && combined.length > 0 ? 0 : -1;
+      renderAutocompleteList();
+    }
+
+    function applyAutocompleteItem(idx) {
+      const item = acMatches[idx];
+      if (!item) return;
+      const { start, end } = getCursorTokenRange();
+      const val = filterInput.value;
+      const before = val.slice(0, start);
+      const after = val.slice(end);
+      filterInput.value = before + item.token + after;
+      const newPos = before.length + item.token.length;
+      filterInput.focus();
+      filterInput.setSelectionRange(newPos, newPos);
+      closeAutocomplete();
+    }
+
+    filterInput.addEventListener("input", () => updateAutocomplete(false));
+    filterInput.addEventListener("blur", () => setTimeout(closeAutocomplete, 120));
+    filterInput.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.code === "Space") {
+        e.preventDefault();
+        updateAutocomplete(true);
+        return;
+      }
+      if (acOpen) {
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          acIndex = (acIndex + 1) % acMatches.length;
+          renderAutocompleteList();
+          return;
+        }
+        if (e.key === "ArrowUp") {
+          e.preventDefault();
+          acIndex = acIndex <= 0 ? acMatches.length - 1 : acIndex - 1;
+          renderAutocompleteList();
+          return;
+        }
+        if (e.key === "Tab") {
+          e.preventDefault();
+          applyAutocompleteItem(acIndex >= 0 ? acIndex : 0);
+          return;
+        }
+        if (e.key === "Escape") {
+          e.preventDefault();
+          closeAutocomplete();
+          return;
+        }
+        if (e.key === "Enter") {
+          if (acIndex >= 0) {
+            e.preventDefault();
+            applyAutocompleteItem(acIndex);
+            return;
+          }
+          closeAutocomplete();
+          runAnalysis();
+          return;
+        }
+      } else if (e.key === "Enter") {
+        runAnalysis();
+      }
+    });
+
     // Quick filters
     document.querySelectorAll(".quick-f").forEach((btn) => {
       btn.onclick = () => {
+        closeAutocomplete();
         filterInput.value = btn.dataset.q;
         runAnalysis();
       };
     });
-    document.getElementById("applyFilterBtn").onclick = runAnalysis;
+    document.getElementById("applyFilterBtn").onclick = () => { closeAutocomplete(); runAnalysis(); };
     document.getElementById("clearFilterBtn").onclick = () => {
+      closeAutocomplete();
       filterInput.value = "";
       runAnalysis();
     };
-    filterInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") runAnalysis();
-    });
 
-    // Keyboard shortcuts
+    // Draggable Horizontal & Vertical Split-Pane Resizers
+    function initSplitters() {
+      const gridEl = document.getElementById("tab-packets");
+      const detailEl = document.getElementById("detailSplit");
+      const splitH = document.getElementById("splitH");
+      const splitV = document.getElementById("splitV");
+
+      if (splitH && gridEl) {
+        splitH.addEventListener("dblclick", () => {
+          gridEl.style.setProperty("--pkt-top-pct", "40%");
+          showToast("已重置上下分栏比例");
+        });
+        splitH.addEventListener("mousedown", (e) => {
+          e.preventDefault();
+          splitH.classList.add("dragging");
+          document.body.style.userSelect = "none";
+          document.body.style.cursor = "row-resize";
+          const rect = gridEl.getBoundingClientRect();
+          const onMove = (ev) => {
+            const pct = ((ev.clientY - rect.top) / Math.max(1, rect.height)) * 100;
+            const clamped = Math.max(20, Math.min(75, pct));
+            gridEl.style.setProperty("--pkt-top-pct", `${clamped.toFixed(1)}%`);
+          };
+          const onUp = () => {
+            splitH.classList.remove("dragging");
+            document.body.style.userSelect = "";
+            document.body.style.cursor = "";
+            window.removeEventListener("mousemove", onMove);
+            window.removeEventListener("mouseup", onUp);
+          };
+          window.addEventListener("mousemove", onMove);
+          window.addEventListener("mouseup", onUp);
+        });
+      }
+
+      if (splitV && detailEl) {
+        splitV.addEventListener("dblclick", () => {
+          detailEl.style.setProperty("--detail-left-pct", "48%");
+          showToast("已重置协议树 / 十六进制分栏比例");
+        });
+        splitV.addEventListener("mousedown", (e) => {
+          e.preventDefault();
+          splitV.classList.add("dragging");
+          document.body.style.userSelect = "none";
+          document.body.style.cursor = "col-resize";
+          const rect = detailEl.getBoundingClientRect();
+          const onMove = (ev) => {
+            const pct = ((ev.clientX - rect.left) / Math.max(1, rect.width)) * 100;
+            const clamped = Math.max(24, Math.min(62, pct));
+            detailEl.style.setProperty("--detail-left-pct", `${clamped.toFixed(1)}%`);
+          };
+          const onUp = () => {
+            splitV.classList.remove("dragging");
+            document.body.style.userSelect = "";
+            document.body.style.cursor = "";
+            window.removeEventListener("mousemove", onMove);
+            window.removeEventListener("mouseup", onUp);
+          };
+          window.addEventListener("mousemove", onMove);
+          window.addEventListener("mouseup", onUp);
+        });
+      }
+    }
+    initSplitters();
+
+    // Pro Keyboard Shortcuts (auto-disabled inside <input>/<textarea>/<select>)
+    const TAB_KEYS = ["packets", "visual", "diagnostics", "flows", "diff"];
+    function stepSelectedPacket(delta) {
+      if (!currentReport || currentReport.packets.length === 0) return;
+      const next = Math.max(0, Math.min(currentReport.packets.length - 1, selectedPktIndex + delta));
+      if (next === selectedPktIndex) return;
+      selectedPktIndex = next;
+      const pkt = currentReport.packets[selectedPktIndex];
+      selectedLayerIdx = pkt ? Math.max(0, pkt.layers.length - 1) : 0;
+      hexViewMode = pkt && pkt.decrypted_hex ? "plaintext" : "wire";
+      renderAll();
+    }
+
     document.addEventListener("keydown", (e) => {
-      if (document.activeElement === filterInput || document.activeElement === keylogTextarea) {
-        if (e.key === "Escape") {
-          if (document.activeElement === filterInput) {
+      const active = document.activeElement;
+      const tag = active && active.tagName;
+      const isEditing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (active && active.isContentEditable);
+      if (isEditing) {
+        if (e.key === "Escape" && !acOpen) {
+          if (active === filterInput) {
             filterInput.value = "";
             runAnalysis();
           }
-          document.activeElement.blur();
+          active.blur();
         }
         return;
       }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
       if (e.key === "/") {
         e.preventDefault();
         filterInput.focus();
-      } else if (e.key === "ArrowDown" && currentReport && currentReport.packets.length > 0) {
+      } else if (e.key === "ArrowDown" || e.key === "j") {
         e.preventDefault();
-        selectedPktIndex = Math.min(currentReport.packets.length - 1, selectedPktIndex + 1);
-        selectedLayerIdx = Math.max(0, currentReport.packets[selectedPktIndex].layers.length - 1);
-        renderAll();
-      } else if (e.key === "ArrowUp" && currentReport && currentReport.packets.length > 0) {
+        stepSelectedPacket(1);
+      } else if (e.key === "ArrowUp" || e.key === "k") {
         e.preventDefault();
-        selectedPktIndex = Math.max(0, selectedPktIndex - 1);
-        selectedLayerIdx = Math.max(0, currentReport.packets[selectedPktIndex].layers.length - 1);
-        renderAll();
+        stepSelectedPacket(-1);
+      } else if (e.key >= "1" && e.key <= "5") {
+        e.preventDefault();
+        switchTab(TAB_KEYS[Number(e.key) - 1]);
+      } else if (e.key === "d" || e.key === "D") {
+        const pkt = currentReport && currentReport.packets[selectedPktIndex];
+        if (pkt && pkt.decrypted_hex) {
+          e.preventDefault();
+          hexViewMode = hexViewMode === "plaintext" ? "wire" : "plaintext";
+          renderPacketDetail();
+          showToast(hexViewMode === "plaintext" ? "🔓 已切换为解密明文十六进制视图" : "已切换为原始报文十六进制视图");
+        } else {
+          showToast("当前选中帧无解密明文可切换");
+        }
+      } else if (e.key === "t" || e.key === "T") {
+        e.preventDefault();
+        document.getElementById("themeToggleBtn").click();
       }
     });
 

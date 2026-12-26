@@ -7,11 +7,13 @@ import {
 }
 
 // Values
-pub fn build_test_x509_cert(String, String, String, String, Array[String], org? : String) -> Bytes
+pub fn build_test_x509_cert(String, String, String, String, Array[String], org? : String, sig_oid? : Bytes, key_usage_byte? : Int32, eku_oids? : Array[Bytes]) -> Bytes
 
 pub fn decode_oid(Bytes, Int32, Int32) -> String
 
 pub fn encode_der_tlv(Int32, Bytes) -> Bytes
+
+pub fn is_weak_signature_oid(String) -> Bool
 
 pub fn oid_name(String) -> String
 
@@ -20,6 +22,8 @@ pub fn parse_x509_der(Bytes, Int32, Int32) -> X509Certificate raise @bytes.Parse
 pub fn read_der_children(Bytes, Int32, Int32) -> Array[DerElement] raise @bytes.ParseError
 
 pub fn read_der_tlv(Bytes, Int32, Int32) -> DerElement raise @bytes.ParseError
+
+pub fn signature_oid_name(String) -> String
 
 // Errors
 
@@ -53,6 +57,10 @@ pub(all) struct X509Certificate {
   is_self_signed : Bool
   sha256_fingerprint : String
   der_length : Int32
+  signature_alg : String
+  weak_signature : Bool
+  key_usage : Array[String]
+  ext_key_usage : Array[String]
 }
 pub fn X509Certificate::summary(Self) -> String
 

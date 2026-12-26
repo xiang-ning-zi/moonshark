@@ -10,6 +10,10 @@ import {
 // Values
 pub fn build_encrypted_quic_initial(Bytes, Bytes, UInt64, Bytes, min_udp_bytes? : Int32, version? : UInt32, dir_label? : String) -> Bytes
 
+pub fn build_quic_crypto_frame(UInt64, Bytes) -> Bytes
+
+pub fn build_quic_stream_frame(UInt64, UInt64, Bool, Bytes, include_length? : Bool) -> Bytes
+
 pub fn build_tls_alert(Int32, Int32) -> Bytes
 
 pub fn build_tls_certificate(Array[Bytes]) -> Bytes
@@ -17,6 +21,16 @@ pub fn build_tls_certificate(Array[Bytes]) -> Bytes
 pub fn build_tls_client_hello(String, Array[String], Array[UInt32], Array[UInt32], include_grease? : Bool, client_random? : Bytes?) -> Bytes
 
 pub fn cipher_suite_name(UInt32) -> String
+
+pub fn decode_quic_packet_number(UInt64, UInt64, Int32) -> UInt64
+
+pub fn decrypt_quic_1rtt(Bytes, Int32, Int32, Int32, Bytes, cipher_suite? : UInt32, is_v2? : Bool, largest_pn? : UInt64?) -> QuicDecryptedPacket?
+
+pub fn decrypt_quic_1rtt_with_keylog(Bytes, Int32, Int32, Int32, TlsKeyLog, client_random_hex? : String, cipher_suite? : UInt32, is_v2? : Bool, largest_pn? : UInt64?) -> (String, QuicDecryptedPacket)?
+
+pub fn decrypt_quic_handshake(Bytes, Int32, Int32, Bytes, cipher_suite? : UInt32, largest_pn? : UInt64?) -> QuicDecryptedPacket?
+
+pub fn decrypt_quic_handshake_with_keylog(Bytes, Int32, Int32, TlsKeyLog, client_random_hex? : String, cipher_suite? : UInt32, largest_pn? : UInt64?) -> (String, QuicDecryptedPacket)?
 
 pub fn decrypt_quic_initial(Bytes, Int32, Int32) -> QuicInitialDecrypted?
 
@@ -26,7 +40,13 @@ pub fn decrypt_tls13_records(Bytes, Int32, Int32, Bytes, UInt64, cipher_suite? :
 
 pub fn decrypt_tls13_segment(Bytes, Int32, Int32, Bytes?, UInt64, Bytes?, UInt64, cipher_suite? : UInt32) -> (Array[DecryptedTls13Record], UInt64, UInt64)
 
+pub fn derive_quic_keys(Bytes, cipher_suite? : UInt32, is_v2? : Bool) -> QuicPacketKeys
+
 pub fn derive_tls13_traffic_keys(Bytes, cipher_suite? : UInt32) -> (Bytes, Bytes)
+
+pub fn encrypt_quic_1rtt_for_test(Bytes, UInt64, Bytes, Bytes, cipher_suite? : UInt32, is_v2? : Bool, key_phase? : Bool, spin_bit? : Bool, pn_len? : Int32) -> Bytes
+
+pub fn encrypt_quic_handshake_for_test(Bytes, Bytes, UInt64, Bytes, Bytes, cipher_suite? : UInt32, version? : UInt32, pn_len? : Int32) -> Bytes
 
 pub fn encrypt_tls13_record(Bytes, UInt64, Int32, Bytes, cipher_suite? : UInt32) -> Bytes
 
@@ -36,7 +56,11 @@ pub fn is_weak_cipher(UInt32) -> Bool
 
 pub fn looks_like_quic_long(Bytes, Int32, Int32) -> Bool
 
+pub fn looks_like_quic_short(Bytes, Int32, Int32, dcid_len? : Int32) -> Bool
+
 pub fn looks_like_tls(Bytes, Int32, Int32) -> Bool
+
+pub fn parse_quic_frames(Bytes) -> Array[QuicFrame]
 
 pub fn parse_quic_long_header(Bytes, Int32, Int32) -> QuicLongHeader raise @bytes.ParseError
 
@@ -45,6 +69,8 @@ pub fn parse_sslkeylog(String) -> TlsKeyLog
 pub fn parse_tls13_handshake_certs(Bytes) -> (Array[String], Array[@x509.X509Certificate])
 
 pub fn parse_tls_record(Bytes, Int32, Int32) -> TlsRecord raise @bytes.ParseError
+
+pub fn quic_hp_mask(QuicPacketKeys, Bytes) -> Bytes
 
 pub fn tls_alert_description_name(Int32) -> String
 
@@ -61,6 +87,39 @@ pub(all) struct DecryptedTls13Record {
   record_bytes : Int32
   plaintext : Bytes
 }
+
+#derive(Eq, @debug.Debug)
+pub(all) struct QuicDecryptedPacket {
+  packet_type : String
+  version : UInt32
+  dcid_hex : String
+  scid_hex : String
+  packet_number : UInt64
+  key_phase : Bool
+  spin_bit : Bool
+  cipher_name : String
+  packet_bytes : Int32
+  plaintext : Bytes
+  frames : Array[QuicFrame]
+}
+pub fn QuicDecryptedPacket::crypto_data(Self) -> Bytes
+pub fn QuicDecryptedPacket::stream_frames(Self) -> Array[(UInt64, UInt64, Bool, Bytes)]
+pub fn QuicDecryptedPacket::summary(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum QuicFrame {
+  Padding(Int32)
+  Ping
+  Ack(largest_acked~ : UInt64, ack_delay~ : UInt64, first_ack_range~ : UInt64, range_count~ : UInt64, has_ecn~ : Bool)
+  Crypto(offset~ : UInt64, data~ : Bytes)
+  NewToken(Bytes)
+  Stream(stream_id~ : UInt64, offset~ : UInt64, fin~ : Bool, data~ : Bytes)
+  MaxData(UInt64)
+  ConnectionClose(is_app~ : Bool, error_code~ : UInt64, frame_type~ : UInt64?, reason~ : String)
+  HandshakeDone
+  Other(frame_type~ : UInt64, payload_len~ : Int32)
+}
+pub fn QuicFrame::summary(Self) -> String
 
 #derive(Eq, @debug.Debug)
 pub(all) struct QuicInitialDecrypted {
@@ -85,6 +144,14 @@ pub(all) struct QuicLongHeader {
   length : Int32
 }
 pub fn QuicLongHeader::summary(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct QuicPacketKeys {
+  cipher_suite : UInt32
+  key : Bytes
+  iv : Bytes
+  hp : Bytes
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct TlsKeyLog {

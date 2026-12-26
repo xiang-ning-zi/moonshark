@@ -9,11 +9,27 @@ import {
 // Values
 pub fn build_http2_frame(Int32, Int32, UInt32, Bytes, with_preface? : Bool) -> Bytes
 
+pub fn build_http3_frame(UInt64, Bytes) -> Bytes
+
+pub fn build_http3_goaway(UInt64) -> Bytes
+
+pub fn build_http3_max_push_id(UInt64) -> Bytes
+
+pub fn build_http3_request(String, String, String, headers? : Array[(String, String)], body? : Bytes, scheme? : String, use_huffman? : Bool) -> Bytes
+
+pub fn build_http3_response(String, headers? : Array[(String, String)], body? : Bytes, use_huffman? : Bool) -> Bytes
+
+pub fn build_http3_settings(Array[(UInt64, UInt64)]) -> Bytes
+
 pub fn decode_chunked_body(Bytes, Int32, Int32) -> String
 
 pub fn decode_hpack_block(Bytes, Int32, Int32) -> Array[(String, String)] raise @bytes.ParseError
 
+pub fn decode_qpack_field_section(Bytes, Int32, Int32) -> Array[(String, String)] raise @bytes.ParseError
+
 pub fn encode_hpack_headers(Array[(String, String)], use_huffman? : Bool) -> Bytes
+
+pub fn encode_qpack_headers(Array[(String, String)], use_huffman? : Bool) -> Bytes
 
 pub fn hpack_huffman_decode(Bytes, Int32, Int32) -> String raise @bytes.ParseError
 
@@ -22,6 +38,8 @@ pub fn hpack_huffman_encode(String) -> Bytes
 pub fn http2_error_name(UInt32) -> String
 
 pub fn http2_frame_type_name(Int32) -> String
+
+pub fn http3_setting_name(UInt64) -> String
 
 pub fn looks_like_http(Bytes, Int32, Int32) -> Bool
 
@@ -35,7 +53,13 @@ pub fn parse_http2_frame_with_decoder(Bytes, Int32, Int32, HpackDecoder) -> Http
 
 pub fn parse_http2_frames(Bytes, Int32, Int32, decoder? : HpackDecoder?) -> Array[Http2Frame] raise @bytes.ParseError
 
+pub fn parse_http3_frames(Bytes, offset? : Int32, len? : Int32) -> Array[Http3Frame]
+
+pub fn parse_http3_stream(Bytes) -> Http3Message?
+
 pub fn parse_websocket_frame(Bytes, Int32, Int32) -> WebSocketFrame raise @bytes.ParseError
+
+pub fn qpack_static_entry(Int32) -> (String, String)?
 
 pub fn starts_with_http2_preface(Bytes, Int32, Int32) -> Bool
 
@@ -71,6 +95,37 @@ pub fn Http2Frame::summary(Self) -> String
 pub fn Http2Frame::to_curl(Self, String, UInt32) -> String?
 
 #derive(Eq, @debug.Debug)
+pub(all) enum Http3Frame {
+  Data(Bytes)
+  Headers(Array[(String, String)])
+  Settings(Array[(UInt64, UInt64)])
+  GoAway(UInt64)
+  MaxPushId(UInt64)
+  CancelPush(UInt64)
+  Unknown(frame_type~ : UInt64, payload_len~ : Int32)
+}
+pub fn Http3Frame::name(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Http3Message {
+  is_request : Bool
+  method_name : String
+  scheme : String
+  authority : String
+  path : String
+  status : String
+  headers : Array[(String, String)]
+  body : Bytes
+  body_preview : String
+  settings : Array[(UInt64, UInt64)]
+  goaway_id : UInt64?
+  max_push_id : UInt64?
+  frames : Array[Http3Frame]
+}
+pub fn Http3Message::summary(Self) -> String
+pub fn Http3Message::to_curl(Self, host_fallback? : String) -> String
+
+#derive(Eq, @debug.Debug)
 pub(all) struct HttpMessage {
   is_request : Bool
   method_name : String
@@ -81,9 +136,12 @@ pub(all) struct HttpMessage {
   headers : Array[(String, String)]
   host : String?
   content_type : String?
+  content_encoding : String?
   user_agent : String?
   content_length : Int32?
   is_chunked : Bool
+  gzip_decompressed_info : String?
+  decompressed_body : Bytes?
   body_preview : String
   offset : Int32
   length : Int32

@@ -233,6 +233,12 @@ pub fn translate_bpf_to_display_filter(
       }
       out.push("frame.len <= \{words[i + 1]}")
       i += 2
+    } else if kw == "ip6" {
+      out.push("ipv6")
+      i += 1
+    } else if kw == "icmp6" {
+      out.push("icmpv6")
+      i += 1
     } else {
       // Pass through standard protocol tokens (tcp, udp, icmp, arp, dns, tls, http, quic, ...)
       out.push(words[i])

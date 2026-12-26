@@ -39,6 +39,7 @@ fn main {
   let mut filter_query = ""
   let mut mode = "text"
   let mut list_mode = false
+  let mut embed_secrets = false
   let mut bench_count = 0
   let mut limit_count = 0
   let mut i = 1
@@ -70,6 +71,10 @@ fn main {
       }
       "--ndjson" => {
         mode = "ndjson"
+        i += 1
+      }
+      "--embed-secrets" => {
+        embed_secrets = true
         i += 1
       }
       "--diff" =>
@@ -139,15 +144,15 @@ fn main {
         }
       "--help" | "-h" => {
         println(
-          "MoonShark v0.9.1 — Pure MoonBit Network Capture Analyzer (tshark-compatible CLI)",
+          "MoonShark v0.10.0 — Pure MoonBit Network Capture Analyzer (tshark-compatible CLI)",
         )
         println("Usage:")
         println(
-          "  moon run cmd/main -- -r <file.pcap|.pcapng> [-k|--keylog <sslkeylog>] [-Y <expr>] [-w <out.pcapng>] [-o <file>] [-c <limit>] [--stats|--json|--ndjson|--markdown|--csv|--mermaid]",
+          "  moon run cmd/main -- -r <file.pcap|.pcapng> [-k|--keylog <sslkeylog>] [-Y <expr>] [-w <out.pcapng> [--embed-secrets]] [-o <file>] [-c <limit>] [--stats|--json|--ndjson|--markdown|--csv|--mermaid]",
         )
         println("  moon run cmd/main -- --diff <a.pcap> <b.pcap> [--json]")
         println(
-          "  moon run cmd/main -- --sample <id> [-Y <expr>] [-w <out.pcapng>] [--stats|--json|--ndjson|--markdown|--csv|--mermaid]",
+          "  moon run cmd/main -- --sample <id> [-Y <expr>] [-w <out.pcapng> [--embed-secrets]] [--stats|--json|--ndjson|--markdown|--csv|--mermaid]",
         )
         println("  moon run cmd/main -- --list")
         println("  moon run cmd/main -- --bench <packet_count>")
@@ -237,10 +242,12 @@ fn main {
         raw_bytes,
         filter_query,
         keylog=keylog_text,
+        embed_secrets~,
       )
       @fs.write_bytes_to_file(write_pcapng_path, sliced)
+      let dsb_note = if embed_secrets { " [embedded TLSK DSB]" } else { "" }
       println(
-        "Wrote \{count} filtered packet(s) (\{sliced.length()} bytes) to \{write_pcapng_path}",
+        "Wrote \{count} filtered packet(s) (\{sliced.length()} bytes)\{dsb_note} to \{write_pcapng_path}",
       )
     }
 

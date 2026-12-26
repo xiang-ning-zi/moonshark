@@ -2,6 +2,35 @@
 
 All notable changes to **MoonShark** are documented in this file.
 
+## [0.10.0] - 2026-12-26 (Flagship HTTP/3 + QUIC 1-RTT + Zero-FFI Gzip + PCAPNG DSB + IDE Studio v0.10 Edition)
+
+### Added
+- **Full RFC 9001/9369 QUIC Handshake & 1-RTT Short Header Decryption + RFC 9000 Frame Parser (`tls/quic_full.mbt`, `flow/flow.mbt`)**:
+  - Derives QUIC `quic key`/`quic iv`/`quic hp` (and RFC 9369 `quicv2` labels) across ALL 3 TLS 1.3 cipher suites (`AES-128-GCM`, `AES-256-GCM-SHA384`, and `ChaCha20-Poly1305` RFC 9001 §5.4.4 5-byte HP mask) with zero FFI.
+  - Verified byte-for-byte on the **official IETF RFC 9001 Appendix A.5 ChaCha20-Poly1305 1-RTT Short Header test vector**, plus AES-128/256/ChaCha20 round-trip & tampered-tag rejection.
+  - Parses RFC 9000 decrypted frames (`PADDING`, `PING`, `ACK`, `CRYPTO`, `NEW_TOKEN`, `STREAM`, `MAX_DATA`, `CONNECTION_CLOSE`, `HANDSHAKE_DONE`), decrypts QUIC Handshake X.509 certificates, and adds **Detector #25 (QUIC `CONNECTION_CLOSE` Faults)**.
+- **RFC 9114 HTTP/3 & RFC 9204 QPACK 99-Entry Static Table Dissector (`http/http3.mbt`, `flow/flow.mbt`, `moonshark.mbt`)**:
+  - Decodes HTTP/3 `DATA`, `HEADERS`, `SETTINGS`, `GOAWAY`, `MAX_PUSH_ID`, `CANCEL_PUSH` frames and the complete 99-entry RFC 9204 Appendix A QPACK Static Table (reusing MoonShark's RFC 7541 Huffman decoder).
+  - Wires decrypted QUIC 1-RTT `STREAM` payloads into `"HTTP/3 (QUIC 1-RTT Decrypted)"` layers, **`Copy as cURL --http3`**, `decrypted_hex`, and HTTP/3 5xx diagnostics.
+- **100% Pure-MoonBit RFC 1951 DEFLATE Inflate & RFC 1952 GZIP Auto-Decompression (`bytes/gzip.mbt`, `http/http.mbt`, `packet/packet.mbt`, `flow/flow.mbt`)**:
+  - Supports all 3 DEFLATE block types (`BTYPE=00` stored, `BTYPE=01` fixed Huffman, `BTYPE=10` dynamic Huffman with LZ77 overlap copy), RFC 1950 zlib (`inflate_zlib`), RFC 1952 GZIP headers + IEEE CRC-32/ISIZE verification, and a 256 KiB decompression-bomb cap — verified on real Node.js `zlib.gzipSync`/`zlib.deflateRawSync` vectors.
+  - Automatically decompresses `Content-Encoding: gzip` / `deflate` across cleartext HTTP/1.1, decrypted TLS 1.3 HTTPS, and decrypted HTTP/3, displaying `Gzip Decompressed: <raw>B -> <decoded>B`, readable UTF-8/JSON in `Body Preview`, `decrypted_hex`, and Follow TCP Stream.
+- **IETF PCAPNG Decryption Secrets Block (`0x0000000A`, `TLSK`) Auto-Decryption & Export (`pcapng/pcapng.mbt`, `moonshark.mbt`, `web_api/`, `cmd/main/`)**:
+  - Automatically extracts and merges embedded `TLSK` DSB secrets from `.pcapng` files (setting `has_embedded_dsb = true` on `AnalysisReport`) so opening a single self-contained `.pcapng` auto-decrypts TLS 1.3 & QUIC with ZERO extra files.
+  - Added CLI `--embed-secrets` flag and `web_api` `export_filtered_pcapng_with_dsb_hex(sample_id, hex_capture, filter_query, keylog)` to export self-decrypting `.pcapng` files compatible with desktop Wireshark & MoonShark.
+- **Deep X.509 Extension Forensics & Detector #24 (`x509/x509.mbt`, `packet/packet.mbt`, `flow/flow.mbt`)**:
+  - Decodes outer/TBS `signatureAlgorithm` OIDs (incl. weak `sha1WithRSAEncryption`, `md5WithRSAEncryption`, `md2WithRSAEncryption`, `ecdsa-with-SHA1`), `KeyUsage` (`2.5.29.15`), and `ExtendedKeyUsage` (`2.5.29.37`).
+  - Surfaces `Signature Algorithm`, `Key Usage`, and `Extended Key Usage` in X.509 Protocol Tree layers and adds **Detector #24 (Weak X.509 SHA-1 / MD5 Certificate Signature)**.
+- **Live OpenSSL 3.5.9 `TLS_CHACHA20_POLY1305_SHA256` Interop Fixture (`conformance/interop_extra_test.mbt`)**:
+  - Checked in genuine live-captured `conformance/third_party/openssl_tls13_chacha20_real.pcapng` + `.keylog` (33rd real fixture) verifying end-to-end zero-FFI decryption of real OpenSSL ChaCha20-Poly1305 TLS 1.3 handshake, encrypted RSA-2048 X.509 cert + SAN, HTTP POST, 200 OK, and `close_notify` alert.
+- **Flagship Scenario #16 (`quic_http3_dsb_gzip_demo`) + Binary Fixture (`examples/captures/quic_http3_dsb_gzip_demo.pcapng`)**:
+  - Self-decrypting DSB-embedded PCAPNG (4,936 B) combining QUIC Initial + ChaCha20-Poly1305 QUIC Handshake & 1-RTT HTTP/3 QPACK (`curl --http3` + Gzip JSON 200 + `CONNECTION_CLOSE`) + TLS 1.3 legacy SHA-1 X.509 cert + Gzip-compressed 503 JSON response.
+- **Smart Filter Compiler (`filter/suggest.mbt`) & IDE Studio v0.10.0 (`docs/index.html`)**:
+  - Added `http3`, `http3.method`, `http3.status`, `http3.path`, `quic.stream_id`, `quic.encrypted_1rtt`, `http.gzip_decoded`, `tls.cert.weak_sig` fields + Damerau-Levenshtein `"did you mean?"` typo validation (`tcp.prot` -> `tcp.port`).
+  - Upgraded Studio to **v0.10.0**: IDE Filter Autocomplete (`Ctrl+Space`), Draggable Horizontal/Vertical Split-Pane Resizers, Smart JSON Pretty-Printer Card (Protocol Tree & Follow TCP Stream), Interactive Clickable IO-Graph, Pro Keyboard Shortcuts (`j`/`k`/`1`-`5`/`d`/`t`), `🔐 内嵌 DSB 密钥已自动解密` badge, and 1-click `🔐 导出自解密 .pcapng (含 DSB 密钥)`.
+- **Verification Milestone**:
+  - **295 / 295 tests passing** identically across `wasm-gc`, `wasm`, `js`, and `wasm-gc --release` (incl. **33 real fixtures**) · **91.2% library coverage** (`10,510 / 11,519`) · **409.0 KiB** Wasm-GC release CLI · **23,974 pkts/sec** 5k-pkt JS ESM benchmark · **0 warnings**.
+
 ## [0.9.1] - 2026-12-26 (Real OpenSSL 3.x TLS 1.3 Interop, Decrypted Plaintext Hex View, Keylog-Preserving Exports & Cohesive Studio UX)
 
 ### Added & Fixed

@@ -1,9 +1,9 @@
 ///|
-test "web_api: list_samples_json returns 15 valid JSON sample records" {
+test "web_api: list_samples_json returns 16 valid JSON sample records" {
   let txt = @web_api.list_samples_json()
   let parsed = @json.parse(txt)
   match parsed {
-    @json.Json::Array(arr) => assert_eq(arr.length(), 15)
+    @json.Json::Array(arr) => assert_eq(arr.length(), 16)
     _ => abort("expected JSON array")
   }
 }
@@ -144,4 +144,36 @@ test "web_api: diff_samples_json returns valid REGRESSION diff & handles unknown
     "https_tls13_keylog_demo", "", "http || http2", kl,
   )
   assert_true(sl_kl.contains("\"matched\":4"))
+
+  // Verify export_filtered_pcapng_with_dsb_hex embeds TLSK DSB and auto-decrypts on re-import without keylog!
+  let dsb_exp = @web_api.export_filtered_pcapng_with_dsb_hex(
+    "https_tls13_keylog_demo", "", "", kl,
+  )
+  let parsed_dsb = @json.parse(dsb_exp)
+  match parsed_dsb {
+    @json.Json::Object(o) => {
+      assert_true(o.get("ok") is Some(@json.Json::True))
+      assert_true(o.get("has_dsb") is Some(@json.Json::True))
+      match o.get("hex") {
+        Some(@json.Json::String(dsb_hex)) => {
+          // Re-analyze with NO keylog: must auto-decrypt via embedded DSB!
+          let re_rep = @web_api.analyze_hex_json(dsb_hex, "http || http2")
+          assert_true(re_rep.contains("\"has_embedded_dsb\":true"))
+          assert_true(re_rep.contains("[DECRYPTED] POST /v1/checkout/pay"))
+        }
+        _ => abort("expected dsb hex")
+      }
+    }
+    _ => abort("expected JSON object")
+  }
+
+  // Verify Scenario #16 auto-decrypts via analyze_sample_json (zero keylog) + preserves DSB on export
+  let s16_rep = @web_api.analyze_sample_json("quic_http3_dsb_gzip_demo", "")
+  assert_true(s16_rep.contains("\"has_embedded_dsb\":true"))
+  assert_true(s16_rep.contains("curl --http3 -X POST"))
+  assert_true(s16_rep.contains("148B -> 170B"))
+  let s16_dsb_err = @web_api.export_filtered_pcapng_with_dsb_hex(
+    "missing_sample", "", "", "",
+  )
+  assert_true(s16_dsb_err.contains("\"ok\":false"))
 }

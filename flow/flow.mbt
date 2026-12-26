@@ -243,13 +243,136 @@ fn first_dns_label(name : String) -> String {
 }
 
 ///|
-/// Run stateful bidirectional TCP stream reassembly, optional RFC 8446 TLS 1.3 keylog decryption,
-/// multi-segment TLS handshake reassembly, and 23 automated anomaly detectors across all packets.
+fn join_comma(items : Array[String]) -> String {
+  let sb = StringBuilder()
+  for i = 0; i < items.length(); i = i + 1 {
+    if i > 0 {
+      sb.write_string(", ")
+    }
+    sb.write_string(items[i])
+  }
+  sb.to_string()
+}
+
+///|
+fn u64_to_hex(val : UInt64) -> String {
+  if val == 0UL {
+    return "0"
+  }
+  let digits : Array[Char] = []
+  let mut v = val
+  while v > 0UL {
+    let nib = (v & 0xFUL).to_int()
+    let ch = if nib < 10 {
+      (48 + nib).unsafe_to_char()
+    } else {
+      (87 + nib).unsafe_to_char()
+    }
+    digits.push(ch)
+    v = v >> 4
+  }
+  let sb = StringBuilder()
+  for i = digits.length() - 1; i >= 0; i = i - 1 {
+    sb.write_char(digits[i])
+  }
+  sb.to_string()
+}
+
+///|
+fn rebuild_http_with_body(h : @http.HttpMessage, body : Bytes) -> Bytes {
+  let w = @bin.ByteWriter::new(capacity=256 + body.length())
+  if h.is_request {
+    w.write_ascii("\{h.method_name} \{h.uri} \{h.version}\r\n")
+  } else {
+    w.write_ascii("\{h.version} \{h.status_code} \{h.reason}\r\n")
+  }
+  for kv in h.headers {
+    w.write_ascii("\{kv.0}: \{kv.1}\r\n")
+  }
+  w.write_ascii("\r\n")
+  w.write_bytes(body)
+  w.to_bytes()
+}
+
+///|
+fn decode_h3_body_if_gzip(h3 : @http.Http3Message) -> (String?, Bytes) {
+  if h3.body.length() == 0 {
+    return (None, h3.body)
+  }
+  let mut ce = ""
+  for kv in h3.headers {
+    if lower_ascii(kv.0) == "content-encoding" {
+      ce = lower_ascii(kv.1)
+      break
+    }
+  }
+  if ce.length() == 0 {
+    return (None, h3.body)
+  }
+  let dec_opt : Bytes? = if ce.contains("gzip") {
+    @bin.gunzip(h3.body)
+  } else if ce.contains("deflate") {
+    match @bin.inflate_zlib(h3.body) {
+      Some(b) => Some(b)
+      None => @bin.inflate_raw(h3.body)
+    }
+  } else {
+    None
+  }
+  match dec_opt {
+    Some(dec_b) => (Some("\{h3.body.length()}B -> \{dec_b.length()}B"), dec_b)
+    None => (None, h3.body)
+  }
+}
+
+///|
+fn build_h3_plaintext_bytes(h3 : @http.Http3Message, body : Bytes) -> Bytes {
+  let w = @bin.ByteWriter::new(capacity=256 + body.length())
+  w.write_ascii("\{h3.summary()}\r\n")
+  for kv in h3.headers {
+    w.write_ascii("\{kv.0}: \{kv.1}\r\n")
+  }
+  if body.length() > 0 {
+    w.write_ascii("\r\n")
+    w.write_bytes(body)
+  }
+  w.to_bytes()
+}
+
+///|
+priv struct QuicConnState {
+  mut client_random : String
+  mut dcid_len : Int32
+  mut alt_dcid_len : Int32
+  mut is_v2 : Bool
+  mut cipher_suite : UInt32
+  mut largest_hs_pn : UInt64?
+  mut largest_1rtt_pn : UInt64?
+}
+
+///|
+fn QuicConnState::new() -> QuicConnState {
+  {
+    client_random: "",
+    dcid_len: 8,
+    alt_dcid_len: 8,
+    is_v2: false,
+    cipher_suite: 0U,
+    largest_hs_pn: None,
+    largest_1rtt_pn: None,
+  }
+}
+
+///|
+/// Run stateful bidirectional TCP stream reassembly, optional RFC 8446 TLS 1.3 & RFC 9001 QUIC 1-RTT
+/// keylog decryption, RFC 9114 HTTP/3 QPACK dissection, multi-segment TLS handshake reassembly,
+/// and 25 automated anomaly detectors across all packets.
 pub fn analyze_flows(
   packets : Array[@packet.DissectedPacket],
   keylog~ : @tls.TlsKeyLog? = None,
 ) -> FlowAnalysis {
   let flow_map : Map[String, Int32] = Map([])
+  let quic_conns : Map[String, QuicConnState] = Map([])
   let builders : Array[FlowBuilder] = []
   let diagnostics : Array[Diagnostic] = []
   let proto_map : Map[String, Int32] = Map([])
@@ -264,6 +387,8 @@ pub fn analyze_flows(
   let tls_fatal_pkts : Array[Int32] = []
   let tls_weak_pkts : Array[Int32] = []
   let x509_issue_pkts : Array[Int32] = []
+  let x509_weak_sig_pkts : Array[Int32] = []
+  let quic_close_pkts : Array[Int32] = []
   let dhcp_nak_pkts : Array[Int32] = []
   let redis_err_pkts : Array[Int32] = []
   let pg_err_pkts : Array[Int32] = []
@@ -411,6 +536,11 @@ pub fn analyze_flows(
             leaf.public_key_bits < 2048
           if leaf.is_self_signed || expired || weak_rsa {
             x509_issue_pkts.push(pkt.index)
+          }
+          for cert in tl.certs {
+            if cert.weak_signature && !x509_weak_sig_pkts.contains(pkt.index) {
+              x509_weak_sig_pkts.push(pkt.index)
+            }
           }
         }
       }
@@ -686,7 +816,18 @@ pub fn analyze_flows(
               chunk_w.write_byte(pkt.raw_data[tcp.payload_offset + k])
             }
             let chunk_bytes = chunk_w.to_bytes()
-            let mut turn_bytes = chunk_bytes
+            let mut turn_bytes = match pkt.http {
+              Some(h) =>
+                match h.decompressed_body {
+                  Some(dec_b) => {
+                    let full_http = rebuild_http_with_body(h, dec_b)
+                    pkt.decrypted_hex = Some(@bin.to_hex(full_http))
+                    full_http
+                  }
+                  None => chunk_bytes
+                }
+              None => chunk_bytes
+            }
 
             // 1. Multi-segment MTU-split TLS Handshake/Certificate reassembly
             match tracker.pending_tls_pkt {
@@ -721,7 +862,7 @@ pub fn analyze_flows(
                         let cfields : Array[(String, String)] = [
                           ("Version", "v\{cert.version}"),
                           ("Serial Number", cert.serial_hex),
-                          ("Signature Algorithm", cert.signature_algorithm),
+                          ("Signature Algorithm", cert.signature_alg),
                           ("Public Key", key_desc),
                           ("Is CA", cert.is_ca.to_string()),
                           ("Subject DN", cert.subject_dn),
@@ -731,6 +872,31 @@ pub fn analyze_flows(
                           ("Self-Signed", cert.is_self_signed.to_string()),
                           ("SHA-256 Thumbprint", cert.sha256_fingerprint),
                         ]
+                        if cert.weak_signature {
+                          cfields.push(("Weak Signature", "true"))
+                        }
+                        if cert.key_usage.length() > 0 {
+                          cfields.push(
+                            ("Key Usage", join_comma(cert.key_usage)),
+                          )
+                        }
+                        if cert.ext_key_usage.length() > 0 {
+                          cfields.push(
+                            (
+                              "Extended Key Usage",
+                              join_comma(cert.ext_key_usage),
+                            ),
+                          )
+                        }
+                        if cert.san_dns_names.length() > 0 {
+                          cfields.push(
+                            ("SAN DNS Names", join_comma(cert.san_dns_names)),
+                          )
+                        }
+                        if cert.weak_signature &&
+                          !x509_weak_sig_pkts.contains(orig_pkt.index) {
+                          x509_weak_sig_pkts.push(orig_pkt.index)
+                        }
                         orig_pkt.layers.push({
                           name: if ci == 0 {
                             "X.509 Certificate (Reassembled)"
@@ -923,10 +1089,7 @@ pub fn analyze_flows(
                               let cfields : Array[(String, String)] = [
                                 ("Version", "v\{cert.version}"),
                                 ("Serial Number", cert.serial_hex),
-                                (
-                                  "Signature Algorithm",
-                                  cert.signature_algorithm,
-                                ),
+                                ("Signature Algorithm", cert.signature_alg),
                                 ("Public Key", key_desc),
                                 ("Is CA", cert.is_ca.to_string()),
                                 ("Subject DN", cert.subject_dn),
@@ -936,19 +1099,33 @@ pub fn analyze_flows(
                                 ("Self-Signed", cert.is_self_signed.to_string()),
                                 ("SHA-256 Thumbprint", cert.sha256_fingerprint),
                               ]
-                              if cert.san_dns_names.length() > 0 {
-                                let san_sb = StringBuilder()
-                                for si = 0
-                                    si < cert.san_dns_names.length()
-                                    si = si + 1 {
-                                  if si > 0 {
-                                    san_sb.write_string(", ")
-                                  }
-                                  san_sb.write_string(cert.san_dns_names[si])
-                                }
+                              if cert.weak_signature {
+                                cfields.push(("Weak Signature", "true"))
+                              }
+                              if cert.key_usage.length() > 0 {
                                 cfields.push(
-                                  ("SAN DNS Names", san_sb.to_string()),
+                                  ("Key Usage", join_comma(cert.key_usage)),
                                 )
+                              }
+                              if cert.ext_key_usage.length() > 0 {
+                                cfields.push(
+                                  (
+                                    "Extended Key Usage",
+                                    join_comma(cert.ext_key_usage),
+                                  ),
+                                )
+                              }
+                              if cert.san_dns_names.length() > 0 {
+                                cfields.push(
+                                  (
+                                    "SAN DNS Names",
+                                    join_comma(cert.san_dns_names),
+                                  ),
+                                )
+                              }
+                              if cert.weak_signature &&
+                                !x509_weak_sig_pkts.contains(pkt.index) {
+                                x509_weak_sig_pkts.push(pkt.index)
                               }
                               pkt.layers.push({
                                 name: if ci == 0 {
@@ -1005,9 +1182,25 @@ pub fn analyze_flows(
                             Ok(h) => {
                               pkt.http = Some(h)
                               pkt.protocol = "HTTPS"
-                              pkt.info = "[DECRYPTED] \{h.summary()}"
+                              let gz_tag = match h.gzip_decompressed_info {
+                                Some(gi) => " [gzip \{gi}]"
+                                None => ""
+                              }
+                              pkt.info = "[DECRYPTED] \{h.summary()}\{gz_tag}"
                               match h.host {
                                 Some(host) => fb.http_host = Some(host)
+                                None => ()
+                              }
+                              match h.decompressed_body {
+                                Some(dec_b) => {
+                                  let full_http = rebuild_http_with_body(
+                                    h, dec_b,
+                                  )
+                                  turn_bytes = full_http
+                                  pkt.decrypted_hex = Some(
+                                    @bin.to_hex(full_http),
+                                  )
+                                }
                                 None => ()
                               }
                               let hfields : Array[(String, String)] = [
@@ -1034,6 +1227,11 @@ pub fn analyze_flows(
                               }
                               for kv in h.headers {
                                 hfields.push((kv.0, kv.1))
+                              }
+                              match h.gzip_decompressed_info {
+                                Some(gi) =>
+                                  hfields.push(("Gzip Decompressed", gi))
+                                None => ()
                               }
                               if h.body_preview.length() > 0 {
                                 hfields.push(("Body Preview", h.body_preview))
@@ -1208,8 +1406,8 @@ pub fn analyze_flows(
             tracker.chunks.push((tcp.seq, turn_bytes))
             tracker.bytes += tcp.payload_len
             if fb.stream_turns.length() < 40 {
-              let preview_len = if turn_bytes.length() > 256 {
-                256
+              let preview_len = if turn_bytes.length() > 1024 {
+                1024
               } else {
                 turn_bytes.length()
               }
@@ -1236,6 +1434,471 @@ pub fn analyze_flows(
         if !tracker.initialized || seq_lt(tracker.highest_end_seq, seq_end) {
           tracker.initialized = true
           tracker.highest_end_seq = seq_end
+        }
+      }
+      None => ()
+    }
+
+    // Stateful RFC 9001 QUIC Handshake & 1-RTT Keylog Decryption + RFC 9114 HTTP/3 QPACK
+    match pkt.udp {
+      Some(udp) => {
+        let qkey = canonical_tcp_key(
+          pkt.src,
+          udp.src_port,
+          pkt.dst,
+          udp.dst_port,
+        )
+        match pkt.quic {
+          Some(q) => {
+            let qs = match quic_conns.get(qkey) {
+              Some(existing) => existing
+              None => {
+                let fresh = QuicConnState::new()
+                quic_conns[qkey] = fresh
+                fresh
+              }
+            }
+            let d_len = q.dcid_hex.length() / 2
+            let s_len = q.scid_hex.length() / 2
+            if d_len > 0 && d_len <= 20 {
+              qs.dcid_len = d_len
+            }
+            if s_len > 0 && s_len <= 20 {
+              qs.alt_dcid_len = s_len
+            }
+            if q.version == 0x6b3343cfU {
+              qs.is_v2 = true
+            }
+            match q.decrypted {
+              Some(dec) =>
+                match dec.inner_tls {
+                  Some(tl) => {
+                    match tl.client_random_hex {
+                      Some(cr) => qs.client_random = cr
+                      None => ()
+                    }
+                    match tl.selected_cipher {
+                      Some(cs) => if cs != 0U { qs.cipher_suite = cs }
+                      None => ()
+                    }
+                  }
+                  None => ()
+                }
+              None => ()
+            }
+            if q.packet_type == "Handshake" {
+              match keylog {
+                Some(kl) =>
+                  if !kl.is_empty() && udp.payload_len >= 24 {
+                    match
+                      @tls.decrypt_quic_handshake_with_keylog(
+                        pkt.raw_data,
+                        udp.payload_offset,
+                        udp.payload_len,
+                        kl,
+                        client_random_hex=qs.client_random,
+                        cipher_suite=qs.cipher_suite,
+                        largest_pn=qs.largest_hs_pn,
+                      ) {
+                      Some((dir_lbl, qdec)) => {
+                        qs.largest_hs_pn = Some(qdec.packet_number)
+                        pkt.decrypted_hex = Some(@bin.to_hex(qdec.plaintext))
+                        for li = 0; li < pkt.layers.length(); li = li + 1 {
+                          if pkt.layers[li].name == "QUIC" {
+                            let old_l = pkt.layers[li]
+                            let nf = old_l.fields.copy()
+                            nf.push(
+                              (
+                                "RFC 9001 Decryption",
+                                "\{qdec.cipher_name} Verified (\{dir_lbl})",
+                              ),
+                            )
+                            nf.push(
+                              (
+                                "Decrypted Packet Number",
+                                qdec.packet_number.to_string(),
+                              ),
+                            )
+                            nf.push(("QUIC Frames", qdec.summary()))
+                            pkt.layers[li] = {
+                              ..old_l,
+                              summary: "QUIC Handshake (\{qdec.cipher_name}) \{qdec.summary()}",
+                              fields: nf,
+                            }
+                          }
+                        }
+                        for fr in qdec.frames {
+                          match fr {
+                            @tls.QuicFrame::ConnectionClose(error_code~, ..) =>
+                              if error_code != 0UL &&
+                                !quic_close_pkts.contains(pkt.index) {
+                                quic_close_pkts.push(pkt.index)
+                              }
+                            _ => ()
+                          }
+                        }
+                        pkt.info = "[DECRYPTED QUIC Handshake] \{qdec.summary()}"
+                        let cbytes = qdec.crypto_data()
+                        if cbytes.length() > 0 {
+                          let (hs_msgs, dec_certs) = @tls.parse_tls13_handshake_certs(
+                            cbytes,
+                          )
+                          if hs_msgs.length() > 0 {
+                            let msg_s = join_comma(hs_msgs)
+                            pkt.layers.push({
+                              name: "TLS 1.3 Handshake (QUIC Decrypted)",
+                              summary: msg_s,
+                              offset: udp.payload_offset,
+                              length: udp.payload_len,
+                              fields: [
+                                (
+                                  "QUIC Decryption",
+                                  "\{qdec.cipher_name} Verified (\{dir_lbl})",
+                                ),
+                                ("Handshake Messages", msg_s),
+                                (
+                                  "Decrypted CRYPTO Bytes",
+                                  "\{cbytes.length()} bytes",
+                                ),
+                              ],
+                            })
+                          }
+                          for ci = 0; ci < dec_certs.length(); ci = ci + 1 {
+                            let cert = dec_certs[ci]
+                            let key_desc = if cert.public_key_bits > 0 {
+                              "\{cert.public_key_algorithm} (\{cert.public_key_bits} bits)"
+                            } else {
+                              cert.public_key_algorithm
+                            }
+                            let cfields : Array[(String, String)] = [
+                              ("Version", "v\{cert.version}"),
+                              ("Serial Number", cert.serial_hex),
+                              ("Signature Algorithm", cert.signature_alg),
+                              ("Public Key", key_desc),
+                              ("Is CA", cert.is_ca.to_string()),
+                              ("Subject DN", cert.subject_dn),
+                              ("Issuer DN", cert.issuer_dn),
+                              ("Not Before", cert.not_before),
+                              ("Not After", cert.not_after),
+                              ("Self-Signed", cert.is_self_signed.to_string()),
+                              ("SHA-256 Thumbprint", cert.sha256_fingerprint),
+                            ]
+                            if cert.weak_signature {
+                              cfields.push(("Weak Signature", "true"))
+                            }
+                            if cert.key_usage.length() > 0 {
+                              cfields.push(
+                                ("Key Usage", join_comma(cert.key_usage)),
+                              )
+                            }
+                            if cert.ext_key_usage.length() > 0 {
+                              cfields.push(
+                                (
+                                  "Extended Key Usage",
+                                  join_comma(cert.ext_key_usage),
+                                ),
+                              )
+                            }
+                            if cert.san_dns_names.length() > 0 {
+                              cfields.push(
+                                (
+                                  "SAN DNS Names",
+                                  join_comma(cert.san_dns_names),
+                                ),
+                              )
+                            }
+                            pkt.layers.push({
+                              name: if ci == 0 {
+                                "X.509 Certificate (QUIC Handshake Decrypted)"
+                              } else {
+                                "X.509 Chain Cert #\{ci + 1} (QUIC Decrypted)"
+                              },
+                              summary: cert.summary(),
+                              offset: udp.payload_offset,
+                              length: udp.payload_len,
+                              fields: cfields,
+                            })
+                            if cert.weak_signature &&
+                              !x509_weak_sig_pkts.contains(pkt.index) {
+                              x509_weak_sig_pkts.push(pkt.index)
+                            }
+                          }
+                          if dec_certs.length() > 0 {
+                            let leaf = dec_certs[0]
+                            let expired = leaf.not_after_year > 0 &&
+                              leaf.not_after_year < 2026
+                            let weak_rsa = leaf.public_key_algorithm == "RSA" &&
+                              leaf.public_key_bits > 0 &&
+                              leaf.public_key_bits < 2048
+                            if (leaf.is_self_signed || expired || weak_rsa) &&
+                              !x509_issue_pkts.contains(pkt.index) {
+                              x509_issue_pkts.push(pkt.index)
+                            }
+                            let cn_lbl = leaf.subject_cn.unwrap_or(
+                              leaf.subject_dn,
+                            )
+                            pkt.info = "[DECRYPTED QUIC Handshake] \{join_comma(hs_msgs)} (\{cn_lbl})"
+                          }
+                        }
+                      }
+                      None => ()
+                    }
+                  }
+                None => ()
+              }
+            }
+          }
+          None =>
+            if pkt.dns is None &&
+              pkt.dhcp is None &&
+              pkt.protocol == "UDP" &&
+              udp.payload_len >= 21 {
+              match keylog {
+                Some(kl) =>
+                  if !kl.is_empty() {
+                    let qs_opt = quic_conns.get(qkey)
+                    let cr_hint = match qs_opt {
+                      Some(qs) => qs.client_random
+                      None => ""
+                    }
+                    let cs_hint = match qs_opt {
+                      Some(qs) => qs.cipher_suite
+                      None => 0U
+                    }
+                    let v2_hint = match qs_opt {
+                      Some(qs) => qs.is_v2
+                      None => false
+                    }
+                    let lpn_hint = match qs_opt {
+                      Some(qs) => qs.largest_1rtt_pn
+                      None => None
+                    }
+                    let cand_lens : Array[Int32] = []
+                    let push_cand = fn(v : Int32) {
+                      if v >= 0 && v <= 20 && !cand_lens.contains(v) {
+                        cand_lens.push(v)
+                      }
+                    }
+                    match qs_opt {
+                      Some(qs) => {
+                        push_cand(qs.dcid_len)
+                        push_cand(qs.alt_dcid_len)
+                      }
+                      None => ()
+                    }
+                    push_cand(8)
+                    push_cand(4)
+                    push_cand(0)
+                    for dlen in cand_lens {
+                      if !@tls.looks_like_quic_short(
+                          pkt.raw_data,
+                          udp.payload_offset,
+                          udp.payload_len,
+                          dcid_len=dlen,
+                        ) {
+                        continue
+                      }
+                      match
+                        @tls.decrypt_quic_1rtt_with_keylog(
+                          pkt.raw_data,
+                          udp.payload_offset,
+                          udp.payload_len,
+                          dlen,
+                          kl,
+                          client_random_hex=cr_hint,
+                          cipher_suite=cs_hint,
+                          is_v2=v2_hint,
+                          largest_pn=lpn_hint,
+                        ) {
+                        Some((dir_lbl, qdec)) => {
+                          match qs_opt {
+                            Some(qs) =>
+                              qs.largest_1rtt_pn = Some(qdec.packet_number)
+                            None => ()
+                          }
+                          pkt.protocol = "QUIC"
+                          pkt.info = "[DECRYPTED QUIC 1-RTT] \{qdec.summary()}"
+                          pkt.decrypted_hex = Some(@bin.to_hex(qdec.plaintext))
+                          let qfields : Array[(String, String)] = [
+                            ("Packet Type", "1-RTT (Short Header)"),
+                            ("DCID", qdec.dcid_hex),
+                            (
+                              "RFC 9001 Decryption",
+                              "\{qdec.cipher_name} Verified (\{dir_lbl})",
+                            ),
+                            (
+                              "Decrypted Packet Number",
+                              qdec.packet_number.to_string(),
+                            ),
+                            ("Key Phase", qdec.key_phase.to_string()),
+                            ("QUIC Frames", qdec.summary()),
+                          ]
+                          for fr in qdec.frames {
+                            match fr {
+                              @tls.QuicFrame::ConnectionClose(
+                                is_app~,
+                                error_code~,
+                                reason~,
+                                ..
+                              ) => {
+                                let kind = if is_app {
+                                  "App"
+                                } else {
+                                  "Transport"
+                                }
+                                qfields.push(
+                                  (
+                                    "Connection Close",
+                                    "\{kind} code=0x\{u64_to_hex(error_code)} reason=\{reason}",
+                                  ),
+                                )
+                                if error_code != 0UL &&
+                                  !quic_close_pkts.contains(pkt.index) {
+                                  quic_close_pkts.push(pkt.index)
+                                }
+                              }
+                              _ => ()
+                            }
+                          }
+                          let streams = qdec.stream_frames()
+                          for st in streams {
+                            let (sid, soff, sfin, sdata) = st
+                            qfields.push(("Stream ID", sid.to_string()))
+                            qfields.push(
+                              (
+                                "Stream Frame",
+                                "id=\{sid} off=\{soff} fin=\{sfin} len=\{sdata.length()}B",
+                              ),
+                            )
+                          }
+                          pkt.layers.push({
+                            name: "QUIC",
+                            summary: "QUIC 1-RTT (\{qdec.cipher_name}) \{qdec.summary()}",
+                            offset: udp.payload_offset,
+                            length: udp.payload_len,
+                            fields: qfields,
+                          })
+                          // Decode RFC 9114 HTTP/3 + RFC 9204 QPACK frames carried inside QUIC STREAMs
+                          for st in streams {
+                            let (sid, _soff, _sfin, sdata) = st
+                            let h3_opt : @http.Http3Message? = match
+                              @http.parse_http3_stream(sdata) {
+                              Some(m) => Some(m)
+                              None =>
+                                if (sid & 2UL) != 0UL &&
+                                  sdata.length() > 1 &&
+                                  sdata[0] == b'\x00' {
+                                  let sw = @bin.ByteWriter::new(
+                                    capacity=sdata.length() - 1,
+                                  )
+                                  for k = 1; k < sdata.length(); k = k + 1 {
+                                    sw.write_byte(sdata[k])
+                                  }
+                                  @http.parse_http3_stream(sw.to_bytes())
+                                } else {
+                                  None
+                                }
+                            }
+                            match h3_opt {
+                              Some(h3) => {
+                                let (gz_info, eff_body) = decode_h3_body_if_gzip(
+                                  h3,
+                                )
+                                let bprev_len = if eff_body.length() > 1024 {
+                                  1024
+                                } else {
+                                  eff_body.length()
+                                }
+                                let body_txt = if bprev_len > 0 {
+                                  @bin.bytes_to_ascii_lossy(
+                                    eff_body, 0, bprev_len,
+                                  )
+                                } else {
+                                  ""
+                                }
+                                if pkt.http3 is None ||
+                                  h3.is_request ||
+                                  h3.status.length() > 0 {
+                                  pkt.http3 = Some(h3)
+                                }
+                                pkt.protocol = "HTTP3"
+                                let gz_tag = match gz_info {
+                                  Some(gi) => " [gzip \{gi}]"
+                                  None => ""
+                                }
+                                pkt.info = "[DECRYPTED] \{h3.summary()}\{gz_tag}"
+                                let plain_h3 = build_h3_plaintext_bytes(
+                                  h3, eff_body,
+                                )
+                                pkt.decrypted_hex = Some(@bin.to_hex(plain_h3))
+                                let h3fields : Array[(String, String)] = [
+                                  (
+                                    "QUIC Decryption",
+                                    "\{qdec.cipher_name} Verified (1-RTT pn=\{qdec.packet_number})",
+                                  ),
+                                  ("Stream ID", sid.to_string()),
+                                ]
+                                if h3.is_request {
+                                  h3fields.push(("Method", h3.method_name))
+                                  h3fields.push(("Path", h3.path))
+                                }
+                                if h3.authority.length() > 0 {
+                                  h3fields.push(("Authority", h3.authority))
+                                }
+                                if h3.status.length() > 0 {
+                                  h3fields.push(("Status", h3.status))
+                                }
+                                for kv in h3.headers {
+                                  h3fields.push(("QPACK \{kv.0}", kv.1))
+                                }
+                                match gz_info {
+                                  Some(gi) =>
+                                    h3fields.push(("Gzip Decompressed", gi))
+                                  None => ()
+                                }
+                                if body_txt.length() > 0 {
+                                  h3fields.push(("Body Preview", body_txt))
+                                }
+                                for st_kv in h3.settings {
+                                  h3fields.push(
+                                    (
+                                      "SETTINGS \{@http.http3_setting_name(st_kv.0)}",
+                                      st_kv.1.to_string(),
+                                    ),
+                                  )
+                                }
+                                match h3.goaway_id {
+                                  Some(gid) =>
+                                    h3fields.push(
+                                      ("GOAWAY ID", gid.to_string()),
+                                    )
+                                  None => ()
+                                }
+                                pkt.layers.push({
+                                  name: "HTTP/3 (QUIC 1-RTT Decrypted)",
+                                  summary: h3.summary(),
+                                  offset: udp.payload_offset,
+                                  length: udp.payload_len,
+                                  fields: h3fields,
+                                })
+                                if h3.status.has_prefix("5") &&
+                                  h3.status.length() == 3 &&
+                                  !http_5xx_pkts.contains(pkt.index) {
+                                  http_5xx_pkts.push(pkt.index)
+                                }
+                              }
+                              None => ()
+                            }
+                          }
+                          break
+                        }
+                        None => ()
+                      }
+                    }
+                  }
+                None => ()
+              }
+            }
         }
       }
       None => ()
@@ -1305,8 +1968,8 @@ pub fn analyze_flows(
       rst_count: fb.rst_count,
       sni: fb.sni,
       http_host: fb.http_host,
-      client_stream_preview: reassemble_preview(fb.c2s.chunks, 400),
-      server_stream_preview: reassemble_preview(fb.s2c.chunks, 400),
+      client_stream_preview: reassemble_preview(fb.c2s.chunks, 1024),
+      server_stream_preview: reassemble_preview(fb.s2c.chunks, 1024),
       stream_turns: fb.stream_turns,
     })
   }
@@ -1399,6 +2062,26 @@ pub fn analyze_flows(
       title: "Expired or Self-Signed X.509 Certificate Detected (\{x509_issue_pkts.length()} frames)",
       detail: "Leaf TLS X.509 certificate is self-signed (Issuer == Subject) or expired (NotAfter < 2026), creating MITM or outage risk.",
       packet_indices: x509_issue_pkts,
+      flow_id: None,
+    })
+  }
+  if x509_weak_sig_pkts.length() > 0 {
+    diagnostics.push({
+      severity: Critical,
+      category: "PKI / X.509",
+      title: "Weak X.509 Certificate Signature (SHA-1 / MD5) (\{x509_weak_sig_pkts.length()} frames)",
+      detail: "X.509 certificate is signed with a cryptographically broken digest (SHA-1, MD5, or MD2), violating CA/B Forum & RFC 5280 security baselines.",
+      packet_indices: x509_weak_sig_pkts,
+      flow_id: None,
+    })
+  }
+  if quic_close_pkts.length() > 0 {
+    diagnostics.push({
+      severity: Warning,
+      category: "QUIC Transport",
+      title: "QUIC Connection Close Faults (\{quic_close_pkts.length()} frames)",
+      detail: "QUIC peer terminated the connection with a non-zero CONNECTION_CLOSE transport or application error code.",
+      packet_indices: quic_close_pkts,
       flow_id: None,
     })
   }

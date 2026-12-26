@@ -165,3 +165,33 @@ test "HTTP/1.1 chunked hex extensions, REST methods & extended-length WebSocket 
     assert_eq(f.opcode_name(), pair.1)
   }
 }
+
+///|
+test "HTTP/1.1 Content-Encoding gzip & deflate auto-decompression (zero FFI)" {
+  let gz_body = @bin.from_hex(
+    "1f8b080000000000000a1dcc410a83301005d0bbfc75526a715173993038a31dd0244c46a12dbd7bc1d5dbbd2fba931f1d092cab110b2360de8eee6248685639528b42dde380009a5d4fc9a5b274a447c042ba09e7fe2263245cc6fb88808d5ccafcce6d9af2de91c6e1717b06ac1f6df914d3458591dc0e0930d985955c6b41bace7a8a652dea4a2e8cdf1fcc3c3dcfaa000000",
+  )
+  let w = @bin.ByteWriter::new()
+  w.write_ascii(
+    "HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json\r\nContent-Encoding: gzip\r\nContent-Length: 148\r\n\r\n",
+  )
+  w.write_bytes(gz_body)
+  let raw = w.to_bytes()
+  let msg = @http.parse_http(raw, 0, raw.length())
+  assert_eq(msg.content_encoding, Some("gzip"))
+  assert_eq(msg.gzip_decompressed_info, Some("148B -> 170B"))
+  assert_true(msg.body_preview.contains("\"status\":\"degraded\""))
+  assert_true(msg.body_preview.contains("\"gzip_verified\":true"))
+  assert_eq(msg.decompressed_body.unwrap().length(), 170)
+
+  // Raw deflate stored block ("hello") under Content-Encoding: deflate
+  let w2 = @bin.ByteWriter::new()
+  w2.write_ascii(
+    "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Encoding: deflate\r\n\r\n",
+  )
+  w2.write_bytes(@bin.from_hex("01 0500 faff 68656c6c6f"))
+  let raw2 = w2.to_bytes()
+  let msg2 = @http.parse_http(raw2, 0, raw2.length())
+  assert_eq(msg2.gzip_decompressed_info, Some("10B -> 5B"))
+  assert_eq(msg2.body_preview, "hello")
+}

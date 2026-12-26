@@ -31,6 +31,8 @@ pub fn chacha20_poly1305_encrypt(Bytes, Bytes, Bytes, Bytes) -> (Bytes, Bytes)
 
 pub fn chacha20_xor(Bytes, UInt32, Bytes, Bytes) -> Bytes
 
+pub fn crc32(Bytes) -> UInt32
+
 pub fn format_hex_dump(Bytes, base_offset? : Int32) -> String
 
 pub fn format_ipv4(UInt32) -> String
@@ -40,6 +42,8 @@ pub fn format_ipv6(Bytes, Int32) -> String
 pub fn format_mac(Bytes, Int32) -> String
 
 pub fn from_hex(String) -> Bytes raise ParseError
+
+pub fn gunzip(Bytes, max_output? : Int32) -> Bytes?
 
 pub fn hex_byte(Byte) -> String
 
@@ -58,6 +62,10 @@ pub fn hkdf_extract_sha384(Bytes, Bytes) -> Bytes
 pub fn hmac_sha256(Bytes, Bytes) -> Bytes
 
 pub fn hmac_sha384(Bytes, Bytes) -> Bytes
+
+pub fn inflate_raw(Bytes, max_output? : Int32) -> Bytes?
+
+pub fn inflate_zlib(Bytes, max_output? : Int32) -> Bytes?
 
 pub fn internet_checksum(Bytes, Int32, Int32) -> UInt32
 

@@ -546,3 +546,121 @@ test "Flow decrypted TLS 1.3 raw non-HTTP app payload & post-handshake-only cont
   assert_true(p2.info.contains("CUSTOM_BINARY_PROTO_HELLO"))
   assert_true(p3.info.contains("Post-Handshake Control"))
 }
+
+///|
+test "Flow cleartext HTTP/1.1 gzip decompression & Detector #24 weak SHA-1 X.509 cert" {
+  // 1. Cleartext HTTP/1.1 gzip response -> Follow TCP Stream & decrypted_hex show decoded JSON
+  let gz_body = @bin.from_hex(
+    "1f8b080000000000000a1dcc410a83301005d0bbfc75526a715173993038a31dd0244c46a12dbd7bc1d5dbbd2fba931f1d092cab110b2360de8eee6248685639528b42dde380009a5d4fc9a5b274a447c042ba09e7fe2263245cc6fb88808d5ccafcce6d9af2de91c6e1717b06ac1f6df914d3458591dc0e0930d985955c6b41bace7a8a652dea4a2e8cdf1fcc3c3dcfaa000000",
+  )
+  let hw = @bin.ByteWriter::new()
+  hw.write_ascii(
+    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Encoding: gzip\r\nContent-Length: 148\r\n\r\n",
+  )
+  hw.write_bytes(gz_body)
+  let p_http = make_tcp_frame(
+    1,
+    1735500000UL,
+    0U,
+    "10.10.0.2",
+    "10.10.0.1",
+    80U,
+    51000U,
+    2000U,
+    1000U,
+    0x0018U,
+    65535U,
+    hw.to_bytes(),
+  )
+
+  // 2. Cleartext TLS Certificate with weak SHA-1 signature + KeyUsage + EKU -> Detector #24
+  let sha1_cert = @x509.build_test_x509_cert(
+    "legacy.corp.internal",
+    "Legacy Root CA",
+    "250101000000Z",
+    "280101000000Z",
+    ["legacy.corp.internal"],
+    sig_oid=b"\x2a\x86\x48\x86\xf7\x0d\x01\x01\x05",
+    key_usage_byte=0xA0,
+    eku_oids=[b"\x2b\x06\x01\x05\x05\x07\x03\x01"],
+  )
+  let cert_rec = @tls.build_tls_certificate([sha1_cert])
+  let p_cert = make_tcp_frame(
+    2, 1735500000UL, 5_000_000U, "10.10.0.3", "10.10.0.1", 443U, 51001U, 3000U, 1000U,
+    0x0018U, 65535U, cert_rec,
+  )
+
+  let res = @flow.analyze_flows([p_http, p_cert])
+  assert_true(
+    res.flows[0].client_stream_preview.contains("\"gzip_verified\":true"),
+  )
+  assert_true(p_http.decrypted_hex is Some(_))
+  let mut has_weak_sig = false
+  for d in res.diagnostics {
+    if d.title.contains("Weak X.509 Certificate Signature") {
+      has_weak_sig = true
+    }
+  }
+  assert_true(has_weak_sig)
+}
+
+///|
+test "Flow QUIC 1-RTT HTTP/3 503 error & unidirectional control stream SETTINGS + GOAWAY" {
+  let smac = @bin.from_hex("001122334455")
+  let dmac = @bin.from_hex("aabbccddeeff")
+  let sip = @bin.parse_ipv4("10.11.0.2").unwrap()
+  let dip = @bin.parse_ipv4("10.11.0.1").unwrap()
+  let crand = "7777777777777777777777777777777777777777777777777777777777777777"
+  let ssec = @bin.from_hex(
+    "606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+  )
+  let kl = @tls.parse_sslkeylog(
+    "SERVER_TRAFFIC_SECRET_0 \{crand} \{@bin.to_hex(ssec)}\n",
+  )
+  let cid = @bin.from_hex("1122334455667788")
+
+  // Unidirectional control stream (stream_id = 3: 0x00 stream type + SETTINGS + GOAWAY)
+  let ctrl_w = @bin.ByteWriter::new()
+  ctrl_w.write_u8(0x00) // Control stream type
+  ctrl_w.write_bytes(@http.build_http3_settings([(0x06UL, 16384UL)]))
+  ctrl_w.write_bytes(@http.build_http3_goaway(4UL))
+  let ctrl_pkt = @tls.encrypt_quic_1rtt_for_test(
+    cid,
+    1UL,
+    ssec,
+    @tls.build_quic_stream_frame(3UL, 0UL, false, ctrl_w.to_bytes()),
+  )
+  // HTTP/3 503 response on stream 0
+  let resp503 = @http.build_http3_response(
+    "503",
+    headers=[("content-type", "text/plain")],
+    body=b"overloaded",
+  )
+  let resp_pkt = @tls.encrypt_quic_1rtt_for_test(
+    cid,
+    2UL,
+    ssec,
+    @tls.build_quic_stream_frame(0UL, 0UL, true, resp503),
+  )
+
+  let make_udp_pkt = fn(idx : Int32, payload : Bytes) {
+    let udp = @l4.build_udp_datagram(sip, dip, 443U, 54000U, payload)
+    let ip = @l3.build_ipv4_packet(sip, dip, 17, udp)
+    let eth = @l2.build_ethernet_frame(dmac, smac, 0x0800U, ip)
+    @packet.dissect_packet(@pcap.make_raw_packet(idx, 1735500000UL, 0U, eth))
+  }
+  let p1 = make_udp_pkt(1, ctrl_pkt)
+  let p2 = make_udp_pkt(2, resp_pkt)
+  let res = @flow.analyze_flows([p1, p2], keylog=Some(kl))
+  assert_eq(p1.protocol, "HTTP3")
+  assert_eq(p1.http3.unwrap().goaway_id, Some(4UL))
+  assert_eq(p2.protocol, "HTTP3")
+  assert_eq(p2.http3.unwrap().status, "503")
+  let mut has_5xx = false
+  for d in res.diagnostics {
+    if d.category == "Application Error" {
+      has_5xx = true
+    }
+  }
+  assert_true(has_5xx)
+}

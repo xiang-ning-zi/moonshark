@@ -249,3 +249,146 @@ test "x509: GeneralizedTime (0x18), ECDSA P-256/P-384 SPKI & BasicConstraints CA
   assert_eq(p384.public_key_bits, 384)
   assert_eq(p384.is_ca, false)
 }
+
+///|
+test "x509: real production IGC_A.der (French Gov Root CA) & ed25519.der forensics" {
+  // Real upstream rusticata_x509_IGC_A.der (1030 bytes): SHA-1 RSA Root CA with KeyUsage (03 02 01 46)
+  let igca_der = @bin.from_hex(
+    "30820402308202eaa00302010202053911451094300d06092a864886f70d0101" +
+    "050500308185310b3009060355040613024652310f300d060355040813064672" +
+    "616e6365310e300c0603550407130550617269733110300e060355040a130750" +
+    "4d2f5347444e310e300c060355040b13054443535349310e300c060355040313" +
+    "054947432f413123302106092a864886f70d010901161469676361407367646e" +
+    "2e706d2e676f75762e6672301e170d3032313231333134323932335a170d3230" +
+    "313031373134323932325a308185310b3009060355040613024652310f300d06" +
+    "0355040813064672616e6365310e300c0603550407130550617269733110300e" +
+    "060355040a1307504d2f5347444e310e300c060355040b13054443535349310e" +
+    "300c060355040313054947432f413123302106092a864886f70d010901161469" +
+    "676361407367646e2e706d2e676f75762e667230820122300d06092a864886f7" +
+    "0d01010105000382010f003082010a0282010100b21fd1d062c5333bc0048688" +
+    "b3dcf888f7fddf43df7a8d9a495cf64eaacc1cb9a1eb2789f246e93b4a71d51d" +
+    "8e2dcfe6adab6350c7540b6e12c99036c6d82fda91aa68c572fe170ab2177e79" +
+    "b5328870ca70c0964a8ee455cd1d2794bfce722aec5cf97320febdf72e8967b8" +
+    "bb477312f7d135693af20ab9aeff464246a2bfa1851af9bfe4ff4985f7a37086" +
+    "321c5d9f60f7a9ada5ffcfd134f97d5b17c6dcd60e286bc2ddf1f533689d4efc" +
+    "877c3612d6a380e8430d556194ea643747ea77cad0b25805c35d7eb1a8469031" +
+    "56ce702a96b230b877e679c0bd293bfd94774cbd20cd4125e02ec71bbbeea404" +
+    "41d25dad126a8a9b47fbc9dd4640e19d3c33d0b50203010001a3773075300f06" +
+    "03551d130101ff040530030101ff300b0603551d0f0404030201463015060355" +
+    "1d20040e300c300a06082a817a0179010101301d0603551d0e04160414a3052f" +
+    "186050c2890add2b214fff8e4ea8303136301f0603551d23041830168014a305" +
+    "2f186050c2890add2b214fff8e4ea8303136300d06092a864886f70d01010505" +
+    "00038201010005dc26d8fa77154468fc2f663a74e05de429ff060713844aabcf" +
+    "6da01f5194f849cb743614bc15dddb892fdd8fa05d7cf512eb9f9e38a447ccb3" +
+    "96d9be9c25ab037e330f95810dfd16e088be37f06c5dd0319b322b5d17659398" +
+    "60bc6e8fb1a83c1ed91cf3a92642f9641dc2e792f6f41e5aaa19525dafe8a2f7" +
+    "60a0f68df089f56ee00a050195c98b200aba5afc9a2c3cbdc3b7c95d7825053f" +
+    "56149b0cdafb3a48fe97695eca1086f74e9604084decb0be5ddc3b8e4fc1fd9a" +
+    "36349a4c547e1703489508111c076f85087e5d4dc49ddbfbaeceb2d1b3b8836c" +
+    "1db2b379f1d870997ef01302ce5edd51d3df3681a11b782f71b3f1594c461828" +
+    "ab85d260565a",
+  )
+  let igca = @x509.parse_x509_der(igca_der, 0, igca_der.length())
+  assert_eq(igca.version, 3)
+  assert_eq(igca.subject_cn, Some("IGC/A"))
+  assert_eq(igca.is_ca, true)
+  assert_eq(igca.is_self_signed, true)
+  assert_eq(igca.public_key_algorithm, "RSA")
+  assert_eq(igca.public_key_bits, 2048)
+  assert_eq(igca.signature_algorithm, "sha1WithRSAEncryption")
+  assert_eq(igca.signature_alg, "sha1WithRSAEncryption")
+  assert_eq(igca.weak_signature, true)
+  assert_eq(igca.key_usage, ["nonRepudiation", "keyCertSign", "cRLSign"])
+  assert_eq(igca.ext_key_usage, [])
+  assert_true(igca.summary().contains("[WEAK-SIG]"))
+
+  // Real upstream rusticata_x509_ed25519.der (268 bytes): RFC 8410 Ed25519 v1 cert
+  let ed_der = @bin.from_hex(
+    "308201083081bb021477e5f4c03488a1226cf5cd45f3cdf04991f81543300506" +
+    "032b65703027310b30090603550406130244453118301606035504030c0f7777" +
+    "772e6578616d706c652e636f6d301e170d3231303732373132333731345a170d" +
+    "3233303632373132333731345a3027310b300906035504061302444531183016" +
+    "06035504030c0f7777772e6578616d706c652e636f6d302a300506032b657003" +
+    "21003ea405d2ef19f5e0abf33e4df54ee51d0544793d98e2672537f4ffcaf860" +
+    "984c300506032b657003410020db7ae6fac288e959f46acab2d72c480d55bc0f" +
+    "27573252683fe801aa9e83d223c3b48c1793706bde0dc4aa3671c88383b1e41a" +
+    "6e528bd6bc02a626ea8dd502",
+  )
+  let ed = @x509.parse_x509_der(ed_der, 0, ed_der.length())
+  assert_eq(ed.version, 1)
+  assert_eq(ed.subject_cn, Some("www.example.com"))
+  assert_eq(ed.public_key_algorithm, "Ed25519")
+  assert_eq(ed.public_key_bits, 256)
+  assert_eq(ed.signature_algorithm, "Ed25519")
+  assert_eq(ed.signature_alg, "Ed25519")
+  assert_eq(ed.weak_signature, false)
+  assert_eq(ed.key_usage, [])
+  assert_eq(ed.ext_key_usage, [])
+}
+
+///|
+test "x509: weak SHA-1/MD5 signature detection, KeyUsage, and ExtendedKeyUsage extensions" {
+  // 1. Synthetic SHA-1 cert (1.2.840.113549.1.1.5) with KeyUsage (digitalSignature | keyEncipherment = 0xA0)
+  //    and EKU (serverAuth, clientAuth, codeSigning, emailProtection)
+  let sha1_der = @x509.build_test_x509_cert(
+    "legacy-sha1.corp.local",
+    "Legacy SHA1 CA",
+    "250101000000Z",
+    "280101000000Z",
+    ["legacy-sha1.corp.local"],
+    sig_oid=b"\x2a\x86\x48\x86\xf7\x0d\x01\x01\x05",
+    key_usage_byte=0xA0,
+    eku_oids=[
+      b"\x2b\x06\x01\x05\x05\x07\x03\x01", b"\x2b\x06\x01\x05\x05\x07\x03\x02", b"\x2b\x06\x01\x05\x05\x07\x03\x03",
+      b"\x2b\x06\x01\x05\x05\x07\x03\x04",
+    ],
+  )
+  let sha1_cert = @x509.parse_x509_der(sha1_der, 0, sha1_der.length())
+  assert_eq(sha1_cert.signature_alg, "sha1WithRSAEncryption")
+  assert_eq(sha1_cert.signature_algorithm, "sha1WithRSAEncryption")
+  assert_eq(sha1_cert.weak_signature, true)
+  assert_eq(sha1_cert.key_usage, ["digitalSignature", "keyEncipherment"])
+  assert_eq(sha1_cert.ext_key_usage, [
+    "serverAuth", "clientAuth", "codeSigning", "emailProtection",
+  ])
+  assert_true(sha1_cert.summary().contains("[WEAK-SIG]"))
+
+  // 2. Synthetic MD5 cert (1.2.840.113549.1.1.4)
+  let md5_der = @x509.build_test_x509_cert(
+    "ancient-md5.local",
+    "Ancient CA",
+    "250101000000Z",
+    "280101000000Z",
+    [],
+    sig_oid=b"\x2a\x86\x48\x86\xf7\x0d\x01\x01\x04",
+    key_usage_byte=0x06,
+  )
+  let md5_cert = @x509.parse_x509_der(md5_der, 0, md5_der.length())
+  assert_eq(md5_cert.signature_alg, "md5WithRSAEncryption")
+  assert_eq(md5_cert.weak_signature, true)
+  assert_eq(md5_cert.key_usage, ["keyCertSign", "cRLSign"])
+
+  // 3. Strong SHA-512 RSA cert (1.2.840.113549.1.1.13)
+  let sha512_der = @x509.build_test_x509_cert(
+    "strong-sha512.moonshark.io",
+    "MoonShark Root CA",
+    "260101000000Z",
+    "300101000000Z",
+    ["strong-sha512.moonshark.io"],
+    sig_oid=b"\x2a\x86\x48\x86\xf7\x0d\x01\x01\x0d",
+    eku_oids=[b"\x2b\x06\x01\x05\x05\x07\x03\x01"],
+  )
+  let sha512_cert = @x509.parse_x509_der(sha512_der, 0, sha512_der.length())
+  assert_eq(sha512_cert.signature_alg, "sha512WithRSAEncryption")
+  assert_eq(sha512_cert.weak_signature, false)
+  assert_eq(sha512_cert.ext_key_usage, ["serverAuth"])
+
+  // 4. Direct helper checks for ECDSA & weak OID classification
+  assert_eq(
+    @x509.signature_oid_name("1.2.840.10045.4.3.3"),
+    "ecdsa-with-SHA384",
+  )
+  assert_eq(@x509.is_weak_signature_oid("1.2.840.113549.1.1.5"), true)
+  assert_eq(@x509.is_weak_signature_oid("1.2.840.113549.1.1.4"), true)
+  assert_eq(@x509.is_weak_signature_oid("1.2.840.113549.1.1.11"), false)
+}

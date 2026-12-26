@@ -37,6 +37,7 @@ pub(all) struct DissectedPacket {
   dhcp : @dhcp.DhcpPacket?
   mut http : @http.HttpMessage?
   mut http2 : @http.Http2Frame?
+  mut http3 : @http.Http3Message?
   ws : @http.WebSocketFrame?
   mut tls : @tls.TlsRecord?
   quic : @tls.QuicLongHeader?
@@ -421,6 +422,7 @@ pub fn dissect_packet(
     dhcp: dhcp_opt,
     http: http_opt,
     http2: http2_opt,
+    http3: None,
     ws: ws_opt,
     tls: tls_opt,
     quic: quic_opt,
@@ -442,7 +444,20 @@ pub fn dissect_packet(
             }
           None => None
         }
-      None => None
+      None =>
+        match http_opt {
+          Some(h) =>
+            match h.decompressed_body {
+              Some(dec_b) =>
+                if dec_b.length() > 0 {
+                  Some(@bin.to_hex(dec_b))
+                } else {
+                  None
+                }
+              None => None
+            }
+          None => None
+        }
     },
     flow_id: None,
     is_retransmission: false,
@@ -672,7 +687,7 @@ fn dissect_l4(
                   let cfields : Array[(String, String)] = [
                     ("Version", "v\{cert.version}"),
                     ("Serial Number", cert.serial_hex),
-                    ("Signature Algorithm", cert.signature_algorithm),
+                    ("Signature Algorithm", cert.signature_alg),
                     ("Public Key", key_desc),
                     ("Is CA", cert.is_ca.to_string()),
                     ("Subject DN", cert.subject_dn),
@@ -682,6 +697,29 @@ fn dissect_l4(
                     ("Self-Signed", cert.is_self_signed.to_string()),
                     ("SHA-256 Thumbprint", cert.sha256_fingerprint),
                   ]
+                  if cert.weak_signature {
+                    cfields.push(("Weak Signature", "true"))
+                  }
+                  if cert.key_usage.length() > 0 {
+                    let ku_sb = StringBuilder()
+                    for ki = 0; ki < cert.key_usage.length(); ki = ki + 1 {
+                      if ki > 0 {
+                        ku_sb.write_string(", ")
+                      }
+                      ku_sb.write_string(cert.key_usage[ki])
+                    }
+                    cfields.push(("Key Usage", ku_sb.to_string()))
+                  }
+                  if cert.ext_key_usage.length() > 0 {
+                    let eku_sb = StringBuilder()
+                    for ei = 0; ei < cert.ext_key_usage.length(); ei = ei + 1 {
+                      if ei > 0 {
+                        eku_sb.write_string(", ")
+                      }
+                      eku_sb.write_string(cert.ext_key_usage[ei])
+                    }
+                    cfields.push(("Extended Key Usage", eku_sb.to_string()))
+                  }
                   if cert.san_dns_names.length() > 0 {
                     let san_sb = StringBuilder()
                     for si = 0; si < cert.san_dns_names.length(); si = si + 1 {
@@ -732,6 +770,10 @@ fn dissect_l4(
                 }
                 for kv in h.headers {
                   hfields.push((kv.0, kv.1))
+                }
+                match h.gzip_decompressed_info {
+                  Some(gi) => hfields.push(("Gzip Decompressed", gi))
+                  None => ()
                 }
                 if h.body_preview.length() > 0 {
                   hfields.push(("Body Preview", h.body_preview))

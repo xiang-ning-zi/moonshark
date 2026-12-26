@@ -11,9 +11,12 @@ pub(all) struct HttpMessage {
   headers : Array[(String, String)]
   host : String?
   content_type : String?
+  content_encoding : String?
   user_agent : String?
   content_length : Int32?
   is_chunked : Bool
+  gzip_decompressed_info : String?
+  decompressed_body : Bytes?
   body_preview : String
   offset : Int32
   length : Int32
@@ -233,6 +236,7 @@ pub fn parse_http(
   let headers : Array[(String, String)] = []
   let mut host : String? = None
   let mut content_type : String? = None
+  let mut content_encoding : String? = None
   let mut user_agent : String? = None
   let mut content_length : Int32? = None
   let mut is_chunked = false
@@ -255,6 +259,7 @@ pub fn parse_http(
         match to_lower_ascii(key) {
           "host" => host = Some(val)
           "content-type" => content_type = Some(val)
+          "content-encoding" => content_encoding = Some(val)
           "user-agent" => user_agent = Some(val)
           "content-length" => content_length = parse_uint_ascii(val)
           "transfer-encoding" =>
@@ -270,18 +275,77 @@ pub fn parse_http(
   }
 
   let body_len = if body_start < end { end - body_start } else { 0 }
+  let mut gzip_decompressed_info : String? = None
+  let mut decompressed_body : Bytes? = None
   let body_preview = if body_len > 0 {
-    if is_chunked {
-      let decoded = decode_chunked_body(data, body_start, body_len)
-      if decoded.length() > 0 {
-        decoded
+    let raw_body : Bytes = if is_chunked {
+      let decoded_b = decode_chunked_body_bytes(data, body_start, body_len)
+      if decoded_b.length() > 0 {
+        decoded_b
       } else {
-        let preview_len = if body_len > 256 { 256 } else { body_len }
-        @bin.bytes_to_ascii_lossy(data, body_start, preview_len)
+        let bw = @bin.ByteWriter::new(capacity=body_len)
+        for k = 0; k < body_len; k = k + 1 {
+          bw.write_byte(data[body_start + k])
+        }
+        bw.to_bytes()
       }
     } else {
-      let preview_len = if body_len > 256 { 256 } else { body_len }
-      @bin.bytes_to_ascii_lossy(data, body_start, preview_len)
+      let bw = @bin.ByteWriter::new(capacity=body_len)
+      for k = 0; k < body_len; k = k + 1 {
+        bw.write_byte(data[body_start + k])
+      }
+      bw.to_bytes()
+    }
+    let enc_dec : Bytes? = match content_encoding {
+      Some(ce) => {
+        let lce = to_lower_ascii(ce)
+        if lce.contains("gzip") {
+          @bin.gunzip(raw_body)
+        } else if lce.contains("deflate") {
+          match @bin.inflate_zlib(raw_body) {
+            Some(b) => Some(b)
+            None => @bin.inflate_raw(raw_body)
+          }
+        } else {
+          None
+        }
+      }
+      None => None
+    }
+    match enc_dec {
+      Some(dec_b) => {
+        gzip_decompressed_info = Some(
+          "\{raw_body.length()}B -> \{dec_b.length()}B",
+        )
+        decompressed_body = Some(dec_b)
+        let preview_len = if dec_b.length() > 1024 {
+          1024
+        } else {
+          dec_b.length()
+        }
+        @bin.bytes_to_ascii_lossy(dec_b, 0, preview_len)
+      }
+      None =>
+        if is_chunked {
+          let decoded = @bin.bytes_to_ascii_lossy(
+            raw_body,
+            0,
+            if raw_body.length() > 4096 {
+              4096
+            } else {
+              raw_body.length()
+            },
+          )
+          if decoded.length() > 0 {
+            decoded
+          } else {
+            let preview_len = if body_len > 256 { 256 } else { body_len }
+            @bin.bytes_to_ascii_lossy(data, body_start, preview_len)
+          }
+        } else {
+          let preview_len = if body_len > 1024 { 1024 } else { body_len }
+          @bin.bytes_to_ascii_lossy(data, body_start, preview_len)
+        }
     }
   } else {
     ""
@@ -297,9 +361,12 @@ pub fn parse_http(
     headers,
     host,
     content_type,
+    content_encoding,
     user_agent,
     content_length,
     is_chunked,
+    gzip_decompressed_info,
+    decompressed_body,
     body_preview,
     offset,
     length: len,
@@ -338,13 +405,17 @@ fn parse_hex_size(s : String) -> Int32? {
 }
 
 ///|
-/// Reassemble an RFC 9112 HTTP/1.1 `Transfer-Encoding: chunked` message body.
-pub fn decode_chunked_body(data : Bytes, offset : Int32, len : Int32) -> String {
+/// Reassemble an RFC 9112 HTTP/1.1 `Transfer-Encoding: chunked` message body into raw bytes.
+fn decode_chunked_body_bytes(
+  data : Bytes,
+  offset : Int32,
+  len : Int32,
+) -> Bytes {
   let end = offset + len
   let mut pos = offset
   let out = @bin.ByteWriter::new(capacity=if len > 512 { 512 } else { len })
   let mut total = 0
-  while pos < end && total < 4096 {
+  while pos < end && total < 65536 {
     let crlf = find_crlf(data, pos, end)
     if crlf < 0 {
       break
@@ -360,7 +431,7 @@ pub fn decode_chunked_body(data : Bytes, offset : Int32, len : Int32) -> String 
     }
     let avail = end - pos
     let take = if chunk_size < avail { chunk_size } else { avail }
-    for i = 0; i < take && total < 4096; i = i + 1 {
+    for i = 0; i < take && total < 65536; i = i + 1 {
       out.write_byte(data[pos + i])
       total += 1
     }
@@ -369,8 +440,15 @@ pub fn decode_chunked_body(data : Bytes, offset : Int32, len : Int32) -> String 
       pos += 2
     }
   }
-  let res = out.to_bytes()
-  @bin.bytes_to_ascii_lossy(res, 0, res.length())
+  out.to_bytes()
+}
+
+///|
+/// Reassemble an RFC 9112 HTTP/1.1 `Transfer-Encoding: chunked` message body.
+pub fn decode_chunked_body(data : Bytes, offset : Int32, len : Int32) -> String {
+  let res = decode_chunked_body_bytes(data, offset, len)
+  let cap = if res.length() > 4096 { 4096 } else { res.length() }
+  @bin.bytes_to_ascii_lossy(res, 0, cap)
 }
 
 ///|

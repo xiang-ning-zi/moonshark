@@ -17,10 +17,23 @@ pub(all) struct AnalysisReport {
   stats : @flow.CaptureStats
   health_score : Int32
   health_grade : String
+  has_embedded_dsb : Bool
+}
+
+///|
+fn merge_keylog_texts(dsb_keylog : String, user_keylog : String) -> String {
+  if dsb_keylog.length() > 0 && user_keylog.length() > 0 {
+    "\{dsb_keylog}\n\{user_keylog}"
+  } else if dsb_keylog.length() > 0 {
+    dsb_keylog
+  } else {
+    user_keylog
+  }
 }
 
 ///|
 /// Parse, dissect, track TCP flows, detect anomalies, and optionally filter a PCAP/PCAPNG capture.
+/// Automatically merges any embedded PCAPNG Decryption Secrets Block (0x0000000A, TLSK) with `keylog`.
 pub fn analyze_capture(
   data : Bytes,
   filter_query~ : String = "",
@@ -43,8 +56,15 @@ pub fn analyze_capture(
     }
     all_pkts.push(dp)
   }
-  let kl_opt = if keylog.length() > 0 {
-    Some(@tls.parse_sslkeylog(keylog))
+  let has_embedded_dsb = unified.embedded_keylog.length() > 0
+  let merged_keylog = merge_keylog_texts(unified.embedded_keylog, keylog)
+  let kl_opt = if merged_keylog.length() > 0 {
+    let kl = @tls.parse_sslkeylog(merged_keylog)
+    if kl.is_empty() {
+      None
+    } else {
+      Some(kl)
+    }
   } else {
     None
   }
@@ -88,6 +108,7 @@ pub fn analyze_capture(
     stats: flow_res.stats,
     health_score: flow_res.health_score,
     health_grade: flow_res.health_grade,
+    has_embedded_dsb,
   }
 }
 
@@ -179,6 +200,8 @@ pub fn report_to_json(report : AnalysisReport) -> String {
   sb.write_string(report.health_score.to_string())
   sb.write_string(",\"health_grade\":")
   write_json_str(sb, report.health_grade)
+  sb.write_string(",\"has_embedded_dsb\":")
+  sb.write_string(report.has_embedded_dsb.to_string())
   sb.write_string(",\"reassembled_datagrams\":")
   sb.write_string(report.reassembled_datagrams.length().to_string())
 
@@ -391,7 +414,18 @@ pub fn report_to_json(report : AnalysisReport) -> String {
       None =>
         match p.http2 {
           Some(h2) => h2.to_curl(p.dst, dport)
-          None => None
+          None =>
+            match p.http3 {
+              Some(h3) => {
+                let c = h3.to_curl(host_fallback=p.dst)
+                if c.length() > 0 {
+                  Some(c)
+                } else {
+                  None
+                }
+              }
+              None => None
+            }
         }
     }
     sb.write_string(",\"curl\":")
@@ -441,6 +475,11 @@ pub fn format_cli_report(report : AnalysisReport) -> String {
   sb.write_string(
     "Packets: \{report.matched_packets}/\{report.total_packets} | Bytes: \{report.total_bytes} | Duration: \{report.duration_ms} ms | TCP Flows: \{report.flows.length()} | Health: \{report.health_grade} (\{report.health_score}/100)\n",
   )
+  if report.has_embedded_dsb {
+    sb.write_string(
+      "Embedded PCAPNG DSB (0x0000000A TLSK): auto-loaded decryption secrets\n",
+    )
+  }
   if report.filter_query.length() > 0 {
     sb.write_string("Display Filter: \{report.filter_query}\n")
   }
@@ -475,11 +514,14 @@ pub fn format_cli_report(report : AnalysisReport) -> String {
 ///|
 /// Slice any PCAP or PCAPNG capture by a Wireshark display filter expression and export
 /// only the matched packets into a fresh RFC-valid PCAPNG file (like `tshark -Y <expr> -w out.pcapng`).
+/// When `embed_secrets=true`, embeds merged DSB + user `keylog` into an IETF `0x0000000A` (`TLSK`) block
+/// so desktop Wireshark and MoonShark auto-decrypt the exported `.pcapng` with zero extra files.
 /// Returns `(pcapng_bytes, matched_count)`.
 pub fn export_filtered_pcapng(
   data : Bytes,
   filter_query : String,
   keylog~ : String = "",
+  embed_secrets~ : Bool = false,
 ) -> (Bytes, Int32) raise {
   let unified = @pcapng.parse_any_capture(data)
   let base_ts_us = if unified.packets.length() > 0 {
@@ -491,9 +533,10 @@ pub fn export_filtered_pcapng(
   for raw in unified.packets {
     all_pkts.push(@packet.dissect_packet(raw, base_ts_us~))
   }
-  // Annotate flow IDs, retransmissions, out-of-order, zero-window, and optional TLS 1.3 decryption before filtering
-  let kl_opt : @tls.TlsKeyLog? = if keylog.length() > 0 {
-    let kl = @tls.parse_sslkeylog(keylog)
+  // Annotate flow IDs, retransmissions, out-of-order, zero-window, and TLS 1.3 / QUIC decryption before filtering
+  let merged_keylog = merge_keylog_texts(unified.embedded_keylog, keylog)
+  let kl_opt : @tls.TlsKeyLog? = if merged_keylog.length() > 0 {
+    let kl = @tls.parse_sslkeylog(merged_keylog)
     if kl.is_empty() {
       None
     } else {
@@ -530,11 +573,13 @@ pub fn export_filtered_pcapng(
   } else {
     @pcap.LinkType::Ethernet
   }
+  let dsb_out = if embed_secrets { merged_keylog } else { "" }
   let out = @pcapng.write_pcapng(
     selected_raw,
     link_type~,
     if_name="moonshark-filtered",
-    user_appl="MoonShark/0.3",
+    user_appl="MoonShark/0.10",
+    dsb_keylog=dsb_out,
   )
   (out, selected_raw.length())
 }
@@ -571,6 +616,11 @@ pub fn format_markdown_report(report : AnalysisReport) -> String {
   sb.write_string(
     "| **Capture Health Grade** | **\{report.health_grade}** (`\{report.health_score}/100`) |\n",
   )
+  if report.has_embedded_dsb {
+    sb.write_string(
+      "| **Embedded PCAPNG DSB** | `TLSK (0x0000000A, Auto-Decrypted)` |\n",
+    )
+  }
   if report.filter_query.length() > 0 {
     sb.write_string(
       "| **Display Filter** | `\{md_escape_cell(report.filter_query)}` |\n",

@@ -20,7 +20,7 @@ pub fn diff_reports(AnalysisReport, AnalysisReport, label_a? : String, label_b? 
 
 pub fn diff_to_json(CaptureDiff) -> String
 
-pub fn export_filtered_pcapng(Bytes, String, keylog? : String) -> (Bytes, Int32) raise
+pub fn export_filtered_pcapng(Bytes, String, keylog? : String, embed_secrets? : Bool) -> (Bytes, Int32) raise
 
 pub fn for_each_packet(Bytes, (@packet.DissectedPacket) -> Bool) -> Int32 raise
 
@@ -62,6 +62,7 @@ pub(all) struct AnalysisReport {
   stats : @flow.CaptureStats
   health_score : Int32
   health_grade : String
+  has_embedded_dsb : Bool
 }
 
 #derive(Eq, @debug.Debug)

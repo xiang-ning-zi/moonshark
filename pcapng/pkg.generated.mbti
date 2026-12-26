@@ -8,13 +8,17 @@ import {
 }
 
 // Values
+pub fn extract_dsb_keylog(Bytes) -> String
+
 pub fn is_pcapng(Bytes) -> Bool
 
 pub fn parse_any_capture(Bytes) -> UnifiedCapture raise @bytes.ParseError
 
 pub fn parse_pcapng(Bytes) -> PcapngCapture raise @bytes.ParseError
 
-pub fn write_pcapng(Array[@pcap.RawPacket], link_type? : @pcap.LinkType, if_name? : String, user_appl? : String) -> Bytes
+pub fn write_pcapng(Array[@pcap.RawPacket], link_type? : @pcap.LinkType, if_name? : String, user_appl? : String, dsb_keylog? : String) -> Bytes
+
+pub fn write_pcapng_with_dsb(Array[@pcap.RawPacket], String, link_type? : @pcap.LinkType, if_name? : String, user_appl? : String) -> Bytes
 
 // Errors
 
@@ -40,6 +44,7 @@ pub(all) struct PcapngCapture {
   sections : Array[SectionInfo]
   interfaces : Array[InterfaceInfo]
   packets : Array[@pcap.RawPacket]
+  embedded_keylog : String
 }
 
 #derive(Eq, @debug.Debug)
@@ -59,6 +64,7 @@ pub(all) struct UnifiedCapture {
   sections : Array[SectionInfo]
   interfaces : Array[InterfaceInfo]
   packets : Array[@pcap.RawPacket]
+  embedded_keylog : String
 }
 
 // Type aliases

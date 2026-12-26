@@ -1,6 +1,7 @@
 import {
   "xiang-ning-zi/moonshark",
   "xiang-ning-zi/moonshark/bytes" @bin,
+  "xiang-ning-zi/moonshark/pcapng",
   "xiang-ning-zi/moonshark/samples",
 }
 

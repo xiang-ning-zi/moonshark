@@ -47,6 +47,7 @@ pub(all) struct DissectedPacket {
   dhcp : @dhcp.DhcpPacket?
   mut http : @http.HttpMessage?
   mut http2 : @http.Http2Frame?
+  mut http3 : @http.Http3Message?
   ws : @http.WebSocketFrame?
   mut tls : @tls.TlsRecord?
   quic : @tls.QuicLongHeader?

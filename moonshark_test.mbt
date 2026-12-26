@@ -180,3 +180,118 @@ test "end-to-end Scenario #14: RFC 9001 AES-128-GCM QUIC v1 decryption + BPF fil
 
   let _ = @json.parse(@moonshark.report_to_json(report))
 }
+
+///|
+test "end-to-end Scenario #16: Self-Decrypting PCAPNG DSB + QUIC 1-RTT HTTP/3 QPACK + Gzip HTTPS + Detector #24 SHA-1 X.509" {
+  // Zero external keylog passed — PCAPNG embedded DSB (0x0000000A TLSK) auto-decrypts EVERYTHING!
+  let report = @moonshark.analyze_sample("quic_http3_dsb_gzip_demo")
+  assert_eq(report.format, "PCAPNG")
+  assert_eq(report.has_embedded_dsb, true)
+  assert_eq(report.total_packets, 14)
+
+  // Verify HTTP/3 QPACK POST & Gzip 200 decrypted from QUIC 1-RTT Short Header packets
+  let h3_pkts = @moonshark.analyze_sample(
+    "quic_http3_dsb_gzip_demo",
+    filter_query="http3",
+  )
+  assert_eq(h3_pkts.matched_packets, 2)
+  assert_eq(h3_pkts.packets[0].protocol, "HTTP3")
+  assert_eq(h3_pkts.packets[0].http3.unwrap().method_name, "POST")
+  assert_eq(h3_pkts.packets[0].http3.unwrap().path, "/v3/edge/telemetry")
+  assert_eq(h3_pkts.packets[1].http3.unwrap().status, "200")
+  assert_true(h3_pkts.packets[1].info.contains("[gzip 138B -> 127B]"))
+
+  // Verify filter fields: http3.method, http3.status, quic.stream_id, quic.encrypted_1rtt
+  let h3_post = @moonshark.analyze_sample(
+    "quic_http3_dsb_gzip_demo",
+    filter_query="http3.method == \"POST\" && quic.stream_id == 0 && quic.encrypted_1rtt == true",
+  )
+  assert_eq(h3_post.matched_packets, 1)
+  let h3_200 = @moonshark.analyze_sample(
+    "quic_http3_dsb_gzip_demo",
+    filter_query="http3.status == 200",
+  )
+  assert_eq(h3_200.matched_packets, 1)
+
+  // Verify TLS 1.3 Gzip 503 HTTPS response auto-decrypted & auto-gunzipped (148B -> 170B)
+  let gz_pkts = @moonshark.analyze_sample(
+    "quic_http3_dsb_gzip_demo",
+    filter_query="http.gzip_decoded == true",
+  )
+  assert_true(gz_pkts.matched_packets >= 1)
+  let mut found_https_gz = false
+  for p in gz_pkts.packets {
+    if p.protocol == "HTTPS" {
+      found_https_gz = true
+      assert_eq(p.http.unwrap().status_code, 503)
+      assert_true(
+        p.http.unwrap().body_preview.contains("\"gzip_verified\":true"),
+      )
+      assert_true(p.decrypted_hex is Some(_))
+    }
+  }
+  assert_true(found_https_gz)
+
+  // Verify Follow TCP Stream contains readable gunzipped JSON
+  assert_true(
+    report.flows[0].server_stream_preview.contains(
+      "\"failed_shard\":\"shard-04\"",
+    ),
+  )
+
+  // Verify Detector #24 (Weak SHA-1 X.509 signature) & tls.cert.weak_sig filter
+  let weak_sig_pkts = @moonshark.analyze_sample(
+    "quic_http3_dsb_gzip_demo",
+    filter_query="tls.cert.weak_sig == true",
+  )
+  assert_eq(weak_sig_pkts.matched_packets, 1)
+  let mut has_weak_sig_diag = false
+  let mut has_quic_close_diag = false
+  let mut has_5xx_diag = false
+  for d in report.diagnostics {
+    if d.title.contains("Weak X.509 Certificate Signature") {
+      has_weak_sig_diag = true
+    } else if d.category == "QUIC Transport" {
+      has_quic_close_diag = true
+    } else if d.category == "Application Error" {
+      has_5xx_diag = true
+    }
+  }
+  assert_true(has_weak_sig_diag)
+  assert_true(has_quic_close_diag)
+  assert_true(has_5xx_diag)
+
+  // Verify JSON export exposes has_embedded_dsb=true & curl --http3, and true hex 0x10c on QUIC close
+  let json_txt = @moonshark.report_to_json(report)
+  assert_true(json_txt.contains("\"has_embedded_dsb\":true"))
+  assert_true(json_txt.contains("curl --http3 -X POST"))
+  assert_true(json_txt.contains("code=0x10c"))
+  assert_true(!json_txt.contains("code=0x268"))
+  let _ = @json.parse(json_txt)
+
+  // Verify Markdown report table is clean (no raw unpiped DSB line breaking the metric table)
+  let md_txt = @moonshark.format_markdown_report(report)
+  assert_true(md_txt.contains("| **Embedded PCAPNG DSB** |"))
+  assert_true(!md_txt.contains("Embedded PCAPNG DSB (0x0000000A TLSK):"))
+
+  // Verify export_filtered_pcapng(embed_secrets=true) produces self-decrypting PCAPNG
+  let raw_https = @samples.sample_https_tls13_keylog_demo()
+  let kl = @samples.demo_tls13_keylog()
+  let (dsb_pcapng, cnt) = @moonshark.export_filtered_pcapng(
+    raw_https,
+    "",
+    keylog=kl,
+    embed_secrets=true,
+  )
+  assert_eq(cnt, 14)
+  // Re-open with EMPTY keylog — must auto-decrypt via embedded DSB!
+  let auto_rep = @moonshark.analyze_capture(dsb_pcapng)
+  assert_eq(auto_rep.has_embedded_dsb, true)
+  let mut dec_https_cnt = 0
+  for p in auto_rep.packets {
+    if p.protocol == "HTTPS" {
+      dec_https_cnt += 1
+    }
+  }
+  assert_eq(dec_https_cnt, 4)
+}

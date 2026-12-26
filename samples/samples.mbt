@@ -101,6 +101,12 @@ pub fn list_samples() -> Array[SampleInfo] {
       description: "Multi-cipher RFC 8446 TLS 1.3 outage combining AES-128-GCM HTTPS/1.1 (502) and AES-256-GCM-SHA384 HTTP/2 h2 (coalesced NewSessionTicket + HPACK 503 + encrypted Fatal Alert). Load SSLKEYLOGFILE to decrypt live & Copy as cURL.",
       format: "PCAPNG",
     },
+    {
+      id: "quic_http3_dsb_gzip_demo",
+      title: "Self-Decrypting PCAPNG DSB (TLSK): QUIC 1-RTT HTTP/3 QPACK + Gzip HTTPS + SHA-1 X.509",
+      description: "Single self-contained PCAPNG with embedded IETF 0x0000000A (TLSK) Decryption Secrets Block: auto-decrypts RFC 9001 QUIC ChaCha20-Poly1305 Handshake & 1-RTT HTTP/3 QPACK (curl --http3) + TLS 1.3 Gzip JSON 503 + SHA-1 X.509 audit on 1 click!",
+      format: "PCAPNG",
+    },
   ]
 }
 
@@ -2432,6 +2438,401 @@ pub fn sample_https_tls13_keylog_demo() -> Bytes {
 }
 
 ///|
+fn build_tls13_cert_handshake(cert_der : Bytes) -> Bytes {
+  // RFC 8446 §4.4.2: EncryptedExtensions (empty) + Certificate message
+  let entry_len = 3 + cert_der.length() + 2
+  let cert_body_len = 1 + 3 + entry_len
+  let w = @bin.ByteWriter::new(capacity=6 + 4 + cert_body_len)
+  // EncryptedExtensions: type=8, len=2, extensions_len=0
+  w.write_u8(8)
+  w.write_u24_be(2U)
+  w.write_u16_be(0U)
+  // Certificate: type=11, len=cert_body_len
+  w.write_u8(11)
+  w.write_u24_be(cert_body_len.reinterpret_as_uint())
+  w.write_u8(0) // certificate_request_context len = 0
+  w.write_u24_be(entry_len.reinterpret_as_uint())
+  w.write_u24_be(cert_der.length().reinterpret_as_uint())
+  w.write_bytes(cert_der)
+  w.write_u16_be(0U) // per-cert extensions len = 0
+  w.to_bytes()
+}
+
+///|
+/// Generate Flagship Scenario #16: Self-Decrypting PCAPNG with Embedded IETF `0x0000000A` (`TLSK`) DSB!
+/// Contains RFC 9001 QUIC Initial + ChaCha20-Poly1305 QUIC Handshake + 1-RTT HTTP/3 QPACK (POST + Gzip 200 + CONNECTION_CLOSE)
+/// AND TLS 1.3 AES-128-GCM HTTPS with legacy SHA-1 X.509 cert + RFC 1952 Gzip-compressed 503 JSON response.
+/// Opens & auto-decrypts + auto-gunzips on 1 click in BOTH MoonShark Studio and desktop Wireshark!
+pub fn sample_quic_http3_dsb_gzip_demo() -> Bytes {
+  let t0 = 1735180000UL
+
+  // QUIC ChaCha20-Poly1305 (0x1303) connection secrets
+  let q_crand_hex = "3132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f50"
+  let q_s_hs_hex = "5152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f70"
+  let q_c_app_hex = "6162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f80"
+  let q_s_app_hex = "7172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f90"
+  let q_crand = @bin.from_hex(q_crand_hex) catch {
+    _ => Bytes::make(32, b'\x31')
+  }
+  let q_s_hs = @bin.from_hex(q_s_hs_hex) catch { _ => Bytes::make(32, b'\x51') }
+  let q_c_app = @bin.from_hex(q_c_app_hex) catch {
+    _ => Bytes::make(32, b'\x61')
+  }
+  let q_s_app = @bin.from_hex(q_s_app_hex) catch {
+    _ => Bytes::make(32, b'\x71')
+  }
+
+  let srv_cid = @bin.from_hex("a1b2c3d4e5f60708") catch {
+    _ => b"\xa1\xb2\xc3\xd4\xe5\xf6\x07\x08"
+  }
+  let cli_cid = @bin.from_hex("0102030405060708") catch {
+    _ => b"\x01\x02\x03\x04\x05\x06\x07\x08"
+  }
+
+  // 1. QUIC v1 Initial carrying TLS 1.3 ClientHello (SNI=h3-api.moonshark.io, ALPN=h3, ChaCha20)
+  let q_ch = @tls.build_tls_client_hello(
+    "h3-api.moonshark.io",
+    ["h3", "h3-29"],
+    [0x1303U, 0x1301U, 0x1302U],
+    [29U, 23U],
+    include_grease=true,
+    client_random=Some(q_crand),
+  )
+  let quic_init = @tls.build_encrypted_quic_initial(
+    srv_cid,
+    cli_cid,
+    0UL,
+    q_ch,
+    min_udp_bytes=320,
+  )
+
+  // 2. QUIC Handshake carrying encrypted TLS 1.3 EncryptedExtensions + X.509 cert (KeyUsage + EKU serverAuth)
+  let h3_cert = @x509.build_test_x509_cert(
+    "h3-api.moonshark.io",
+    "MoonShark Edge Root CA",
+    "250101000000Z",
+    "281231235959Z",
+    ["h3-api.moonshark.io", "*.edge.moonshark.io"],
+    org="MoonShark Edge Network",
+    key_usage_byte=0xA0, // digitalSignature + keyEncipherment
+    eku_oids=[b"\x2b\x06\x01\x05\x05\x07\x03\x01"], // id-kp-serverAuth
+  )
+  let q_hs_crypto = @tls.build_quic_crypto_frame(
+    0UL,
+    build_tls13_cert_handshake(h3_cert),
+  )
+  let quic_hs = @tls.encrypt_quic_handshake_for_test(
+    cli_cid,
+    srv_cid,
+    0UL,
+    q_s_hs,
+    q_hs_crypto,
+    cipher_suite=0x1303U,
+  )
+
+  // 3. QUIC 1-RTT Client -> Server: RFC 9114 HTTP/3 + RFC 9204 QPACK POST request with JSON body
+  let h3_req_stream = @http.build_http3_request(
+    "POST",
+    "h3-api.moonshark.io",
+    "/v3/edge/telemetry",
+    headers=[
+      ("content-type", "application/json"),
+      ("accept-encoding", "gzip"),
+      ("user-agent", "MoonShark-H3/0.10"),
+    ],
+    body=ascii_bytes(
+      "{\"service\":\"edge-router\",\"region\":\"ap-east-1\",\"rtt_ms\":4.2}",
+    ),
+    use_huffman=true,
+  )
+  let q_req_frame = @tls.build_quic_stream_frame(0UL, 0UL, true, h3_req_stream)
+  let quic_1rtt_req = @tls.encrypt_quic_1rtt_for_test(
+    srv_cid,
+    1UL,
+    q_c_app,
+    q_req_frame,
+    cipher_suite=0x1303U,
+  )
+
+  // 4. QUIC 1-RTT Server -> Client: HTTP/3 200 OK with real Node zlib.gzipSync JSON body!
+  // Decodes to: {"ok":true,"protocol":"HTTP/3","qpack":"RFC 9204","cipher":"TLS_CHACHA20_POLY1305_SHA256","edge_pop":"hkg-01","latency_ms":3.8}
+  let h3_gz_json = @bin.from_hex(
+    "1f8b080000000000000a05c1410bc2201806e0bf12efd9cab916f5dd44080f8346f3d24986c9365c69668788fe7bcff3450ca092df9e21e558a28b0b08da986e5b83e199061740b89cd4ea28f80e0c6e4e93cf2098b6b74a4ba5a5e0b63bb7d7aae68dedb514cd1e0cfe367a9b6202610ae39a57605886e21fee63ef2f50bd39fcfe0592c0247f000000",
+  ) catch {
+    _ => b""
+  }
+  let h3_resp_stream = @http.build_http3_response(
+    "200",
+    headers=[
+      ("content-type", "application/json"),
+      ("content-encoding", "gzip"),
+      ("server", "moonshark-h3/0.10"),
+    ],
+    body=h3_gz_json,
+    use_huffman=true,
+  )
+  let q_resp_frame = @tls.build_quic_stream_frame(
+    0UL, 0UL, true, h3_resp_stream,
+  )
+  let quic_1rtt_resp = @tls.encrypt_quic_1rtt_for_test(
+    cli_cid,
+    1UL,
+    q_s_app,
+    q_resp_frame,
+    cipher_suite=0x1303U,
+  )
+
+  // 5. QUIC 1-RTT Server -> Client: RFC 9000 Application CONNECTION_CLOSE (0x1d, H3_REQUEST_CANCELLED 0x010c)
+  let cc_w = @bin.ByteWriter::new(capacity=32)
+  cc_w.write_u8(0x1d) // CONNECTION_CLOSE (app)
+  cc_w.write_u16_be(0x410CU) // varint 0x010c (268 = H3_REQUEST_CANCELLED)
+  cc_w.write_u8(17) // reason len
+  cc_w.write_ascii("upstream_h3_reset")
+  let quic_1rtt_close = @tls.encrypt_quic_1rtt_for_test(
+    cli_cid,
+    2UL,
+    q_s_app,
+    cc_w.to_bytes(),
+    cipher_suite=0x1303U,
+  )
+
+  // 6. TLS 1.3 AES-128-GCM HTTPS flow with legacy SHA-1 X.509 Cert + Real RFC 1952 Gzip-Compressed 503 JSON!
+  let t_crand_hex = "4142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60"
+  let t_s_hs_hex = "8182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0"
+  let t_c_app_hex = "9192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0"
+  let t_s_app_hex = "a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0"
+  let t_crand = @bin.from_hex(t_crand_hex) catch {
+    _ => Bytes::make(32, b'\x41')
+  }
+  let t_s_hs = @bin.from_hex(t_s_hs_hex) catch { _ => Bytes::make(32, b'\x81') }
+  let t_c_app = @bin.from_hex(t_c_app_hex) catch {
+    _ => Bytes::make(32, b'\x91')
+  }
+  let t_s_app = @bin.from_hex(t_s_app_hex) catch {
+    _ => Bytes::make(32, b'\xa1')
+  }
+
+  let tls_ch = @tls.build_tls_client_hello(
+    "status.moonshark.io",
+    ["http/1.1"],
+    [0x1301U, 0x1302U],
+    [29U, 23U],
+    include_grease=true,
+    client_random=Some(t_crand),
+  )
+  let tls_sh = build_tls_server_hello(0x1301U)
+  // Legacy SHA-1 X.509 certificate (OID 1.2.840.113549.1.1.5 = 2a 86 48 86 f7 0d 01 01 05) -> Detector #24!
+  let weak_sha1_cert = @x509.build_test_x509_cert(
+    "status.moonshark.io",
+    "Legacy Corp SHA-1 CA",
+    "250101000000Z",
+    "271231235959Z",
+    ["status.moonshark.io"],
+    org="Legacy Monitoring Corp",
+    sig_oid=b"\x2a\x86\x48\x86\xf7\x0d\x01\x01\x05",
+    key_usage_byte=0xA0,
+    eku_oids=[b"\x2b\x06\x01\x05\x05\x07\x03\x01"],
+  )
+  let enc_tls_hs = @tls.encrypt_tls13_record(
+    t_s_hs,
+    0UL,
+    22,
+    build_tls13_cert_handshake(weak_sha1_cert),
+    cipher_suite=0x1301U,
+  )
+  let srv_sh_and_cert_w = @bin.ByteWriter::new(
+    capacity=tls_sh.length() + enc_tls_hs.length(),
+  )
+  srv_sh_and_cert_w.write_bytes(tls_sh)
+  srv_sh_and_cert_w.write_bytes(enc_tls_hs)
+  let srv_sh_and_cert = srv_sh_and_cert_w.to_bytes()
+
+  let enc_http_req = @tls.encrypt_tls13_record(
+    t_c_app,
+    0UL,
+    23,
+    ascii_bytes(
+      "GET /v1/cluster/status HTTP/1.1\r\nHost: status.moonshark.io\r\nAccept: application/json\r\nAccept-Encoding: gzip\r\n\r\n",
+    ),
+    cipher_suite=0x1301U,
+  )
+
+  // Real Node zlib.gzipSync JSON response (148B gzip -> 170B JSON)
+  let https_gz_body = @bin.from_hex(
+    "1f8b080000000000000a1dcc410a83301005d0bbfc75526a715173993038a31dd0244c46a12dbd7bc1d5dbbd2fba931f1d092cab110b2360de8eee6248685639528b42dde380009a5d4fc9a5b274a447c042ba09e7fe2263245cc6fb88808d5ccafcce6d9af2de91c6e1717b06ac1f6df914d3458591dc0e0930d985955c6b41bace7a8a652dea4a2e8cdf1fcc3c3dcfaa000000",
+  ) catch {
+    _ => b""
+  }
+  let resp_hdr = ascii_bytes(
+    "HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json\r\nContent-Encoding: gzip\r\nContent-Length: \{https_gz_body.length()}\r\n\r\n",
+  )
+  let resp_full_w = @bin.ByteWriter::new(
+    capacity=resp_hdr.length() + https_gz_body.length(),
+  )
+  resp_full_w.write_bytes(resp_hdr)
+  resp_full_w.write_bytes(https_gz_body)
+  let enc_http_resp = @tls.encrypt_tls13_record(
+    t_s_app,
+    0UL,
+    23,
+    resp_full_w.to_bytes(),
+    cipher_suite=0x1301U,
+  )
+
+  let c0 = 10001U
+  let s0 = 20001U
+  let c1 = c0 + tls_ch.length().reinterpret_as_uint()
+  let c2 = c1 + enc_http_req.length().reinterpret_as_uint()
+  let s1 = s0 + srv_sh_and_cert.length().reinterpret_as_uint()
+
+  let pkts = [
+    @pcap.make_raw_packet(
+      1,
+      t0,
+      0U,
+      udp_eth(
+        "10.100.1.10",
+        "10.100.0.2",
+        54799U,
+        53U,
+        @dns.build_dns_query(0xA301U, "h3-api.moonshark.io", 1U),
+      ),
+    ),
+    @pcap.make_raw_packet(
+      2,
+      t0,
+      2_100_000U,
+      udp_eth(
+        "10.100.0.2",
+        "10.100.1.10",
+        53U,
+        54799U,
+        @dns.build_dns_response_a(
+          0xA301U,
+          "h3-api.moonshark.io",
+          0,
+          Some(ip4("104.21.88.44")),
+          ttl=120U,
+        ),
+      ),
+    ),
+    @pcap.make_raw_packet(
+      3,
+      t0,
+      5_000_000U,
+      udp_eth("10.100.1.10", "104.21.88.44", 54800U, 443U, quic_init),
+      comment=Some("QUIC v1 Initial (SNI=h3-api.moonshark.io, ALPN=h3)"),
+    ),
+    @pcap.make_raw_packet(
+      4,
+      t0,
+      9_500_000U,
+      udp_eth("104.21.88.44", "10.100.1.10", 443U, 54800U, quic_hs),
+      comment=Some("QUIC Handshake (ChaCha20-Poly1305 encrypted X.509 cert)"),
+    ),
+    @pcap.make_raw_packet(
+      5,
+      t0,
+      14_000_000U,
+      udp_eth("10.100.1.10", "104.21.88.44", 54800U, 443U, quic_1rtt_req),
+      comment=Some("QUIC 1-RTT HTTP/3 QPACK POST /v3/edge/telemetry"),
+    ),
+    @pcap.make_raw_packet(
+      6,
+      t0,
+      18_500_000U,
+      udp_eth("104.21.88.44", "10.100.1.10", 443U, 54800U, quic_1rtt_resp),
+      comment=Some("QUIC 1-RTT HTTP/3 200 OK (Gzip-compressed JSON)"),
+    ),
+    @pcap.make_raw_packet(
+      7,
+      t0,
+      23_000_000U,
+      udp_eth("104.21.88.44", "10.100.1.10", 443U, 54800U, quic_1rtt_close),
+      comment=Some("QUIC 1-RTT CONNECTION_CLOSE (H3_REQUEST_CANCELLED)"),
+    ),
+    @pcap.make_raw_packet(
+      8,
+      t0,
+      30_000_000U,
+      tcp_eth(
+        "10.100.1.10", "10.100.4.88", 55200U, 443U, 10000U, 0U, 0x0002U, 65535U,
+        b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      9,
+      t0,
+      33_000_000U,
+      tcp_eth(
+        "10.100.4.88", "10.100.1.10", 443U, 55200U, 20000U, c0, 0x0012U, 65535U,
+        b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      10,
+      t0,
+      33_500_000U,
+      tcp_eth(
+        "10.100.1.10", "10.100.4.88", 55200U, 443U, c0, s0, 0x0010U, 65535U, b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      11,
+      t0,
+      35_000_000U,
+      tcp_eth(
+        "10.100.1.10", "10.100.4.88", 55200U, 443U, c0, s0, 0x0018U, 65535U, tls_ch,
+      ),
+    ),
+    @pcap.make_raw_packet(
+      12,
+      t0,
+      39_000_000U,
+      tcp_eth(
+        "10.100.4.88", "10.100.1.10", 443U, 55200U, s0, c1, 0x0018U, 65535U, srv_sh_and_cert,
+      ),
+      comment=Some("TLS 1.3 ServerHello + Encrypted Legacy SHA-1 X.509 Cert"),
+    ),
+    @pcap.make_raw_packet(
+      13,
+      t0,
+      43_000_000U,
+      tcp_eth(
+        "10.100.1.10", "10.100.4.88", 55200U, 443U, c1, s1, 0x0018U, 65535U, enc_http_req,
+      ),
+      comment=Some("Encrypted TLS 1.3 HTTPS GET /v1/cluster/status"),
+    ),
+    @pcap.make_raw_packet(
+      14,
+      t0,
+      51_000_000U,
+      tcp_eth(
+        "10.100.4.88", "10.100.1.10", 443U, 55200U, s1, c2, 0x0018U, 65535U, enc_http_resp,
+      ),
+      comment=Some(
+        "Encrypted TLS 1.3 HTTPS 503 with RFC 1952 Gzip-compressed JSON",
+      ),
+    ),
+  ]
+
+  let dsb_keylog = "# MoonShark Embedded PCAPNG DSB (0x0000000A TLSK) — QUIC 1-RTT ChaCha20 + TLS 1.3 AES-128-GCM\n" +
+    "SERVER_HANDSHAKE_TRAFFIC_SECRET \{q_crand_hex} \{q_s_hs_hex}\n" +
+    "CLIENT_TRAFFIC_SECRET_0 \{q_crand_hex} \{q_c_app_hex}\n" +
+    "SERVER_TRAFFIC_SECRET_0 \{q_crand_hex} \{q_s_app_hex}\n" +
+    "SERVER_HANDSHAKE_TRAFFIC_SECRET \{t_crand_hex} \{t_s_hs_hex}\n" +
+    "CLIENT_TRAFFIC_SECRET_0 \{t_crand_hex} \{t_c_app_hex}\n" +
+    "SERVER_TRAFFIC_SECRET_0 \{t_crand_hex} \{t_s_app_hex}\n"
+
+  @pcapng.write_pcapng_with_dsb(
+    pkts,
+    dsb_keylog,
+    if_name="h3-dsb0",
+    user_appl="MoonShark/0.10",
+  )
+}
+
+///|
 /// Look up and generate a built-in diagnostic capture by its scenario ID.
 pub fn generate_sample_by_id(id : String) -> Bytes? {
   match id {
@@ -2450,6 +2851,7 @@ pub fn generate_sample_by_id(id : String) -> Bytes? {
     "tls_x509_hpack_ipfrag" => Some(sample_tls_x509_hpack_ipfrag())
     "quic_v1_http3_decrypted" => Some(sample_quic_v1_http3_decrypted())
     "https_tls13_keylog_demo" => Some(sample_https_tls13_keylog_demo())
+    "quic_http3_dsb_gzip_demo" => Some(sample_quic_http3_dsb_gzip_demo())
     _ => None
   }
 }
