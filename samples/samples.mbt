@@ -41,6 +41,18 @@ pub fn list_samples() -> Array[SampleInfo] {
       description: "Realtime telemetry socket carrying HTTP Upgrade, RFC 6455 masked client text & ping/pong frames, and out-of-order TCP delivery.",
       format: "PCAP",
     },
+    {
+      id: "tls_fatal_cert_expired",
+      title: "TLS 1.3 Fatal Alert (certificate_expired) + JA3/JA4 Fingerprint",
+      description: "Client connects to expired-api.corp.internal, emits TLS 1.3 ClientHello (with JA3 & JA4 hashes), receives Fatal certificate_expired alert and abrupt RST.",
+      format: "PCAPNG",
+    },
+    {
+      id: "dhcp_http2_enterprise",
+      title: "DHCP DORA + NAK + HTTP/2 GOAWAY (ENHANCE_YOUR_CALM)",
+      description: "Enterprise subnet trace featuring DHCP DISCOVER/OFFER/REQUEST/ACK/NAK lease exchange followed by HTTP/2 Preface, SETTINGS, and GOAWAY rate-limit abort.",
+      format: "PCAPNG",
+    },
   ]
 }
 
@@ -804,6 +816,221 @@ pub fn sample_websocket_realtime() -> Bytes {
 }
 
 ///|
+/// Generate a TLS 1.3 Fatal Alert (certificate_expired) + JA3/JA4 PCAPNG scenario.
+pub fn sample_tls_fatal_cert_expired() -> Bytes {
+  let t0 = 1735145000UL
+  let ch = @tls.build_tls_client_hello(
+    "expired-api.corp.internal",
+    ["h2", "http/1.1"],
+    [0x1301U, 0x1302U, 0xC02FU],
+    [29U, 23U],
+    include_grease=true,
+  )
+  let alert_fatal = @tls.build_tls_alert(2, 45) // Fatal: certificate_expired
+  let c0 = 40001U
+  let s0 = 90001U
+  let c1 = c0 + ch.length().reinterpret_as_uint()
+  let pkts = [
+    @pcap.make_raw_packet(
+      1,
+      t0,
+      0U,
+      tcp_eth(
+        "10.30.1.14", "10.30.9.50", 52100U, 443U, 40000U, 0U, 0x0002U, 65535U, b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      2,
+      t0,
+      14_000_000U,
+      tcp_eth(
+        "10.30.9.50", "10.30.1.14", 443U, 52100U, 90000U, c0, 0x0012U, 65535U, b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      3,
+      t0,
+      14_500_000U,
+      tcp_eth(
+        "10.30.1.14", "10.30.9.50", 52100U, 443U, c0, s0, 0x0010U, 65535U, b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      4,
+      t0,
+      16_000_000U,
+      tcp_eth(
+        "10.30.1.14", "10.30.9.50", 52100U, 443U, c0, s0, 0x0018U, 65535U, ch,
+      ),
+    ),
+    @pcap.make_raw_packet(
+      5,
+      t0,
+      32_000_000U,
+      tcp_eth(
+        "10.30.9.50", "10.30.1.14", 443U, 52100U, s0, c1, 0x0018U, 65535U, alert_fatal,
+      ),
+      comment=Some("Server rejected handshake: certificate_expired"),
+    ),
+    @pcap.make_raw_packet(
+      6,
+      t0,
+      33_000_000U,
+      tcp_eth(
+        "10.30.9.50",
+        "10.30.1.14",
+        443U,
+        52100U,
+        s0 + alert_fatal.length().reinterpret_as_uint(),
+        c1,
+        0x0004U,
+        0U,
+        b"",
+      ),
+    ),
+  ]
+  @pcapng.write_pcapng(pkts, if_name="eth0-edge", user_appl="MoonShark/0.2")
+}
+
+///|
+/// Generate a DHCP DORA + NAK + HTTP/2 GOAWAY enterprise trace in PCAPNG format.
+pub fn sample_dhcp_http2_enterprise() -> Bytes {
+  let t0 = 1735146000UL
+  let cmac = mac("001122334455")
+  let srv = ip4("10.20.0.1")
+  let assigned = ip4("10.20.0.77")
+  let d_disc = @dhcp.build_dhcp_packet(
+    1,
+    0xCAFE0001U,
+    cmac,
+    1,
+    hostname=Some("dev-laptop"),
+  )
+  let d_offer = @dhcp.build_dhcp_packet(
+    2,
+    0xCAFE0001U,
+    cmac,
+    2,
+    yiaddr=assigned,
+    server_id=Some(srv),
+    lease_time_sec=Some(3600U),
+  )
+  let d_req = @dhcp.build_dhcp_packet(
+    1,
+    0xCAFE0001U,
+    cmac,
+    3,
+    requested_ip=Some(assigned),
+    server_id=Some(srv),
+    hostname=Some("dev-laptop"),
+  )
+  let d_ack = @dhcp.build_dhcp_packet(
+    2,
+    0xCAFE0001U,
+    cmac,
+    5,
+    yiaddr=assigned,
+    server_id=Some(srv),
+    lease_time_sec=Some(3600U),
+  )
+  let d_nak = @dhcp.build_dhcp_packet(
+    2,
+    0xCAFE0002U,
+    mac("66778899aabb"),
+    6,
+    server_id=Some(srv),
+  )
+  let h2_settings = @http.build_http2_frame(4, 0, 0U, b"", with_preface=true)
+  let gw_body = @bin.from_hex("00000007 0000000b") catch { _ => b"" }
+  let h2_goaway = @http.build_http2_frame(7, 0, 0U, gw_body)
+  let c0 = 60001U
+  let s0 = 70001U
+  let pkts = [
+    @pcap.make_raw_packet(
+      1,
+      t0,
+      0U,
+      udp_eth("0.0.0.0", "255.255.255.255", 68U, 67U, d_disc),
+    ),
+    @pcap.make_raw_packet(
+      2,
+      t0,
+      5_000_000U,
+      udp_eth("10.20.0.1", "255.255.255.255", 67U, 68U, d_offer),
+    ),
+    @pcap.make_raw_packet(
+      3,
+      t0,
+      8_000_000U,
+      udp_eth("0.0.0.0", "255.255.255.255", 68U, 67U, d_req),
+    ),
+    @pcap.make_raw_packet(
+      4,
+      t0,
+      12_000_000U,
+      udp_eth("10.20.0.1", "10.20.0.77", 67U, 68U, d_ack),
+    ),
+    @pcap.make_raw_packet(
+      5,
+      t0,
+      20_000_000U,
+      udp_eth("10.20.0.1", "255.255.255.255", 67U, 68U, d_nak),
+      comment=Some("Stale lease rejected with DHCP NAK"),
+    ),
+    @pcap.make_raw_packet(
+      6,
+      t0,
+      30_000_000U,
+      tcp_eth(
+        "10.20.0.77", "10.20.1.90", 54100U, 8080U, 60000U, 0U, 0x0002U, 65535U, b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      7,
+      t0,
+      36_000_000U,
+      tcp_eth(
+        "10.20.1.90", "10.20.0.77", 8080U, 54100U, 70000U, c0, 0x0012U, 65535U, b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      8,
+      t0,
+      37_000_000U,
+      tcp_eth(
+        "10.20.0.77", "10.20.1.90", 54100U, 8080U, c0, s0, 0x0010U, 65535U, b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      9,
+      t0,
+      40_000_000U,
+      tcp_eth(
+        "10.20.0.77", "10.20.1.90", 54100U, 8080U, c0, s0, 0x0018U, 65535U, h2_settings,
+      ),
+    ),
+    @pcap.make_raw_packet(
+      10,
+      t0,
+      58_000_000U,
+      tcp_eth(
+        "10.20.1.90",
+        "10.20.0.77",
+        8080U,
+        54100U,
+        s0,
+        c0 + h2_settings.length().reinterpret_as_uint(),
+        0x0018U,
+        65535U,
+        h2_goaway,
+      ),
+      comment=Some("HTTP/2 rate limit triggered GOAWAY ENHANCE_YOUR_CALM"),
+    ),
+  ]
+  @pcapng.write_pcapng(pkts, if_name="vlan20-corp", user_appl="MoonShark/0.2")
+}
+
+///|
 /// Look up and generate a built-in diagnostic capture by its scenario ID.
 pub fn generate_sample_by_id(id : String) -> Bytes? {
   match id {
@@ -812,6 +1039,8 @@ pub fn generate_sample_by_id(id : String) -> Bytes? {
     "syn_flood_security" => Some(sample_syn_flood_security())
     "dns_nxdomain_storm" => Some(sample_dns_nxdomain_storm())
     "websocket_realtime" => Some(sample_websocket_realtime())
+    "tls_fatal_cert_expired" => Some(sample_tls_fatal_cert_expired())
+    "dhcp_http2_enterprise" => Some(sample_dhcp_http2_enterprise())
     _ => None
   }
 }

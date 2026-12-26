@@ -182,6 +182,9 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
   let rst_pkts : Array[Int32] = []
   let bad_csum_pkts : Array[Int32] = []
   let http_5xx_pkts : Array[Int32] = []
+  let http2_err_pkts : Array[Int32] = []
+  let tls_fatal_pkts : Array[Int32] = []
+  let dhcp_nak_pkts : Array[Int32] = []
   let dns_nx_pkts : Array[Int32] = []
   let syn_targets : Map[String, Array[Int32]] = Map([])
 
@@ -224,6 +227,34 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
       Some(h) =>
         if !h.is_request && h.status_code >= 500 && h.status_code < 600 {
           http_5xx_pkts.push(pkt.index)
+        }
+      None => ()
+    }
+
+    // HTTP/2 GOAWAY / RST_STREAM error check
+    match pkt.http2 {
+      Some(h2) =>
+        match h2.error_code {
+          Some(ec) => if ec != 0U { http2_err_pkts.push(pkt.index) }
+          None => ()
+        }
+      None => ()
+    }
+
+    // TLS Fatal Alert check
+    match pkt.tls {
+      Some(tl) =>
+        if tl.alert_level == Some("Fatal") {
+          tls_fatal_pkts.push(pkt.index)
+        }
+      None => ()
+    }
+
+    // DHCP NAK failure check
+    match pkt.dhcp {
+      Some(dh) =>
+        if dh.message_type == Some(6) {
+          dhcp_nak_pkts.push(pkt.index)
         }
       None => ()
     }
@@ -473,6 +504,36 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
       title: "HTTP 5xx Server Errors (\{http_5xx_pkts.length()} responses)",
       detail: "Upstream HTTP server returned 5xx failure status codes.",
       packet_indices: http_5xx_pkts,
+      flow_id: None,
+    })
+  }
+  if http2_err_pkts.length() > 0 {
+    diagnostics.push({
+      severity: Critical,
+      category: "HTTP/2 Error",
+      title: "HTTP/2 GOAWAY / RST_STREAM Faults (\{http2_err_pkts.length()} frames)",
+      detail: "HTTP/2 peer emitted non-zero error codes (rate limit ENHANCE_YOUR_CALM, protocol error, or stream reset).",
+      packet_indices: http2_err_pkts,
+      flow_id: None,
+    })
+  }
+  if tls_fatal_pkts.length() > 0 {
+    diagnostics.push({
+      severity: Critical,
+      category: "TLS Security",
+      title: "TLS Fatal Alerts Detected (\{tls_fatal_pkts.length()} alerts)",
+      detail: "TLS handshake or session aborted with a Fatal Alert (e.g. certificate_expired, bad_certificate, or handshake_failure).",
+      packet_indices: tls_fatal_pkts,
+      flow_id: None,
+    })
+  }
+  if dhcp_nak_pkts.length() > 0 {
+    diagnostics.push({
+      severity: Warning,
+      category: "DHCP Provisioning",
+      title: "DHCP NAK Lease Rejections (\{dhcp_nak_pkts.length()} frames)",
+      detail: "DHCP server rejected a client's IP lease request (stale lease, subnet mismatch, or rogue server).",
+      packet_indices: dhcp_nak_pkts,
       flow_id: None,
     })
   }

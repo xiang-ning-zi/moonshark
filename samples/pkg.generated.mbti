@@ -10,11 +10,15 @@ pub fn generate_sample_by_id(String) -> Bytes?
 
 pub fn list_samples() -> Array[SampleInfo]
 
+pub fn sample_dhcp_http2_enterprise() -> Bytes
+
 pub fn sample_dns_nxdomain_storm() -> Bytes
 
 pub fn sample_incident_http_502() -> Bytes
 
 pub fn sample_syn_flood_security() -> Bytes
+
+pub fn sample_tls_fatal_cert_expired() -> Bytes
 
 pub fn sample_tls_ja3_handshake() -> Bytes
 

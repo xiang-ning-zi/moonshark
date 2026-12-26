@@ -34,7 +34,9 @@ pub(all) struct DissectedPacket {
   tcp : @l4.TcpSegment?
   udp : @l4.UdpDatagram?
   dns : @dns.DnsMessage?
+  dhcp : @dhcp.DhcpPacket?
   http : @http.HttpMessage?
+  http2 : @http.Http2Frame?
   ws : @http.WebSocketFrame?
   tls : @tls.TlsRecord?
   quic : @tls.QuicLongHeader?
@@ -94,7 +96,9 @@ pub fn dissect_packet(
   let mut tcp_opt : @l4.TcpSegment? = None
   let mut udp_opt : @l4.UdpDatagram? = None
   let mut dns_opt : @dns.DnsMessage? = None
+  let mut dhcp_opt : @dhcp.DhcpPacket? = None
   let mut http_opt : @http.HttpMessage? = None
+  let mut http2_opt : @http.Http2Frame? = None
   let mut ws_opt : @http.WebSocketFrame? = None
   let mut tls_opt : @tls.TlsRecord? = None
   let mut quic_opt : @tls.QuicLongHeader? = None
@@ -229,14 +233,16 @@ pub fn dissect_packet(
                 None,
                 None,
                 layers,
-                fn(p, i, ic, t, u, d, h, w, tl, q) {
+                fn(p, i, ic, t, u, d, dh, h, h2, w, tl, q) {
                   protocol = p
                   info = i
                   icmp_opt = ic
                   tcp_opt = t
                   udp_opt = u
                   dns_opt = d
+                  dhcp_opt = dh
                   http_opt = h
+                  http2_opt = h2
                   ws_opt = w
                   tls_opt = tl
                   quic_opt = q
@@ -285,14 +291,16 @@ pub fn dissect_packet(
                 Some(ip6.src_ip_bytes),
                 Some(ip6.dst_ip_bytes),
                 layers,
-                fn(p, i, ic, t, u, d, h, w, tl, q) {
+                fn(p, i, ic, t, u, d, dh, h, h2, w, tl, q) {
                   protocol = p
                   info = i
                   icmp_opt = ic
                   tcp_opt = t
                   udp_opt = u
                   dns_opt = d
+                  dhcp_opt = dh
                   http_opt = h
+                  http2_opt = h2
                   ws_opt = w
                   tls_opt = tl
                   quic_opt = q
@@ -329,7 +337,9 @@ pub fn dissect_packet(
     tcp: tcp_opt,
     udp: udp_opt,
     dns: dns_opt,
+    dhcp: dhcp_opt,
     http: http_opt,
+    http2: http2_opt,
     ws: ws_opt,
     tls: tls_opt,
     quic: quic_opt,
@@ -359,7 +369,9 @@ fn dissect_l4(
     @l4.TcpSegment?,
     @l4.UdpDatagram?,
     @dns.DnsMessage?,
+    @dhcp.DhcpPacket?,
     @http.HttpMessage?,
+    @http.Http2Frame?,
     @http.WebSocketFrame?,
     @tls.TlsRecord?,
     @tls.QuicLongHeader?,
@@ -398,6 +410,8 @@ fn dissect_l4(
           pname,
           ic.summary(),
           Some(ic),
+          None,
+          None,
           None,
           None,
           None,
@@ -447,6 +461,7 @@ fn dissect_l4(
         let mut top_proto = "TCP"
         let mut top_info = "\{tcp.src_port} -> \{tcp.dst_port} \{tcp.flags.label()} Seq=\{tcp.seq} Ack=\{tcp.ack} Win=\{tcp.window} Len=\{tcp.payload_len}"
         let mut http_opt : @http.HttpMessage? = None
+        let mut http2_opt : @http.Http2Frame? = None
         let mut ws_opt : @http.WebSocketFrame? = None
         let mut tls_opt : @tls.TlsRecord? = None
 
@@ -493,6 +508,18 @@ fn dissect_l4(
                   Some(js) => tfields.push(("JA3 String", js))
                   None => ()
                 }
+                match tl.ja4_fingerprint {
+                  Some(j4) => tfields.push(("JA4 Fingerprint", j4))
+                  None => ()
+                }
+                match tl.alert_level {
+                  Some(al) => tfields.push(("Alert Level", al))
+                  None => ()
+                }
+                match tl.alert_description {
+                  Some(ad) => tfields.push(("Alert Description", ad))
+                  None => ()
+                }
                 layers.push({
                   name: "TLS",
                   summary: tl.summary(),
@@ -537,6 +564,42 @@ fn dissect_l4(
                   offset: h.offset,
                   length: h.length,
                   fields: hfields,
+                })
+              }
+              Err(_) => ()
+            }
+          } else if @http.looks_like_http2(
+              data,
+              tcp.payload_offset,
+              tcp.payload_len,
+            ) {
+            let h2_res : Result[@http.Http2Frame, @bin.ParseError] = Ok(
+              @http.parse_http2_frame(data, tcp.payload_offset, tcp.payload_len),
+            ) catch {
+              e => Err(e)
+            }
+            match h2_res {
+              Ok(h2) => {
+                http2_opt = Some(h2)
+                top_proto = "HTTP2"
+                top_info = h2.summary()
+                let h2fields : Array[(String, String)] = [
+                  ("Frame Type", h2.frame_type_name),
+                  ("Stream ID", h2.stream_id.to_string()),
+                  ("Flags", "0x\{@bin.hex_byte(h2.flags.to_byte())}"),
+                  ("Payload Length", "\{h2.payload_len} bytes"),
+                  ("Connection Preface", h2.has_preface.to_string()),
+                ]
+                match h2.error_name {
+                  Some(en) => h2fields.push(("Error Code", en))
+                  None => ()
+                }
+                layers.push({
+                  name: "HTTP/2",
+                  summary: h2.summary(),
+                  offset: h2.offset,
+                  length: h2.length,
+                  fields: h2fields,
                 })
               }
               Err(_) => ()
@@ -590,7 +653,9 @@ fn dissect_l4(
           Some(tcp),
           None,
           None,
+          None,
           http_opt,
+          http2_opt,
           ws_opt,
           tls_opt,
           None,
@@ -629,6 +694,7 @@ fn dissect_l4(
         let mut top_proto = "UDP"
         let mut top_info = "\{udp.src_port} -> \{udp.dst_port} Len=\{udp.payload_len}"
         let mut dns_opt : @dns.DnsMessage? = None
+        let mut dhcp_opt : @dhcp.DhcpPacket? = None
         let mut quic_opt : @tls.QuicLongHeader? = None
 
         if udp.payload_len > 0 {
@@ -670,6 +736,55 @@ fn dissect_l4(
                   offset: d.offset,
                   length: d.length,
                   fields: dfields,
+                })
+              }
+              Err(_) => ()
+            }
+          } else if (
+              udp.src_port == 67U ||
+              udp.dst_port == 67U ||
+              udp.src_port == 68U ||
+              udp.dst_port == 68U
+            ) &&
+            @dhcp.looks_like_dhcp(data, udp.payload_offset, udp.payload_len) {
+            let dh_res : Result[@dhcp.DhcpPacket, @bin.ParseError] = Ok(
+              @dhcp.parse_dhcp(data, udp.payload_offset, udp.payload_len),
+            ) catch {
+              e => Err(e)
+            }
+            match dh_res {
+              Ok(dh) => {
+                dhcp_opt = Some(dh)
+                top_proto = "DHCP"
+                top_info = dh.summary()
+                let dhfields : Array[(String, String)] = [
+                  ("Message Type", dh.message_type_name),
+                  ("Transaction ID", "0x\{dh.xid}"),
+                  ("Client MAC", dh.chaddr),
+                  ("Your IP (yiaddr)", dh.yiaddr),
+                ]
+                match dh.hostname {
+                  Some(h) => dhfields.push(("Hostname", h))
+                  None => ()
+                }
+                match dh.requested_ip {
+                  Some(rip) => dhfields.push(("Requested IP", rip))
+                  None => ()
+                }
+                match dh.server_id {
+                  Some(sid) => dhfields.push(("Server ID", sid))
+                  None => ()
+                }
+                match dh.lease_time_sec {
+                  Some(lt) => dhfields.push(("Lease Time", "\{lt} s"))
+                  None => ()
+                }
+                layers.push({
+                  name: "DHCP",
+                  summary: dh.summary(),
+                  offset: dh.offset,
+                  length: dh.length,
+                  fields: dhfields,
                 })
               }
               Err(_) => ()
@@ -718,6 +833,8 @@ fn dissect_l4(
           None,
           Some(udp),
           dns_opt,
+          dhcp_opt,
+          None,
           None,
           None,
           None,

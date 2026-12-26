@@ -3,6 +3,7 @@ package "xiang-ning-zi/moonshark/packet"
 
 import {
   "moonbitlang/core/debug",
+  "xiang-ning-zi/moonshark/dhcp",
   "xiang-ning-zi/moonshark/dns",
   "xiang-ning-zi/moonshark/http",
   "xiang-ning-zi/moonshark/l2",
@@ -41,7 +42,9 @@ pub(all) struct DissectedPacket {
   tcp : @l4.TcpSegment?
   udp : @l4.UdpDatagram?
   dns : @dns.DnsMessage?
+  dhcp : @dhcp.DhcpPacket?
   http : @http.HttpMessage?
+  http2 : @http.Http2Frame?
   ws : @http.WebSocketFrame?
   tls : @tls.TlsRecord?
   quic : @tls.QuicLongHeader?
