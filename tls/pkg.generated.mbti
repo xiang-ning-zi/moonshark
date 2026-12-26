@@ -14,11 +14,17 @@ pub fn build_tls_alert(Int32, Int32) -> Bytes
 
 pub fn build_tls_certificate(Array[Bytes]) -> Bytes
 
-pub fn build_tls_client_hello(String, Array[String], Array[UInt32], Array[UInt32], include_grease? : Bool) -> Bytes
+pub fn build_tls_client_hello(String, Array[String], Array[UInt32], Array[UInt32], include_grease? : Bool, client_random? : Bytes?) -> Bytes
 
 pub fn cipher_suite_name(UInt32) -> String
 
 pub fn decrypt_quic_initial(Bytes, Int32, Int32) -> QuicInitialDecrypted?
+
+pub fn decrypt_tls13_record(Bytes, Int32, Int32, Bytes, UInt64) -> DecryptedTls13Record?
+
+pub fn derive_tls13_traffic_keys(Bytes) -> (Bytes, Bytes)
+
+pub fn encrypt_tls13_record(Bytes, UInt64, Int32, Bytes) -> Bytes
 
 pub fn is_grease(UInt32) -> Bool
 
@@ -30,6 +36,8 @@ pub fn looks_like_tls(Bytes, Int32, Int32) -> Bool
 
 pub fn parse_quic_long_header(Bytes, Int32, Int32) -> QuicLongHeader raise @bytes.ParseError
 
+pub fn parse_sslkeylog(String) -> TlsKeyLog
+
 pub fn parse_tls_record(Bytes, Int32, Int32) -> TlsRecord raise @bytes.ParseError
 
 pub fn tls_alert_description_name(Int32) -> String
@@ -39,6 +47,13 @@ pub fn tls_version_name(UInt32) -> String
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct DecryptedTls13Record {
+  inner_content_type : Int32
+  seq_num : UInt64
+  plaintext : Bytes
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) struct QuicInitialDecrypted {
   direction : String
@@ -63,6 +78,16 @@ pub(all) struct QuicLongHeader {
 pub fn QuicLongHeader::summary(Self) -> String
 
 #derive(Eq, @debug.Debug)
+pub(all) struct TlsKeyLog {
+  client_traffic_secrets : Map[String, Bytes]
+  server_traffic_secrets : Map[String, Bytes]
+  client_handshake_secrets : Map[String, Bytes]
+  server_handshake_secrets : Map[String, Bytes]
+}
+pub fn TlsKeyLog::empty() -> Self
+pub fn TlsKeyLog::is_empty(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
 pub(all) struct TlsRecord {
   content_type : Int32
   record_version : UInt32
@@ -83,6 +108,7 @@ pub(all) struct TlsRecord {
   alert_level : String?
   alert_description : String?
   certs : Array[@x509.X509Certificate]
+  client_random_hex : String?
   record_count : Int32
   is_weak_tls : Bool
   offset : Int32

@@ -21,6 +21,7 @@ pub(all) struct TlsRecord {
   alert_level : String?
   alert_description : String?
   certs : Array[@x509.X509Certificate]
+  client_random_hex : String?
   record_count : Int32
   is_weak_tls : Bool
   offset : Int32
@@ -388,6 +389,7 @@ pub fn parse_tls_record(
   let mut alert_level : String? = None
   let mut alert_description : String? = None
   let certs : Array[@x509.X509Certificate] = []
+  let mut client_random_hex : String? = None
   let mut record_count = 0
 
   // Process the primary TLS record plus any coalesced back-to-back TLS records
@@ -442,7 +444,8 @@ pub fn parse_tls_record(
           let client_ver = hs.read_u16_be()
           handshake_version = Some(client_ver)
           effective_version = tls_version_name(client_ver)
-          hs.skip(32) // random
+          let crand = hs.read_bytes(32)
+          client_random_hex = Some(@bin.to_hex(crand))
           let sid_len = hs.read_u8_int()
           if hs.remaining() >= sid_len {
             hs.skip(sid_len)
@@ -664,6 +667,7 @@ pub fn parse_tls_record(
     alert_level,
     alert_description,
     certs,
+    client_random_hex,
     record_count,
     is_weak_tls,
     offset,
@@ -791,6 +795,7 @@ pub fn build_tls_client_hello(
   ciphers : Array[UInt32],
   groups : Array[UInt32],
   include_grease~ : Bool = false,
+  client_random~ : Bytes? = None,
 ) -> Bytes {
   // Build extensions
   let exts = @bin.ByteWriter::new(capacity=128)
@@ -851,7 +856,15 @@ pub fn build_tls_client_hello(
   // ClientHello body
   let body = @bin.ByteWriter::new(capacity=128 + ext_bytes.length())
   body.write_u16_be(0x0303U) // legacy version TLS 1.2
-  body.write_zeros(32) // random
+  match client_random {
+    Some(cr) =>
+      if cr.length() == 32 {
+        body.write_bytes(cr)
+      } else {
+        body.write_zeros(32)
+      }
+    None => body.write_zeros(32)
+  }
   body.write_u8(0) // session_id len
   let cs_count = ciphers.length() + (if include_grease { 1 } else { 0 })
   body.write_u16_be((cs_count * 2).reinterpret_as_uint())
