@@ -1,0 +1,81 @@
+// Generated file, DON'T EDIT IT
+package "dianamichaelcruz-star/moonshark/l4"
+
+import {
+  "dianamichaelcruz-star/moonshark/bytes",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn build_tcp_segment(UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, Bytes, options? : Bytes) -> Bytes
+
+pub fn build_udp_datagram(UInt32, UInt32, UInt32, UInt32, Bytes) -> Bytes
+
+pub fn parse_tcp(Bytes, Int32, Int32, v4_src? : UInt32?, v4_dst? : UInt32?) -> TcpSegment raise @bytes.ParseError
+
+pub fn parse_udp(Bytes, Int32, Int32, v4_src? : UInt32?, v4_dst? : UInt32?) -> UdpDatagram raise @bytes.ParseError
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct TcpFlags {
+  raw : UInt32
+  ns : Bool
+  cwr : Bool
+  ece : Bool
+  urg : Bool
+  ack : Bool
+  psh : Bool
+  rst : Bool
+  syn : Bool
+  fin : Bool
+}
+pub fn TcpFlags::from_u16(UInt32) -> Self
+pub fn TcpFlags::label(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TcpOption {
+  Mss(UInt32)
+  WindowScale(Int32)
+  SackPermitted
+  Sack(Array[(UInt32, UInt32)])
+  Timestamp(tsval~ : UInt32, tsecr~ : UInt32)
+  Unknown(kind~ : Int32, len~ : Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TcpSegment {
+  src_port : UInt32
+  dst_port : UInt32
+  seq : UInt32
+  ack : UInt32
+  data_offset : Int32
+  flags : TcpFlags
+  window : UInt32
+  checksum : UInt32
+  checksum_valid : Bool?
+  urgent_ptr : UInt32
+  options : Array[TcpOption]
+  header_offset : Int32
+  header_len : Int32
+  payload_offset : Int32
+  payload_len : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UdpDatagram {
+  src_port : UInt32
+  dst_port : UInt32
+  length : Int32
+  checksum : UInt32
+  checksum_valid : Bool?
+  header_offset : Int32
+  header_len : Int32
+  payload_offset : Int32
+  payload_len : Int32
+}
+
+// Type aliases
+
+// Traits
