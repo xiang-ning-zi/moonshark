@@ -1,12 +1,14 @@
 # 🦈 MoonShark
 
 [![MoonShark CI](https://github.com/xiang-ning-zi/moonshark/actions/workflows/stable_check.yml/badge.svg)](https://github.com/xiang-ning-zi/moonshark/actions/workflows/stable_check.yml)
+[![mooncakes.io](https://img.shields.io/badge/mooncakes.io-xiang--ning--zi%2Fmoonshark%20v0.2.0-f59e0b.svg)](https://mooncakes.io/docs/xiang-ning-zi/moonshark)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Pure MoonBit](https://img.shields.io/badge/MoonBit-100%25%20Zero--FFI-38bdf8.svg)](https://www.moonbitlang.com/)
 
 **Pure MoonBit, Zero-FFI Network Packet Capture (PCAP / PCAPNG) Dissector, Stateful TCP Stream Reassembler with 12 Automated Anomaly Detectors, Wireshark-Style CIDR/Set Display Filter DSL Compiler, CLI, and Zero-Upload Interactive Browser Studio.**
 
 > **Live Zero-Upload Studio**: [https://xiang-ning-zi.github.io/moonshark/](https://xiang-ning-zi.github.io/moonshark/)
+> **Official Package (`mooncakes.io`)**: [https://mooncakes.io/docs/xiang-ning-zi/moonshark](https://mooncakes.io/docs/xiang-ning-zi/moonshark) (`moon add xiang-ning-zi/moonshark`)
 > **Architecture & Engineering Spec**: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 > **MoonBit Online Open-Source Hackathon 2026–2027** | 16 Packages | **128/128 Tests** (`wasm-gc` / `wasm` / `js`) | **90.4% Library Coverage** | **0 Warnings**
 
@@ -102,6 +104,12 @@ dns.rcode in {2, 3} || quic
 ---
 
 ## Quick Start / 快速上手
+
+### 0. Install as a Library from `mooncakes.io`
+
+```bash
+moon add xiang-ning-zi/moonshark
+```
 
 ### 1. Run Full Multi-Target Verification & Coverage Audit
 
