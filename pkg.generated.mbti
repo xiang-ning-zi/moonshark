@@ -14,15 +14,27 @@ pub fn analyze_capture(Bytes, filter_query? : String) -> AnalysisReport raise
 
 pub fn analyze_sample(String, filter_query? : String) -> AnalysisReport raise
 
+pub fn diff_captures(Bytes, Bytes, label_a? : String, label_b? : String) -> CaptureDiff raise
+
+pub fn diff_reports(AnalysisReport, AnalysisReport, label_a? : String, label_b? : String) -> CaptureDiff
+
+pub fn diff_to_json(CaptureDiff) -> String
+
 pub fn export_filtered_pcapng(Bytes, String) -> (Bytes, Int32) raise
+
+pub fn for_each_packet(Bytes, (@packet.DissectedPacket) -> Bool) -> Int32 raise
 
 pub fn format_cli_report(AnalysisReport) -> String
 
 pub fn format_csv_report(AnalysisReport) -> String
 
+pub fn format_diff_report(CaptureDiff) -> String
+
 pub fn format_markdown_report(AnalysisReport) -> String
 
 pub fn format_mermaid_sequence(AnalysisReport) -> String
+
+pub fn format_stats_report(AnalysisReport) -> String
 
 pub fn list_builtin_samples() -> Array[@samples.SampleInfo]
 
@@ -48,6 +60,32 @@ pub(all) struct AnalysisReport {
   stats : @flow.CaptureStats
   health_score : Int32
   health_grade : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CaptureDiff {
+  label_a : String
+  label_b : String
+  packets_a : Int32
+  packets_b : Int32
+  packets_delta : Int32
+  bytes_a : Int32
+  bytes_b : Int32
+  bytes_delta : Int32
+  flows_a : Int32
+  flows_b : Int32
+  health_score_a : Int32
+  health_score_b : Int32
+  health_score_delta : Int32
+  health_grade_a : String
+  health_grade_b : String
+  rtt_p50_a : Double?
+  rtt_p50_b : Double?
+  new_anomalies : Array[String]
+  resolved_anomalies : Array[String]
+  shared_anomalies : Array[String]
+  protocol_deltas : Array[(String, Int32, Int32, Int32)]
+  verdict : String
 }
 
 // Type aliases

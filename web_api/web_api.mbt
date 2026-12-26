@@ -182,3 +182,17 @@ pub fn run_synthetic_bench_json(packet_count : Int32) -> String {
     e => "{\"ok\":false,\"error\":\{escape_json_str(e.to_string())}}"
   }
 }
+
+///|
+/// Compare two built-in diagnostic scenarios (A = baseline, B = target) and return structured JSON diff.
+#export_name("diff_samples_json")
+pub fn diff_samples_json(sample_a : String, sample_b : String) -> String {
+  try {
+    let ra = @moonshark.analyze_sample(sample_a)
+    let rb = @moonshark.analyze_sample(sample_b)
+    let d = @moonshark.diff_reports(ra, rb, label_a=sample_a, label_b=sample_b)
+    "{\"ok\":true,\"diff\":\{@moonshark.diff_to_json(d)}}"
+  } catch {
+    e => "{\"ok\":false,\"error\":\{escape_json_str(e.to_string())}}"
+  }
+}

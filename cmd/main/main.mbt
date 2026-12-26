@@ -20,15 +20,18 @@ fn parse_pos_int(s : String, fallback : Int32) -> Int32 {
 }
 
 ///|
-/// MoonShark runnable CLI entry point (supports real disk `.pcap`/`.pcapng` I/O & tshark-style slicing).
+/// MoonShark runnable CLI entry point (supports real disk `.pcap`/`.pcapng` I/O, A/B diff, stats & slicing).
 /// Usage:
-///   moon run cmd/main -- -r <capture.pcap|capture.pcapng> [-Y <filter>] [-w <out.pcapng>] [-o <report>] [--json | --markdown | --csv | --mermaid]
-///   moon run cmd/main -- --sample <id> [-Y <filter>] [-w <out.pcapng>] [--json | --markdown | --csv | --mermaid]
+///   moon run cmd/main -- -r <capture.pcap|.pcapng> [-Y <filter>] [-w <out.pcapng>] [-o <report>] [--limit N] [--stats | --json | --markdown | --csv | --mermaid]
+///   moon run cmd/main -- --diff <baseline.pcap> <incident.pcap> [--json]
+///   moon run cmd/main -- --sample <id> [-Y <filter>] [-w <out.pcapng>] [--stats | --json | --markdown | --csv | --mermaid]
 ///   moon run cmd/main -- --list
 ///   moon run cmd/main -- --bench <packet_count>
 fn main {
   let args = @env.args()
   let mut input_path = ""
+  let mut diff_path_a = ""
+  let mut diff_path_b = ""
   let mut write_pcapng_path = ""
   let mut output_report_path = ""
   let mut sample_id = "incident_http_502"
@@ -36,6 +39,7 @@ fn main {
   let mut mode = "text"
   let mut list_mode = false
   let mut bench_count = 0
+  let mut limit_count = 0
   let mut i = 1
   while i < args.length() {
     match args[i] {
@@ -59,6 +63,25 @@ fn main {
         mode = "mermaid"
         i += 1
       }
+      "--stats" => {
+        mode = "stats"
+        i += 1
+      }
+      "--diff" =>
+        if i + 2 < args.length() {
+          diff_path_a = args[i + 1]
+          diff_path_b = args[i + 2]
+          i += 3
+        } else {
+          i += 1
+        }
+      "--limit" | "-c" =>
+        if i + 1 < args.length() {
+          limit_count = parse_pos_int(args[i + 1], 0)
+          i += 2
+        } else {
+          i += 1
+        }
       "--read" | "-r" =>
         if i + 1 < args.length() {
           input_path = args[i + 1]
@@ -104,14 +127,15 @@ fn main {
         }
       "--help" | "-h" => {
         println(
-          "MoonShark v0.5.0 — Pure MoonBit Network Capture Analyzer (tshark-compatible CLI)",
+          "MoonShark v0.6.0 — Pure MoonBit Network Capture Analyzer (tshark-compatible CLI)",
         )
         println("Usage:")
         println(
-          "  moon run cmd/main -- -r <file.pcap|.pcapng> [-Y <expr>] [-w <out.pcapng>] [-o <file>] [--json|--markdown|--csv|--mermaid]",
+          "  moon run cmd/main -- -r <file.pcap|.pcapng> [-Y <expr>] [-w <out.pcapng>] [-o <file>] [-c <limit>] [--stats|--json|--markdown|--csv|--mermaid]",
         )
+        println("  moon run cmd/main -- --diff <a.pcap> <b.pcap> [--json]")
         println(
-          "  moon run cmd/main -- --sample <id> [-Y <expr>] [-w <out.pcapng>] [--json|--markdown|--csv|--mermaid]",
+          "  moon run cmd/main -- --sample <id> [-Y <expr>] [-w <out.pcapng>] [--stats|--json|--markdown|--csv|--mermaid]",
         )
         println("  moon run cmd/main -- --list")
         println("  moon run cmd/main -- --bench <packet_count>")
@@ -126,6 +150,33 @@ fn main {
     for s in @moonshark.list_builtin_samples() {
       println("- \{s.id} [\{s.format}]: \{s.title}")
       println("    \{s.description}")
+    }
+    return
+  }
+
+  if diff_path_a.length() > 0 && diff_path_b.length() > 0 {
+    try {
+      let ba = @fs.read_file_to_bytes(diff_path_a)
+      let bb = @fs.read_file_to_bytes(diff_path_b)
+      let d = @moonshark.diff_captures(
+        ba,
+        bb,
+        label_a=diff_path_a,
+        label_b=diff_path_b,
+      )
+      let out = if mode == "json" {
+        @moonshark.diff_to_json(d)
+      } else {
+        @moonshark.format_diff_report(d)
+      }
+      if output_report_path.length() > 0 {
+        @fs.write_string_to_file(output_report_path, out)
+        println("Saved diff report to \{output_report_path}")
+      } else {
+        println(out)
+      }
+    } catch {
+      e => println("Diff error: \{e}")
     }
     return
   }
@@ -174,12 +225,24 @@ fn main {
       )
     }
 
-    let report = @moonshark.analyze_capture(raw_bytes, filter_query~)
+    let full_report = @moonshark.analyze_capture(raw_bytes, filter_query~)
+    let report = if limit_count > 0 &&
+      limit_count < full_report.packets.length() {
+      let capped = []
+      for k = 0; k < limit_count; k = k + 1 {
+        capped.push(full_report.packets[k])
+      }
+      { ..full_report, packets: capped, matched_packets: capped.length(), }
+    } else {
+      full_report
+    }
+
     let output = match mode {
       "json" => @moonshark.report_to_json(report)
       "markdown" => @moonshark.format_markdown_report(report)
       "csv" => @moonshark.format_csv_report(report)
       "mermaid" => @moonshark.format_mermaid_sequence(report)
+      "stats" => @moonshark.format_stats_report(report)
       _ => @moonshark.format_cli_report(report)
     }
 
