@@ -24,6 +24,9 @@ jobs:
       - name: MoonBit version
         run: moon version --all
 
+      - name: Update mooncakes registry index
+        run: moon update
+
       - name: Static check (deny warnings)
         run: moon check --deny-warn
 
