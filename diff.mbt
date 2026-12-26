@@ -319,3 +319,36 @@ pub fn for_each_packet(
   }
   count
 }
+
+///|
+/// Export matched packets as NDJSON (Newline-Delimited JSON, 1 packet per line)
+/// for direct ingestion into `jq`, ClickHouse, DuckDB, Elasticsearch, or SIEM pipelines.
+pub fn format_ndjson_report(report : AnalysisReport) -> String {
+  let sb = StringBuilder()
+  for i = 0; i < report.packets.length(); i = i + 1 {
+    if i > 0 {
+      sb.write_char('\n')
+    }
+    let p = report.packets[i]
+    sb.write_string("{\"index\":")
+    sb.write_string(p.index.to_string())
+    sb.write_string(",\"relative_ms\":")
+    sb.write_string(p.relative_ms.to_string())
+    sb.write_string(",\"src\":")
+    write_json_str(sb, p.src)
+    sb.write_string(",\"dst\":")
+    write_json_str(sb, p.dst)
+    sb.write_string(",\"protocol\":")
+    write_json_str(sb, p.protocol)
+    sb.write_string(",\"len\":")
+    sb.write_string(p.captured_len.to_string())
+    sb.write_string(",\"info\":")
+    write_json_str(sb, p.info)
+    sb.write_string(",\"anomaly\":")
+    sb.write_string(
+      (p.is_retransmission || p.is_out_of_order || p.is_zero_window).to_string(),
+    )
+    sb.write_char('}')
+  }
+  sb.to_string()
+}

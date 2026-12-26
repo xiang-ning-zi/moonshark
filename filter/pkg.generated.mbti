@@ -11,7 +11,11 @@ pub fn eval_filter(Expr, @packet.DissectedPacket) -> Bool
 
 pub fn filter_packets(Array[@packet.DissectedPacket], String) -> Array[@packet.DissectedPacket] raise FilterError
 
+pub fn looks_like_bpf(String) -> Bool
+
 pub fn parse_filter(String) -> Expr raise FilterError
+
+pub fn translate_bpf_to_display_filter(String) -> String raise FilterError
 
 // Errors
 #derive(Eq, @debug.Debug)

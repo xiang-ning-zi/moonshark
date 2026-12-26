@@ -57,4 +57,25 @@ test "format_stats_report and for_each_packet streaming early-stop iterator" {
   })
   assert_eq(visited, 3)
   assert_eq(seen, [1, 2, 3])
+
+  // Verify NDJSON export produces valid JSON per line
+  let ndjson = @moonshark.format_ndjson_report(inc)
+  let lines : Array[String] = []
+  let cur = StringBuilder()
+  for c in ndjson {
+    if c == '\n' {
+      lines.push(cur.to_string())
+      cur.reset()
+    } else {
+      cur.write_char(c)
+    }
+  }
+  if cur.to_string().length() > 0 {
+    lines.push(cur.to_string())
+  }
+  assert_eq(lines.length(), 10)
+  for ln in lines {
+    let parsed = @json.parse(ln)
+    assert_true(parsed is @json.Json::Object(_))
+  }
 }

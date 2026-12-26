@@ -464,8 +464,22 @@ fn Parser::parse_primary(self : Parser) -> Expr raise FilterError {
 }
 
 ///|
-/// Compile a Wireshark-style display filter expression into an AST.
+/// Compile a Wireshark display filter OR classic `tcpdump` BPF expression into an AST.
 pub fn parse_filter(input : String) -> Expr raise FilterError {
+  if looks_like_bpf(input) {
+    let translated = translate_bpf_to_display_filter(input)
+    let tokens = tokenize(translated)
+    let p : Parser = { tokens, pos: 0, }
+    let expr = p.parse_or()
+    match p.peek().kind {
+      Eof => return expr
+      _ =>
+        raise ParseError(
+          pos=p.peek().pos,
+          message="unexpected trailing token in translated BPF filter",
+        )
+    }
+  }
   let tokens = tokenize(input)
   let p : Parser = { tokens, pos: 0, }
   let expr = p.parse_or()

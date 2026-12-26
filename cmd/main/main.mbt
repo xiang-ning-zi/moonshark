@@ -67,6 +67,10 @@ fn main {
         mode = "stats"
         i += 1
       }
+      "--ndjson" => {
+        mode = "ndjson"
+        i += 1
+      }
       "--diff" =>
         if i + 2 < args.length() {
           diff_path_a = args[i + 1]
@@ -243,6 +247,7 @@ fn main {
       "csv" => @moonshark.format_csv_report(report)
       "mermaid" => @moonshark.format_mermaid_sequence(report)
       "stats" => @moonshark.format_stats_report(report)
+      "ndjson" => @moonshark.format_ndjson_report(report)
       _ => @moonshark.format_cli_report(report)
     }
 
