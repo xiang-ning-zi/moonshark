@@ -338,3 +338,147 @@ test "Flow RFC 8446 SSLKEYLOGFILE decrypts TLS 1.3 HTTPS into plaintext HTTP + C
   assert_true(has_502)
   assert_true(has_leak)
 }
+
+///|
+test "Flow RFC 793 out-of-order & overlapping TCP reassembly deduplicates retransmitted bytes" {
+  // Out-of-order + overlapping partial retransmission:
+  // seg1: seq=1000 "HELLO_WORLD" (11B, ends 1011)
+  // seg3 (arrives early): seq=1011 "_2026!" (6B, ends 1017)
+  // seg2 (overlapping partial retransmit): seq=1006 "WORLD_2026" (10B, ends 1016)
+  // True deduplicated RFC 793 stream MUST be exact "HELLO_WORLD_2026!" with ZERO duplicated "WORLD"!
+  let p1 = make_tcp_frame(
+    1, 1735200000UL, 0U, "10.8.0.1", "10.8.0.2", 50000U, 9000U, 1000U, 1U, 0x0018U,
+    65535U, b"HELLO_WORLD",
+  )
+  let p2 = make_tcp_frame(
+    2, 1735200000UL, 1_000_000U, "10.8.0.1", "10.8.0.2", 50000U, 9000U, 1011U, 1U,
+    0x0018U, 65535U, b"_2026!",
+  )
+  let p3 = make_tcp_frame(
+    3, 1735200000UL, 2_000_000U, "10.8.0.1", "10.8.0.2", 50000U, 9000U, 1006U, 1U,
+    0x0018U, 65535U, b"WORLD_2026",
+  )
+  let res = @flow.analyze_flows([p1, p2, p3])
+  assert_eq(res.flows.length(), 1)
+  assert_eq(res.flows[0].client_stream_preview, "HELLO_WORLD_2026!")
+}
+
+///|
+test "Flow RFC 8446 TLS_CHACHA20_POLY1305_SHA256 coalesced NewSessionTicket + HTTP/2 h2 HPACK + Encrypted Fatal Alert" {
+  let crand = "999897969594939291908f8e8d8c8b8a898887868584838281807f7e7d7c7b7a"
+  let csec = @bin.from_hex(
+    "101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f",
+  )
+  let ssec = @bin.from_hex(
+    "303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f",
+  )
+  let kl = @tls.parse_sslkeylog(
+    "CLIENT_TRAFFIC_SECRET_0 \{crand} \{@bin.to_hex(csec)}\nSERVER_TRAFFIC_SECRET_0 \{crand} \{@bin.to_hex(ssec)}\n",
+  )
+  let ch = @tls.build_tls_client_hello(
+    "h2-chacha.moonshark.io",
+    ["h2"],
+    [0x1303U],
+    [29U],
+    client_random=Some(@bin.from_hex(crand)),
+  )
+  let h2_req_hdrs = @http.encode_hpack_headers([
+    (":method", "POST"),
+    (":scheme", "https"),
+    (":authority", "h2-chacha.moonshark.io"),
+    (":path", "/v3/rpc/pay"),
+    ("x-api-key", "sk_chacha_leaked"),
+  ])
+  let h2_req = @bin.ByteWriter::new()
+  h2_req.write_bytes(@http.build_http2_frame(4, 0, 0U, b"", with_preface=true))
+  h2_req.write_bytes(@http.build_http2_frame(1, 0x05, 1U, h2_req_hdrs))
+  let enc_c = @tls.encrypt_tls13_record(
+    csec,
+    0UL,
+    23,
+    h2_req.to_bytes(),
+    cipher_suite=0x1303U,
+  )
+  // Server coalesces NewSessionTicket (0x16) + HTTP/2 503 HEADERS (0x17) + Fatal Alert (0x15)
+  let h2_resp = @http.build_http2_frame(
+    1,
+    0x05,
+    1U,
+    @http.encode_hpack_headers([(":status", "503")]),
+  )
+  let enc_s = @bin.ByteWriter::new()
+  enc_s.write_bytes(
+    @tls.encrypt_tls13_record(
+      ssec,
+      0UL,
+      22,
+      b"\x04\x00\x00\x01\x00",
+      cipher_suite=0x1303U,
+    ),
+  )
+  enc_s.write_bytes(
+    @tls.encrypt_tls13_record(ssec, 1UL, 23, h2_resp, cipher_suite=0x1303U),
+  )
+  enc_s.write_bytes(
+    @tls.encrypt_tls13_record(ssec, 2UL, 21, b"\x02\x50", cipher_suite=0x1303U),
+  )
+  let p1 = make_tcp_frame(
+    1, 1735300000UL, 0U, "10.9.0.1", "10.9.0.2", 55000U, 443U, 100U, 200U, 0x0018U,
+    65535U, ch,
+  )
+  let p2 = make_tcp_frame(
+    2,
+    1735300000UL,
+    5_000_000U,
+    "10.9.0.1",
+    "10.9.0.2",
+    55000U,
+    443U,
+    100U + ch.length().reinterpret_as_uint(),
+    200U,
+    0x0018U,
+    65535U,
+    enc_c,
+  )
+  let p3 = make_tcp_frame(
+    3,
+    1735300000UL,
+    10_000_000U,
+    "10.9.0.2",
+    "10.9.0.1",
+    443U,
+    55000U,
+    200U,
+    100U +
+    ch.length().reinterpret_as_uint() +
+    enc_c.length().reinterpret_as_uint(),
+    0x0018U,
+    65535U,
+    enc_s.to_bytes(),
+  )
+  let res = @flow.analyze_flows([p1, p2, p3], keylog=Some(kl))
+  assert_eq(p2.protocol, "HTTPS")
+  assert_true(p2.info.contains("[DECRYPTED h2]"))
+  let c2 = p2.http2.unwrap().to_curl("10.9.0.2", 443U).unwrap()
+  assert_true(
+    c2.contains(
+      "curl --http2 -X POST 'https://h2-chacha.moonshark.io/v3/rpc/pay'",
+    ),
+  )
+  assert_eq(p3.protocol, "HTTPS")
+  let mut has_fatal = false
+  let mut has_5xx = false
+  let mut has_leak = false
+  for d in res.diagnostics {
+    if d.category == "TLS Security" {
+      has_fatal = true
+    } else if d.category == "Application Error" {
+      has_5xx = true
+    } else if d.category == "Data Leak" {
+      has_leak = true
+    }
+  }
+  assert_true(has_fatal)
+  assert_true(has_5xx)
+  assert_true(has_leak)
+}

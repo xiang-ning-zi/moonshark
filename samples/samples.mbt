@@ -97,8 +97,8 @@ pub fn list_samples() -> Array[SampleInfo] {
     },
     {
       id: "https_tls13_keylog_demo",
-      title: "Encrypted TLS 1.3 HTTPS + SSLKEYLOGFILE Live Decryption (AES-128-GCM)",
-      description: "Real RFC 8446 TLS 1.3 AES-128-GCM encrypted HTTPS API outage. Load the matching SSLKEYLOGFILE to decrypt Application Data live into plaintext HTTP POST/502, Follow-TCP stream, and Copy-as-cURL.",
+      title: "Encrypted TLS 1.3 HTTPS/1.1 + HTTP/2 (AES-128-GCM & AES-256-GCM) + SSLKEYLOGFILE",
+      description: "Multi-cipher RFC 8446 TLS 1.3 outage combining AES-128-GCM HTTPS/1.1 (502) and AES-256-GCM-SHA384 HTTP/2 h2 (coalesced NewSessionTicket + HPACK 503 + encrypted Fatal Alert). Load SSLKEYLOGFILE to decrypt live & Copy as cURL.",
       format: "PCAPNG",
     },
   ]
@@ -2165,15 +2165,18 @@ pub fn sample_quic_v1_http3_decrypted() -> Bytes {
 }
 
 ///|
-/// Return the matching NSS `SSLKEYLOGFILE` for `sample_https_tls13_keylog_demo`.
+/// Return the matching NSS `SSLKEYLOGFILE` for `sample_https_tls13_keylog_demo`
+/// (covers both 32-byte AES-128-GCM-SHA256 & 48-byte AES-256-GCM-SHA384 flows!).
 pub fn demo_tls13_keylog() -> String {
-  "# MoonShark Demo SSLKEYLOGFILE (RFC 8446 TLS 1.3 AES-128-GCM)\n" +
+  "# MoonShark Demo SSLKEYLOGFILE (RFC 8446 TLS 1.3 AES-128-GCM + AES-256-GCM-SHA384)\n" +
   "CLIENT_TRAFFIC_SECRET_0 1112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30 a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0\n" +
-  "SERVER_TRAFFIC_SECRET_0 1112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30 b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0\n"
+  "SERVER_TRAFFIC_SECRET_0 1112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30 b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0\n" +
+  "CLIENT_TRAFFIC_SECRET_0 2122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40 c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0\n" +
+  "SERVER_TRAFFIC_SECRET_0 2122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40 d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff00\n"
 }
 
 ///|
-/// Generate Scenario #15: Genuine RFC 8446 TLS 1.3 AES-128-GCM encrypted HTTPS API session
+/// Generate Scenario #15: Multi-Cipher RFC 8446 TLS 1.3 HTTPS/1.1 (AES-128-GCM) + HTTPS/2 (AES-256-GCM-SHA384)
 /// decryptable live with `demo_tls13_keylog()` via CLI `--keylog` or Studio Keylog drawer.
 pub fn sample_https_tls13_keylog_demo() -> Bytes {
   let t0 = 1735170000UL
@@ -2226,6 +2229,85 @@ pub fn sample_https_tls13_keylog_demo() -> Bytes {
   let s1 = s0 + sh.length().reinterpret_as_uint()
   let s2 = s1 + enc_resp.length().reinterpret_as_uint()
 
+  // Flow #2: TLS_AES_256_GCM_SHA384 (0x1302) carrying coalesced NewSessionTicket + HTTP/2 (h2) HPACK + Encrypted Fatal Alert
+  let crand2 = @bin.from_hex(
+    "2122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40",
+  ) catch {
+    _ => Bytes::make(32, b'\x21')
+  }
+  let csec2 = @bin.from_hex(
+    "c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0",
+  ) catch {
+    _ => Bytes::make(48, b'\xc1')
+  }
+  let ssec2 = @bin.from_hex(
+    "d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff00",
+  ) catch {
+    _ => Bytes::make(48, b'\xd1')
+  }
+  let ch2 = @tls.build_tls_client_hello(
+    "ledger-h2.moonshark.io",
+    ["h2", "http/1.1"],
+    [0x1302U, 0x1303U, 0x1301U],
+    [29U, 23U],
+    include_grease=true,
+    client_random=Some(crand2),
+  )
+  let sh2 = build_tls_server_hello(0x1302U)
+  let h2_req_w = @bin.ByteWriter::new()
+  h2_req_w.write_bytes(
+    @http.build_http2_frame(4, 0, 0U, b"", with_preface=true),
+  )
+  let h2_req_hdrs = @http.encode_hpack_headers([
+    (":method", "POST"),
+    (":scheme", "https"),
+    (":authority", "ledger-h2.moonshark.io"),
+    (":path", "/v2/ledger/commit"),
+    ("content-type", "application/json"),
+  ])
+  h2_req_w.write_bytes(@http.build_http2_frame(1, 0x05, 1U, h2_req_hdrs))
+  let enc_h2_req = @tls.encrypt_tls13_record(
+    csec2,
+    0UL,
+    23,
+    h2_req_w.to_bytes(),
+    cipher_suite=0x1302U,
+  )
+  // Server coalesces NewSessionTicket (inner 0x16 seq=0) + HTTP/2 503 HEADERS (inner 0x17 seq=1) + Fatal internal_error Alert (inner 0x15 seq=2)
+  let h2_resp_hdrs = @http.encode_hpack_headers([
+    (":status", "503"),
+    ("content-type", "application/json"),
+  ])
+  let srv2_w = @bin.ByteWriter::new()
+  srv2_w.write_bytes(
+    @tls.encrypt_tls13_record(
+      ssec2,
+      0UL,
+      22,
+      b"\x04\x00\x00\x04\x00\x00\x0e\x10",
+      cipher_suite=0x1302U,
+    ),
+  )
+  srv2_w.write_bytes(
+    @tls.encrypt_tls13_record(
+      ssec2,
+      1UL,
+      23,
+      @http.build_http2_frame(1, 0x05, 1U, h2_resp_hdrs),
+      cipher_suite=0x1302U,
+    ),
+  )
+  srv2_w.write_bytes(
+    @tls.encrypt_tls13_record(ssec2, 2UL, 21, b"\x02\x50", cipher_suite=0x1302U),
+  )
+  let enc_h2_resp = srv2_w.to_bytes()
+
+  let fc0 = 30001U
+  let fs0 = 40001U
+  let fc1 = fc0 + ch2.length().reinterpret_as_uint()
+  let fc2 = fc1 + enc_h2_req.length().reinterpret_as_uint()
+  let fs1 = fs0 + sh2.length().reinterpret_as_uint()
+
   let pkts = [
     @pcap.make_raw_packet(
       1,
@@ -2274,7 +2356,7 @@ pub fn sample_https_tls13_keylog_demo() -> Bytes {
       tcp_eth(
         "10.98.1.10", "10.98.4.44", 57200U, 443U, c1, s1, 0x0018U, 65535U, enc_req,
       ),
-      comment=Some("Encrypted TLS 1.3 Application Data (Client POST)"),
+      comment=Some("Encrypted TLS 1.3 AES-128-GCM (Client HTTP/1.1 POST)"),
     ),
     @pcap.make_raw_packet(
       7,
@@ -2283,7 +2365,7 @@ pub fn sample_https_tls13_keylog_demo() -> Bytes {
       tcp_eth(
         "10.98.4.44", "10.98.1.10", 443U, 57200U, s1, c2, 0x0018U, 65535U, enc_resp,
       ),
-      comment=Some("Encrypted TLS 1.3 Application Data (Server 502)"),
+      comment=Some("Encrypted TLS 1.3 AES-128-GCM (Server 502)"),
     ),
     @pcap.make_raw_packet(
       8,
@@ -2293,8 +2375,60 @@ pub fn sample_https_tls13_keylog_demo() -> Bytes {
         "10.98.4.44", "10.98.1.10", 443U, 57200U, s2, c2, 0x0011U, 65535U, b"",
       ),
     ),
+    @pcap.make_raw_packet(
+      9,
+      t0,
+      35_000_000U,
+      tcp_eth(
+        "10.98.1.10", "10.98.5.55", 57310U, 443U, 30000U, 0U, 0x0002U, 65535U, b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      10,
+      t0,
+      38_500_000U,
+      tcp_eth(
+        "10.98.5.55", "10.98.1.10", 443U, 57310U, 40000U, fc0, 0x0012U, 65535U, b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      11,
+      t0,
+      40_000_000U,
+      tcp_eth(
+        "10.98.1.10", "10.98.5.55", 57310U, 443U, fc0, fs0, 0x0018U, 65535U, ch2,
+      ),
+    ),
+    @pcap.make_raw_packet(
+      12,
+      t0,
+      44_000_000U,
+      tcp_eth(
+        "10.98.5.55", "10.98.1.10", 443U, 57310U, fs0, fc1, 0x0018U, 65535U, sh2,
+      ),
+    ),
+    @pcap.make_raw_packet(
+      13,
+      t0,
+      48_000_000U,
+      tcp_eth(
+        "10.98.1.10", "10.98.5.55", 57310U, 443U, fc1, fs1, 0x0018U, 65535U, enc_h2_req,
+      ),
+      comment=Some("Encrypted TLS 1.3 AES-256-GCM-SHA384 (HTTP/2 h2 POST)"),
+    ),
+    @pcap.make_raw_packet(
+      14,
+      t0,
+      58_000_000U,
+      tcp_eth(
+        "10.98.5.55", "10.98.1.10", 443U, 57310U, fs1, fc2, 0x0018U, 65535U, enc_h2_resp,
+      ),
+      comment=Some(
+        "Coalesced TLS 1.3 AES-256-GCM-SHA384 (NewSessionTicket + HTTP/2 503 + Fatal Alert)",
+      ),
+    ),
   ]
-  @pcapng.write_pcapng(pkts, if_name="tls0", user_appl="MoonShark/0.8")
+  @pcapng.write_pcapng(pkts, if_name="tls0", user_appl="MoonShark/0.9")
 }
 
 ///|

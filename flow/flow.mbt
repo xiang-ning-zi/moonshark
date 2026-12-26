@@ -134,6 +134,7 @@ priv struct FlowBuilder {
   mut sni : String?
   mut http_host : String?
   mut client_random : String?
+  mut tls_selected_cipher : UInt32
   stream_turns : Array[StreamTurn]
 }
 
@@ -180,14 +181,30 @@ fn reassemble_preview(
   }
   let w = @bin.ByteWriter::new(capacity=max_chars)
   let mut written = 0
+  let mut has_cursor = false
+  let mut next_seq : UInt32 = 0U
   for item in sorted {
+    let seg_seq = item.0
     let chunk = item.1
-    for k = 0; k < chunk.length(); k = k + 1 {
+    let mut start_k = 0
+    if has_cursor && seq_lt(seg_seq, next_seq) {
+      let overlap = (next_seq - seg_seq).reinterpret_as_int()
+      if overlap >= chunk.length() {
+        continue
+      }
+      start_k = overlap
+    }
+    for k = start_k; k < chunk.length(); k = k + 1 {
       if written >= max_chars {
         break
       }
       w.write_byte(chunk[k])
       written += 1
+    }
+    let seg_end = seg_seq + chunk.length().reinterpret_as_uint()
+    if !has_cursor || seq_lt(next_seq, seg_end) {
+      has_cursor = true
+      next_seq = seg_end
     }
     if written >= max_chars {
       break
@@ -489,6 +506,7 @@ pub fn analyze_flows(
               sni: None,
               http_host: None,
               client_random: None,
+              tls_selected_cipher: 0U,
               stream_turns: [],
             })
             new_id
@@ -498,7 +516,7 @@ pub fn analyze_flows(
         let fb = builders[fid]
         fb.packet_indices.push(pkt.index)
 
-        // Capture metadata (SNI, ClientRandom for SSLKEYLOGFILE, HTTP Host)
+        // Capture metadata (SNI, ClientRandom & Negotiated Cipher for SSLKEYLOGFILE, HTTP Host)
         match pkt.tls {
           Some(tl) => {
             match tl.sni {
@@ -507,6 +525,10 @@ pub fn analyze_flows(
             }
             match tl.client_random_hex {
               Some(cr) => fb.client_random = Some(cr)
+              None => ()
+            }
+            match tl.selected_cipher {
+              Some(cs) => fb.tls_selected_cipher = cs
               None => ()
             }
           }
@@ -763,33 +785,74 @@ pub fn analyze_flows(
                     kl.server_traffic_secrets.get(cr)
                   }
                   match sec_opt {
-                    Some(sec) =>
-                      match
-                        @tls.decrypt_tls13_record(
-                          pkt.raw_data,
-                          tcp.payload_offset,
-                          tcp.payload_len,
-                          sec,
-                          tracker.tls_app_seq,
-                        ) {
-                        Some(dec) => {
-                          tracker.tls_app_seq += 1UL
-                          turn_bytes = dec.plaintext
-                          if dec.inner_content_type == 23 &&
-                            @http.looks_like_http(
-                              dec.plaintext,
+                    Some(sec) => {
+                      let (decs, next_seq) = @tls.decrypt_tls13_records(
+                        pkt.raw_data,
+                        tcp.payload_offset,
+                        tcp.payload_len,
+                        sec,
+                        tracker.tls_app_seq,
+                        cipher_suite=fb.tls_selected_cipher,
+                      )
+                      if decs.length() > 0 {
+                        tracker.tls_app_seq = next_seq
+                        let cipher_lbl = decs[0].cipher_name
+                        let first_seq = decs[0].seq_num
+                        let app_w = @bin.ByteWriter::new()
+                        let mut post_hs_cnt = 0
+                        for dec in decs {
+                          if dec.inner_content_type == 23 {
+                            app_w.write_bytes(dec.plaintext)
+                          } else if dec.inner_content_type == 22 {
+                            post_hs_cnt += 1
+                          } else if dec.inner_content_type == 21 &&
+                            dec.plaintext.length() >= 2 {
+                            let al_lvl = dec.plaintext[0].to_int()
+                            let al_desc = dec.plaintext[1].to_int()
+                            let lvl_name = if al_lvl == 2 {
+                              "Fatal"
+                            } else {
+                              "Warning"
+                            }
+                            let desc_name = @tls.tls_alert_description_name(
+                              al_desc,
+                            )
+                            pkt.layers.push({
+                              name: "TLS 1.3 Encrypted Alert (Decrypted)",
+                              summary: "\{lvl_name}: \{desc_name}",
+                              offset: tl.offset,
+                              length: tl.length,
+                              fields: [
+                                (
+                                  "TLS 1.3 Decryption",
+                                  "\{cipher_lbl} Verified (seq=\{dec.seq_num})",
+                                ),
+                                ("Alert Level", lvl_name),
+                                ("Alert Description", desc_name),
+                              ],
+                            })
+                            if al_lvl == 2 &&
+                              !tls_fatal_pkts.contains(pkt.index) {
+                              tls_fatal_pkts.push(pkt.index)
+                            }
+                            if app_w.to_bytes().length() == 0 {
+                              pkt.info = "[DECRYPTED TLS 1.3 Alert] \{lvl_name}: \{desc_name}"
+                            }
+                          }
+                        }
+                        let app_bytes = app_w.to_bytes()
+                        if app_bytes.length() > 0 {
+                          turn_bytes = app_bytes
+                          if @http.looks_like_http(
+                              app_bytes,
                               0,
-                              dec.plaintext.length(),
+                              app_bytes.length(),
                             ) {
                             let hres : Result[
                               @http.HttpMessage,
                               @bin.ParseError,
                             ] = Ok(
-                              @http.parse_http(
-                                dec.plaintext,
-                                0,
-                                dec.plaintext.length(),
-                              ),
+                              @http.parse_http(app_bytes, 0, app_bytes.length()),
                             ) catch {
                               e => Err(e)
                             }
@@ -805,9 +868,17 @@ pub fn analyze_flows(
                                 let hfields : Array[(String, String)] = [
                                   (
                                     "TLS 1.3 Decryption",
-                                    "AES-128-GCM Verified (SSLKEYLOGFILE seq=\{dec.seq_num})",
+                                    "\{cipher_lbl} Verified (SSLKEYLOGFILE seq=\{first_seq})",
                                   ),
                                 ]
+                                if post_hs_cnt > 0 {
+                                  hfields.push(
+                                    (
+                                      "Coalesced Post-Handshake Records",
+                                      post_hs_cnt.to_string(),
+                                    ),
+                                  )
+                                }
                                 if h.is_request {
                                   hfields.push(("Method", h.method_name))
                                   hfields.push(("URI", h.uri))
@@ -829,7 +900,6 @@ pub fn analyze_flows(
                                   length: tl.length,
                                   fields: hfields,
                                 })
-                                // Re-run HTTP 5xx & secret-leak detectors on decrypted HTTPS!
                                 if !h.is_request &&
                                   h.status_code >= 500 &&
                                   h.status_code < 600 &&
@@ -856,35 +926,151 @@ pub fn analyze_flows(
                               }
                               Err(_) => ()
                             }
+                          } else if @http.looks_like_http2(
+                              app_bytes,
+                              0,
+                              app_bytes.length(),
+                            ) {
+                            let h2res : Result[
+                              @http.Http2Frame,
+                              @bin.ParseError,
+                            ] = Ok(
+                              @http.parse_http2_frame_with_decoder(
+                                app_bytes,
+                                0,
+                                app_bytes.length(),
+                                tracker.hpack,
+                              ),
+                            ) catch {
+                              e => Err(e)
+                            }
+                            match h2res {
+                              Ok(h2) => {
+                                pkt.http2 = Some(h2)
+                                pkt.protocol = "HTTPS"
+                                pkt.info = "[DECRYPTED h2] \{h2.summary()}"
+                                let h2fields : Array[(String, String)] = [
+                                  (
+                                    "TLS 1.3 Decryption",
+                                    "\{cipher_lbl} Verified (SSLKEYLOGFILE seq=\{first_seq})",
+                                  ),
+                                  ("Frame Type", h2.frame_type_name),
+                                  ("Stream ID", h2.stream_id.to_string()),
+                                ]
+                                if post_hs_cnt > 0 {
+                                  h2fields.push(
+                                    (
+                                      "Coalesced Post-Handshake Records",
+                                      post_hs_cnt.to_string(),
+                                    ),
+                                  )
+                                }
+                                if h2.coalesced_frames > 1 {
+                                  h2fields.push(
+                                    (
+                                      "Coalesced HTTP/2 Frames",
+                                      h2.coalesced_frames.to_string(),
+                                    ),
+                                  )
+                                }
+                                for kv in h2.headers {
+                                  h2fields.push(("HPACK \{kv.0}", kv.1))
+                                  let lk = lower_ascii(kv.0)
+                                  let lv = lower_ascii(kv.1)
+                                  if lk == ":authority" {
+                                    fb.http_host = Some(kv.1)
+                                  } else if lk == ":status" &&
+                                    kv.1.has_prefix("5") &&
+                                    kv.1.length() == 3 &&
+                                    !http_5xx_pkts.contains(pkt.index) {
+                                    http_5xx_pkts.push(pkt.index)
+                                  } else if (
+                                      (
+                                        lk == "authorization" &&
+                                        (
+                                          lv.has_prefix("basic ") ||
+                                          lv.has_prefix("bearer ")
+                                        )
+                                      ) ||
+                                      lk == "x-api-key"
+                                    ) &&
+                                    !secret_leak_pkts.contains(pkt.index) {
+                                    secret_leak_pkts.push(pkt.index)
+                                  }
+                                }
+                                match h2.error_code {
+                                  Some(ec) =>
+                                    if ec != 0U &&
+                                      !http2_err_pkts.contains(pkt.index) {
+                                      http2_err_pkts.push(pkt.index)
+                                    }
+                                  None => ()
+                                }
+                                pkt.layers.push({
+                                  name: "HTTP/2 (TLS 1.3 Decrypted)",
+                                  summary: h2.summary(),
+                                  offset: tl.offset,
+                                  length: tl.length,
+                                  fields: h2fields,
+                                })
+                                // Make decrypted HTTP/2 readable in Follow TCP Stream
+                                if h2.headers.length() > 0 {
+                                  let h2_txt = StringBuilder()
+                                  h2_txt.write_string(
+                                    "HTTP/2 \{h2.summary()}\n",
+                                  )
+                                  for kv in h2.headers {
+                                    h2_txt.write_string("\{kv.0}: \{kv.1}\n")
+                                  }
+                                  let s_txt = h2_txt.to_string()
+                                  let tw = @bin.ByteWriter::new(
+                                    capacity=s_txt.length(),
+                                  )
+                                  tw.write_ascii(s_txt)
+                                  turn_bytes = tw.to_bytes()
+                                }
+                              }
+                              Err(_) => ()
+                            }
                           } else {
                             let pt_str = @bin.bytes_to_ascii_lossy(
-                              dec.plaintext,
+                              app_bytes,
                               0,
-                              if dec.plaintext.length() > 256 {
+                              if app_bytes.length() > 256 {
                                 256
                               } else {
-                                dec.plaintext.length()
+                                app_bytes.length()
                               },
                             )
-                            pkt.info = "[DECRYPTED TLS 1.3 seq=\{dec.seq_num}] \{pt_str}"
+                            pkt.info = "[DECRYPTED TLS 1.3 seq=\{first_seq}] \{pt_str}"
                             pkt.layers.push({
                               name: "TLS 1.3 Decrypted Payload",
-                              summary: "Inner ContentType=\{dec.inner_content_type}, \{dec.plaintext.length()}B",
+                              summary: "\{cipher_lbl}, \{app_bytes.length()}B",
                               offset: tl.offset,
                               length: tl.length,
                               fields: [
-                                ("Record Seq", dec.seq_num.to_string()),
-                                (
-                                  "Inner Content Type",
-                                  dec.inner_content_type.to_string(),
-                                ),
+                                ("TLS 1.3 Decryption", cipher_lbl),
+                                ("Record Seq", first_seq.to_string()),
                                 ("Decrypted Preview", pt_str),
                               ],
                             })
                           }
+                        } else if post_hs_cnt > 0 &&
+                          !pkt.info.has_prefix("[DECRYPTED") {
+                          pkt.info = "[DECRYPTED TLS 1.3] Post-Handshake Control (\{post_hs_cnt} record)"
+                          pkt.layers.push({
+                            name: "TLS 1.3 Post-Handshake (Decrypted)",
+                            summary: "\{cipher_lbl}, \{post_hs_cnt} handshake record(s)",
+                            offset: tl.offset,
+                            length: tl.length,
+                            fields: [
+                              ("TLS 1.3 Decryption", cipher_lbl),
+                              ("Records", post_hs_cnt.to_string()),
+                            ],
+                          })
                         }
-                        None => ()
                       }
+                    }
                     None => ()
                   }
                 }

@@ -20,11 +20,13 @@ pub fn cipher_suite_name(UInt32) -> String
 
 pub fn decrypt_quic_initial(Bytes, Int32, Int32) -> QuicInitialDecrypted?
 
-pub fn decrypt_tls13_record(Bytes, Int32, Int32, Bytes, UInt64) -> DecryptedTls13Record?
+pub fn decrypt_tls13_record(Bytes, Int32, Int32, Bytes, UInt64, cipher_suite? : UInt32) -> DecryptedTls13Record?
 
-pub fn derive_tls13_traffic_keys(Bytes) -> (Bytes, Bytes)
+pub fn decrypt_tls13_records(Bytes, Int32, Int32, Bytes, UInt64, cipher_suite? : UInt32) -> (Array[DecryptedTls13Record], UInt64)
 
-pub fn encrypt_tls13_record(Bytes, UInt64, Int32, Bytes) -> Bytes
+pub fn derive_tls13_traffic_keys(Bytes, cipher_suite? : UInt32) -> (Bytes, Bytes)
+
+pub fn encrypt_tls13_record(Bytes, UInt64, Int32, Bytes, cipher_suite? : UInt32) -> Bytes
 
 pub fn is_grease(UInt32) -> Bool
 
@@ -51,6 +53,8 @@ pub fn tls_version_name(UInt32) -> String
 pub(all) struct DecryptedTls13Record {
   inner_content_type : Int32
   seq_num : UInt64
+  cipher_name : String
+  record_bytes : Int32
   plaintext : Bytes
 }
 

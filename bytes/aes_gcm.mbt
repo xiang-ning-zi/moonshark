@@ -73,15 +73,52 @@ fn aes128_expand_key(key : Bytes) -> FixedArray[Int32] {
 }
 
 ///|
-fn aes128_encrypt_with_rk(
+fn aes256_expand_key(key : Bytes) -> FixedArray[Int32] {
+  let rk : FixedArray[Int32] = FixedArray::make(240, 0)
+  for i = 0; i < 32; i = i + 1 {
+    rk[i] = if i < key.length() { key[i].to_int() } else { 0 }
+  }
+  let mut bytes_gen = 32
+  let mut rcon_idx = 0
+  while bytes_gen < 240 {
+    let mut t0 = rk[bytes_gen - 4]
+    let mut t1 = rk[bytes_gen - 3]
+    let mut t2 = rk[bytes_gen - 2]
+    let mut t3 = rk[bytes_gen - 1]
+    let rem = bytes_gen % 32
+    if rem == 0 {
+      let tmp = t0
+      t0 = aes_sbox[t1] ^ aes_rcon[rcon_idx]
+      t1 = aes_sbox[t2]
+      t2 = aes_sbox[t3]
+      t3 = aes_sbox[tmp]
+      rcon_idx += 1
+    } else if rem == 16 {
+      t0 = aes_sbox[t0]
+      t1 = aes_sbox[t1]
+      t2 = aes_sbox[t2]
+      t3 = aes_sbox[t3]
+    }
+    rk[bytes_gen] = rk[bytes_gen - 32] ^ t0
+    rk[bytes_gen + 1] = rk[bytes_gen - 31] ^ t1
+    rk[bytes_gen + 2] = rk[bytes_gen - 30] ^ t2
+    rk[bytes_gen + 3] = rk[bytes_gen - 29] ^ t3
+    bytes_gen += 4
+  }
+  rk
+}
+
+///|
+fn aes_encrypt_with_rk(
   rk : FixedArray[Int32],
+  rounds : Int32,
   block : FixedArray[Int32],
 ) -> FixedArray[Int32] {
   let s : FixedArray[Int32] = FixedArray::make(16, 0)
   for i = 0; i < 16; i = i + 1 {
     s[i] = block[i] ^ rk[i]
   }
-  for round = 1; round <= 10; round = round + 1 {
+  for round = 1; round <= rounds; round = round + 1 {
     // SubBytes
     for i = 0; i < 16; i = i + 1 {
       s[i] = aes_sbox[s[i]]
@@ -103,8 +140,8 @@ fn aes128_encrypt_with_rk(
     s[11] = s[7]
     s[7] = s[3]
     s[3] = t15
-    // MixColumns (omitted on final round 10)
-    if round < 10 {
+    // MixColumns (omitted on final round)
+    if round < rounds {
       for col = 0; col < 4; col = col + 1 {
         let base = col * 4
         let a0 = s[base]
@@ -135,7 +172,23 @@ pub fn aes128_encrypt_block(key : Bytes, block16 : Bytes) -> Bytes {
   for i = 0; i < 16; i = i + 1 {
     inp[i] = if i < block16.length() { block16[i].to_int() } else { 0 }
   }
-  let res = aes128_encrypt_with_rk(rk, inp)
+  let res = aes_encrypt_with_rk(rk, 10, inp)
+  let w = ByteWriter::new(capacity=16)
+  for i = 0; i < 16; i = i + 1 {
+    w.write_u8(res[i])
+  }
+  w.to_bytes()
+}
+
+///|
+/// Encrypt a single 16-byte block with FIPS 197 AES-256 (14 rounds).
+pub fn aes256_encrypt_block(key : Bytes, block16 : Bytes) -> Bytes {
+  let rk = aes256_expand_key(key)
+  let inp : FixedArray[Int32] = FixedArray::make(16, 0)
+  for i = 0; i < 16; i = i + 1 {
+    inp[i] = if i < block16.length() { block16[i].to_int() } else { 0 }
+  }
+  let res = aes_encrypt_with_rk(rk, 14, inp)
   let w = ByteWriter::new(capacity=16)
   for i = 0; i < 16; i = i + 1 {
     w.write_u8(res[i])
@@ -227,12 +280,13 @@ fn ghash_feed_bytes(
 ///|
 fn gcm_compute_tag(
   rk : FixedArray[Int32],
+  rounds : Int32,
   iv12 : Bytes,
   aad : Bytes,
   ct : Bytes,
 ) -> Bytes {
   let zeros : FixedArray[Int32] = FixedArray::make(16, 0)
-  let h_blk = aes128_encrypt_with_rk(rk, zeros)
+  let h_blk = aes_encrypt_with_rk(rk, rounds, zeros)
   let (h_hi, h_lo) = block_to_u64_pair(h_blk)
 
   let (y1_hi, y1_lo) = ghash_feed_bytes(0UL, 0UL, h_hi, h_lo, aad)
@@ -248,7 +302,7 @@ fn gcm_compute_tag(
     j0[i] = if i < iv12.length() { iv12[i].to_int() } else { 0 }
   }
   j0[15] = 1
-  let e_j0 = aes128_encrypt_with_rk(rk, j0)
+  let e_j0 = aes_encrypt_with_rk(rk, rounds, j0)
   let (e_hi, e_lo) = block_to_u64_pair(e_j0)
 
   let tag_hi = s_hi ^ e_hi
@@ -260,7 +314,12 @@ fn gcm_compute_tag(
 }
 
 ///|
-fn gcm_gctr(rk : FixedArray[Int32], iv12 : Bytes, input : Bytes) -> Bytes {
+fn gcm_gctr(
+  rk : FixedArray[Int32],
+  rounds : Int32,
+  iv12 : Bytes,
+  input : Bytes,
+) -> Bytes {
   let n = input.length()
   let out = ByteWriter::new(capacity=n)
   let ctr : FixedArray[Int32] = FixedArray::make(16, 0)
@@ -274,7 +333,7 @@ fn gcm_gctr(rk : FixedArray[Int32], iv12 : Bytes, input : Bytes) -> Bytes {
     ctr[13] = ((cval >> 16) & 0xFFU).reinterpret_as_int()
     ctr[14] = ((cval >> 8) & 0xFFU).reinterpret_as_int()
     ctr[15] = (cval & 0xFFU).reinterpret_as_int()
-    let ks = aes128_encrypt_with_rk(rk, ctr)
+    let ks = aes_encrypt_with_rk(rk, rounds, ctr)
     let take = if n - off < 16 { n - off } else { 16 }
     for i = 0; i < take; i = i + 1 {
       out.write_u8(input[off + i].to_int() ^ ks[i])
@@ -295,8 +354,8 @@ pub fn aes128_gcm_encrypt(
   plaintext : Bytes,
 ) -> (Bytes, Bytes) {
   let rk = aes128_expand_key(key)
-  let ct = gcm_gctr(rk, iv12, plaintext)
-  let tag = gcm_compute_tag(rk, iv12, aad, ct)
+  let ct = gcm_gctr(rk, 10, iv12, plaintext)
+  let tag = gcm_compute_tag(rk, 10, iv12, aad, ct)
   (ct, tag)
 }
 
@@ -314,7 +373,7 @@ pub fn aes128_gcm_decrypt(
     return None
   }
   let rk = aes128_expand_key(key)
-  let expected = gcm_compute_tag(rk, iv12, aad, ciphertext)
+  let expected = gcm_compute_tag(rk, 10, iv12, aad, ciphertext)
   // Constant-time tag comparison
   let mut diff = 0
   for i = 0; i < 16; i = i + 1 {
@@ -323,5 +382,45 @@ pub fn aes128_gcm_decrypt(
   if diff != 0 {
     return None
   }
-  Some(gcm_gctr(rk, iv12, ciphertext))
+  Some(gcm_gctr(rk, 10, iv12, ciphertext))
+}
+
+///|
+/// NIST SP 800-38D AES-256-GCM authenticated encryption (32-byte key, 12-byte IV).
+/// Returns `(ciphertext, tag16)`.
+pub fn aes256_gcm_encrypt(
+  key : Bytes,
+  iv12 : Bytes,
+  aad : Bytes,
+  plaintext : Bytes,
+) -> (Bytes, Bytes) {
+  let rk = aes256_expand_key(key)
+  let ct = gcm_gctr(rk, 14, iv12, plaintext)
+  let tag = gcm_compute_tag(rk, 14, iv12, aad, ct)
+  (ct, tag)
+}
+
+///|
+/// NIST SP 800-38D AES-256-GCM authenticated decryption (32-byte key, 12-byte IV, 16-byte tag).
+/// Returns `Some(plaintext)` only when the 128-bit GHASH authentication tag matches identically.
+pub fn aes256_gcm_decrypt(
+  key : Bytes,
+  iv12 : Bytes,
+  aad : Bytes,
+  ciphertext : Bytes,
+  tag16 : Bytes,
+) -> Bytes? {
+  if key.length() != 32 || iv12.length() != 12 || tag16.length() != 16 {
+    return None
+  }
+  let rk = aes256_expand_key(key)
+  let expected = gcm_compute_tag(rk, 14, iv12, aad, ciphertext)
+  let mut diff = 0
+  for i = 0; i < 16; i = i + 1 {
+    diff = diff | (expected[i].to_int() ^ tag16[i].to_int())
+  }
+  if diff != 0 {
+    return None
+  }
+  Some(gcm_gctr(rk, 14, iv12, ciphertext))
 }

@@ -74,3 +74,75 @@ test "RFC 8446 TLS 1.3 SSLKEYLOGFILE parsing & AES-128-GCM Application Data decr
     None,
   )
 }
+
+///|
+test "RFC 8446 TLS 1.3 ALL 3 cipher suites (AES-128-GCM, AES-256-GCM-SHA384, ChaCha20-Poly1305) & multi-record coalescing" {
+  let crand = "4444444444444444444444444444444444444444444444444444444444444444"
+  let sec48_hex = "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f30"
+  let sec32_hex = "f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f10"
+  let kl = @tls.parse_sslkeylog(
+    "CLIENT_TRAFFIC_SECRET_0 \{crand} \{sec48_hex}\nSERVER_TRAFFIC_SECRET_0 \{crand} \{sec32_hex}\n",
+  )
+  let sec48 = kl.client_traffic_secrets.get(crand).unwrap()
+  let sec32 = kl.server_traffic_secrets.get(crand).unwrap()
+  assert_eq(sec48.length(), 48)
+  assert_eq(sec32.length(), 32)
+
+  // 1) TLS_AES_256_GCM_SHA384 (0x1302) auto-detected from 48-byte secret
+  let pt256 = b"GET /v2/aes256 HTTP/1.1\r\nHost: bank.internal\r\n\r\n"
+  let rec256 = @tls.encrypt_tls13_record(
+    sec48,
+    3UL,
+    23,
+    pt256,
+    cipher_suite=0x1302U,
+  )
+  let dec256 = @tls.decrypt_tls13_record(rec256, 0, rec256.length(), sec48, 3UL).unwrap()
+  assert_eq(dec256.cipher_name, "TLS_AES_256_GCM_SHA384")
+  assert_eq(dec256.plaintext, pt256)
+
+  // 2) TLS_CHACHA20_POLY1305_SHA256 (0x1303) auto-detected fallback on 32-byte secret!
+  let pt_cc = b"POST /v2/mobile HTTP/1.1\r\nHost: edge.internal\r\n\r\n"
+  let rec_cc0 = @tls.encrypt_tls13_record(
+    sec32,
+    0UL,
+    22,
+    b"\x04\x00\x00\x01\x00",
+    cipher_suite=0x1303U,
+  )
+  let rec_cc1 = @tls.encrypt_tls13_record(
+    sec32,
+    1UL,
+    23,
+    pt_cc,
+    cipher_suite=0x1303U,
+  )
+  let rec_cc2 = @tls.encrypt_tls13_record(
+    sec32,
+    2UL,
+    21,
+    b"\x02\x50",
+    cipher_suite=0x1303U,
+  )
+  let coalesced_w = @bin.ByteWriter::new()
+  coalesced_w.write_bytes(rec_cc0)
+  coalesced_w.write_bytes(rec_cc1)
+  coalesced_w.write_bytes(rec_cc2)
+  let coalesced = coalesced_w.to_bytes()
+
+  let (recs, next_seq) = @tls.decrypt_tls13_records(
+    coalesced,
+    0,
+    coalesced.length(),
+    sec32,
+    0UL,
+  )
+  assert_eq(recs.length(), 3)
+  assert_eq(next_seq, 3UL)
+  assert_eq(recs[0].inner_content_type, 22)
+  assert_eq(recs[0].cipher_name, "TLS_CHACHA20_POLY1305_SHA256")
+  assert_eq(recs[1].inner_content_type, 23)
+  assert_eq(recs[1].plaintext, pt_cc)
+  assert_eq(recs[2].inner_content_type, 21)
+  assert_eq(recs[2].plaintext, b"\x02\x50")
+}
