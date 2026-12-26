@@ -1,0 +1,11 @@
+import {
+  "dianamichaelcruz-star/moonshark/bytes" @bin,
+  "dianamichaelcruz-star/moonshark/packet",
+}
+
+import {
+  "dianamichaelcruz-star/moonshark/pcap",
+  "dianamichaelcruz-star/moonshark/l2",
+  "dianamichaelcruz-star/moonshark/l3",
+  "dianamichaelcruz-star/moonshark/l4",
+} for "test"

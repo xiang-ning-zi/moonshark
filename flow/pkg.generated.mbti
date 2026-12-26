@@ -1,0 +1,65 @@
+// Generated file, DON'T EDIT IT
+package "dianamichaelcruz-star/moonshark/flow"
+
+import {
+  "dianamichaelcruz-star/moonshark/packet",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn analyze_flows(Array[@packet.DissectedPacket]) -> FlowAnalysis
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Diagnostic {
+  severity : Severity
+  category : String
+  title : String
+  detail : String
+  packet_indices : Array[Int32]
+  flow_id : Int32?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FlowAnalysis {
+  flows : Array[TcpFlow]
+  diagnostics : Array[Diagnostic]
+  protocol_counts : Array[(String, Int32)]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Severity {
+  Critical
+  Warning
+  Info
+}
+pub fn Severity::label(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TcpFlow {
+  id : Int32
+  client_ip : String
+  client_port : UInt32
+  server_ip : String
+  server_port : UInt32
+  state : String
+  packet_indices : Array[Int32]
+  total_packets : Int32
+  client_bytes : Int32
+  server_bytes : Int32
+  handshake_rtt_ms : Double?
+  retransmissions : Int32
+  out_of_order : Int32
+  zero_windows : Int32
+  rst_count : Int32
+  sni : String?
+  http_host : String?
+  client_stream_preview : String
+  server_stream_preview : String
+}
+
+// Type aliases
+
+// Traits
