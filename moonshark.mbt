@@ -78,7 +78,7 @@ pub fn analyze_capture(
 }
 
 ///|
-/// Convenience helper to analyze one of the 5 built-in diagnostic scenarios by ID.
+/// Convenience helper to analyze one of the built-in diagnostic scenarios by ID.
 pub fn analyze_sample(
   sample_id : String,
   filter_query~ : String = "",
