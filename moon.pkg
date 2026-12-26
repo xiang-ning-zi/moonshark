@@ -1,8 +1,8 @@
 import {
-  "dianamichaelcruz-star/moonshark/bytes" @bin,
-  "dianamichaelcruz-star/moonshark/pcapng",
-  "dianamichaelcruz-star/moonshark/packet",
-  "dianamichaelcruz-star/moonshark/flow",
-  "dianamichaelcruz-star/moonshark/filter",
-  "dianamichaelcruz-star/moonshark/samples",
+  "xiang-ning-zi/moonshark/bytes" @bin,
+  "xiang-ning-zi/moonshark/pcapng",
+  "xiang-ning-zi/moonshark/packet",
+  "xiang-ning-zi/moonshark/flow",
+  "xiang-ning-zi/moonshark/filter",
+  "xiang-ning-zi/moonshark/samples",
 }

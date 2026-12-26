@@ -1,5 +1,5 @@
 // Generated file, DON'T EDIT IT
-package "dianamichaelcruz-star/moonshark/bytes"
+package "xiang-ning-zi/moonshark/bytes"
 
 import {
   "moonbitlang/core/buffer",

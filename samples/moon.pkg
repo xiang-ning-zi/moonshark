@@ -1,10 +1,10 @@
 import {
-  "dianamichaelcruz-star/moonshark/bytes" @bin,
-  "dianamichaelcruz-star/moonshark/pcap",
-  "dianamichaelcruz-star/moonshark/pcapng",
-  "dianamichaelcruz-star/moonshark/l2",
-  "dianamichaelcruz-star/moonshark/l3",
-  "dianamichaelcruz-star/moonshark/l4",
-  "dianamichaelcruz-star/moonshark/dns",
-  "dianamichaelcruz-star/moonshark/tls",
+  "xiang-ning-zi/moonshark/bytes" @bin,
+  "xiang-ning-zi/moonshark/pcap",
+  "xiang-ning-zi/moonshark/pcapng",
+  "xiang-ning-zi/moonshark/l2",
+  "xiang-ning-zi/moonshark/l3",
+  "xiang-ning-zi/moonshark/l4",
+  "xiang-ning-zi/moonshark/dns",
+  "xiang-ning-zi/moonshark/tls",
 }

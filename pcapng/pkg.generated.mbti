@@ -1,10 +1,10 @@
 // Generated file, DON'T EDIT IT
-package "dianamichaelcruz-star/moonshark/pcapng"
+package "xiang-ning-zi/moonshark/pcapng"
 
 import {
-  "dianamichaelcruz-star/moonshark/bytes",
-  "dianamichaelcruz-star/moonshark/pcap",
   "moonbitlang/core/debug",
+  "xiang-ning-zi/moonshark/bytes",
+  "xiang-ning-zi/moonshark/pcap",
 }
 
 // Values

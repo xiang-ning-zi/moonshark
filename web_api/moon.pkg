@@ -1,7 +1,7 @@
 import {
-  "dianamichaelcruz-star/moonshark",
-  "dianamichaelcruz-star/moonshark/bytes" @bin,
-  "dianamichaelcruz-star/moonshark/samples",
+  "xiang-ning-zi/moonshark",
+  "xiang-ning-zi/moonshark/bytes" @bin,
+  "xiang-ning-zi/moonshark/samples",
 }
 
 pkgtype(kind: "foreign_library")

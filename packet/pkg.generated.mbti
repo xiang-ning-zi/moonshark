@@ -1,15 +1,15 @@
 // Generated file, DON'T EDIT IT
-package "dianamichaelcruz-star/moonshark/packet"
+package "xiang-ning-zi/moonshark/packet"
 
 import {
-  "dianamichaelcruz-star/moonshark/dns",
-  "dianamichaelcruz-star/moonshark/http",
-  "dianamichaelcruz-star/moonshark/l2",
-  "dianamichaelcruz-star/moonshark/l3",
-  "dianamichaelcruz-star/moonshark/l4",
-  "dianamichaelcruz-star/moonshark/pcap",
-  "dianamichaelcruz-star/moonshark/tls",
   "moonbitlang/core/debug",
+  "xiang-ning-zi/moonshark/dns",
+  "xiang-ning-zi/moonshark/http",
+  "xiang-ning-zi/moonshark/l2",
+  "xiang-ning-zi/moonshark/l3",
+  "xiang-ning-zi/moonshark/l4",
+  "xiang-ning-zi/moonshark/pcap",
+  "xiang-ning-zi/moonshark/tls",
 }
 
 // Values

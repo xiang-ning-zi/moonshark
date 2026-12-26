@@ -1,3 +1,3 @@
 import {
-  "dianamichaelcruz-star/moonshark/bytes" @bin,
+  "xiang-ning-zi/moonshark/bytes" @bin,
 }

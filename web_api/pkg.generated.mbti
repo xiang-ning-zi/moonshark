@@ -1,5 +1,5 @@
 // Generated file, DON'T EDIT IT
-package "dianamichaelcruz-star/moonshark/web_api"
+package "xiang-ning-zi/moonshark/web_api"
 
 // Values
 pub fn analyze_hex_json(String, String) -> String

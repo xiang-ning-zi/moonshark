@@ -1,5 +1,5 @@
 import {
-  "dianamichaelcruz-star/moonshark",
+  "xiang-ning-zi/moonshark",
   "moonbitlang/core/env",
 }
 

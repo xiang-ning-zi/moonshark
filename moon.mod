@@ -1,10 +1,10 @@
-name = "dianamichaelcruz-star/moonshark"
+name = "xiang-ning-zi/moonshark"
 
 version = "0.1.0"
 
 readme = "README.mbt.md"
 
-repository = "https://github.com/dianamichaelcruz-star/moonshark"
+repository = "https://github.com/xiang-ning-zi/moonshark"
 
 license = "Apache-2.0"
 

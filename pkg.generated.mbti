@@ -1,11 +1,11 @@
 // Generated file, DON'T EDIT IT
-package "dianamichaelcruz-star/moonshark"
+package "xiang-ning-zi/moonshark"
 
 import {
-  "dianamichaelcruz-star/moonshark/flow",
-  "dianamichaelcruz-star/moonshark/packet",
-  "dianamichaelcruz-star/moonshark/samples",
   "moonbitlang/core/debug",
+  "xiang-ning-zi/moonshark/flow",
+  "xiang-ning-zi/moonshark/packet",
+  "xiang-ning-zi/moonshark/samples",
 }
 
 // Values
