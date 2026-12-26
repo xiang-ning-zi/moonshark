@@ -1,0 +1,11 @@
+import {
+  "dianamichaelcruz-star/moonshark",
+  "dianamichaelcruz-star/moonshark/bytes" @bin,
+  "dianamichaelcruz-star/moonshark/samples",
+}
+
+pkgtype(kind: "foreign_library")
+
+options(
+  link: { "js": { "format": "esm" } },
+)

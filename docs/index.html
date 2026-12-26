@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MoonShark Studio — Pure MoonBit Zero-Upload PCAP/PCAPNG Analyzer</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #11182c;
+      --panel-2: #17213b;
+      --border: #253459;
+      --text: #e6edf7;
+      --muted: #8ea0c2;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --crit: #f87171;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #172554 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { margin: 0; font-size: 19px; letter-spacing: 0.4px; }
+    .pill {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-weight: 600;
+    }
+    .pill-green {
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--ok);
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+    .toolbar {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .sample-btn, .action-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .sample-btn:hover, .action-btn:hover { border-color: var(--accent); color: #fff; }
+    .sample-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .drop-zone {
+      border: 1px dashed var(--accent);
+      background: rgba(56, 189, 248, 0.06);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      color: var(--accent);
+      cursor: pointer;
+    }
+    .drop-zone.drag { background: rgba(56, 189, 248, 0.2); }
+    .filter-wrap { display: flex; gap: 8px; flex: 1; min-width: 280px; }
+    .filter-input {
+      flex: 1;
+      background: #080d1a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-family: var(--mono);
+      font-size: 13px;
+      outline: none;
+    }
+    .filter-input:focus { border-color: var(--accent); }
+    .filter-input.error { border-color: var(--crit); }
+    .filter-err { color: var(--crit); font-size: 12px; font-family: var(--mono); }
+    .stats-bar {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 8px 20px;
+      background: #0d1426;
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+    }
+    .stats-bar strong { color: var(--text); }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      padding: 8px 20px 0;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .tab {
+      padding: 8px 14px;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+    }
+    .tab.active {
+      color: var(--text);
+      background: var(--panel);
+      border-color: var(--border);
+      font-weight: 600;
+    }
+    main { flex: 1; padding: 14px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
+    .grid-packets {
+      display: grid;
+      grid-template-rows: minmax(220px, 38vh) minmax(260px, 1fr);
+      gap: 12px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .card-hdr {
+      padding: 8px 12px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .table-scroll { overflow: auto; flex: 1; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-family: var(--mono); }
+    th {
+      position: sticky;
+      top: 0;
+      background: #141e36;
+      color: var(--muted);
+      text-align: left;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+    }
+    td { padding: 6px 10px; border-bottom: 1px solid rgba(37, 52, 89, 0.55); white-space: nowrap; }
+    tr.pkt-row { cursor: pointer; }
+    tr.pkt-row:hover { background: rgba(56, 189, 248, 0.08); }
+    tr.pkt-row.selected { background: rgba(56, 189, 248, 0.22); }
+    .proto-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .p-TLS { background: rgba(129, 140, 248, 0.22); color: #a5b4fc; }
+    .p-HTTP { background: rgba(52, 211, 153, 0.2); color: #6ee7b7; }
+    .p-DNS { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+    .p-TCP { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+    .p-UDP { background: rgba(251, 191, 36, 0.18); color: #fde68a; }
+    .p-QUIC { background: rgba(244, 114, 182, 0.2); color: #f9a8d4; }
+    .p-WebSocket { background: rgba(45, 212, 191, 0.2); color: #5eead4; }
+    .p-ARP, .p-ICMP, .p-ICMPv6 { background: rgba(251, 146, 60, 0.2); color: #fdba74; }
+    .tag-anom {
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-left: 4px;
+      background: rgba(248, 113, 113, 0.22);
+      color: #fca5a5;
+      font-weight: 700;
+    }
+    .detail-split {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 12px;
+      min-height: 260px;
+    }
+    @media (max-width: 960px) { .detail-split { grid-template-columns: 1fr; } }
+    .layer-box {
+      border-bottom: 1px solid rgba(37, 52, 89, 0.7);
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    .layer-box:hover { background: rgba(56, 189, 248, 0.06); }
+    .layer-box.active-layer { background: rgba(56, 189, 248, 0.14); border-left: 3px solid var(--accent); }
+    .layer-title { font-weight: 600; font-size: 13px; color: #f8fafc; display: flex; justify-content: space-between; }
+    .layer-fields { margin-top: 6px; padding-left: 12px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .layer-fields div { margin: 2px 0; }
+    .layer-fields span.k { color: #93c5fd; }
+    .hex-pane {
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.65;
+      overflow: auto;
+      white-space: pre;
+    }
+    .hb { padding: 1px 2px; border-radius: 3px; }
+    .hb.hl { background: rgba(56, 189, 248, 0.38); color: #fff; font-weight: 700; }
+    .diag-item {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sev-CRITICAL { color: var(--crit); font-weight: 700; }
+    .sev-WARNING { color: var(--warn); font-weight: 700; }
+    .sev-INFO { color: var(--accent); font-weight: 700; }
+    .flow-card {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    pre.stream-box {
+      background: #080d1a;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      overflow-x: auto;
+      margin: 0;
+      color: #cbd5e1;
+      max-height: 120px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>🦈 MoonShark Studio</h1>
+      <span class="pill">100% Pure MoonBit Engine</span>
+      <span class="pill pill-green">Zero-Upload · Local Client-Side</span>
+    </div>
+    <div class="row">
+      <button class="action-btn" id="downloadPcapBtn">⬇ Download Current Capture</button>
+      <a class="action-btn" style="text-decoration:none" href="https://github.com/dianamichaelcruz-star/moonshark" target="_blank">GitHub ↗</a>
+    </div>
+  </header>
+
+  <section class="toolbar">
+    <div class="row" id="sampleButtons">
+      <span style="font-size:12px;color:var(--muted)">内置真实故障样例：</span>
+    </div>
+    <div class="row">
+      <label class="drop-zone" id="dropZone">
+        📂 拖拽或点击打开本地 .pcap / .pcapng（零上传，纯浏览器本地解析）
+        <input type="file" id="fileInput" accept=".pcap,.pcapng,.cap" hidden />
+      </label>
+      <div class="filter-wrap">
+        <input
+          id="filterInput"
+          class="filter-input"
+          placeholder='Wireshark 过滤表达式，如：tcp.port == 443 && tls.sni contains "moon" || http.status >= 500'
+        />
+        <button class="action-btn" id="applyFilterBtn">应用过滤</button>
+        <button class="action-btn" id="clearFilterBtn">清除</button>
+      </div>
+    </div>
+    <div class="row" style="font-size:11.5px;color:var(--muted)">
+      <span>快捷过滤：</span>
+      <button class="sample-btn quick-f" data-q="tcp.retrans || tcp.zero_window || tcp.flags.rst">TCP 异常</button>
+      <button class="sample-btn quick-f" data-q="http.status >= 500">HTTP 5xx</button>
+      <button class="sample-btn quick-f" data-q='tls.sni contains "moonbit"'>TLS SNI</button>
+      <button class="sample-btn quick-f" data-q="dns.rcode == 3">DNS NXDOMAIN</button>
+      <button class="sample-btn quick-f" data-q="ws || quic">WebSocket / QUIC</button>
+      <span id="filterErr" class="filter-err"></span>
+    </div>
+  </section>
+
+  <div class="stats-bar" id="statsBar">正在加载纯 MoonBit 解析引擎...</div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="packets">📦 分包与字节级解析</div>
+    <div class="tab" data-tab="diagnostics">🚨 自动故障诊断 (<span id="diagBadge">0</span>)</div>
+    <div class="tab" data-tab="flows">🔀 TCP 流重组与时序 (<span id="flowBadge">0</span>)</div>
+  </div>
+
+  <main>
+    <section id="tab-packets" class="grid-packets">
+      <div class="card">
+        <div class="card-hdr">
+          <span>Packet List（点击任意数据包查看协议树与高亮 Hex）</span>
+          <span id="parseTimeMs"></span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>No.</th>
+                <th>Time (ms)</th>
+                <th>Source</th>
+                <th>Destination</th>
+                <th>Protocol</th>
+                <th>Len</th>
+                <th>Info</th>
+              </tr>
+            </thead>
+            <tbody id="packetTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="detail-split">
+        <div class="card">
+          <div class="card-hdr">
+            <span>Protocol Tree（点击任意协议层联动高亮右侧字节）</span>
+            <span id="selectedPktMeta"></span>
+          </div>
+          <div class="table-scroll" id="layerTree"></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr">
+            <span>Synchronized Hex + ASCII Dump</span>
+            <span id="hexRangeMeta"></span>
+          </div>
+          <div class="hex-pane" id="hexPane"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-diagnostics" class="card hidden">
+      <div class="card-hdr"><span>Automated Network & Security Anomaly Diagnostics</span></div>
+      <div class="table-scroll" id="diagList"></div>
+    </section>
+
+    <section id="tab-flows" class="card hidden">
+      <div class="card-hdr"><span>Stateful Bidirectional TCP Streams & Sequence Reassembly</span></div>
+      <div class="table-scroll" id="flowList"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    import {
+      list_samples_json,
+      analyze_sample_json,
+      analyze_hex_json,
+      get_sample_hex,
+    } from "./moonshark_engine.js";
+
+    let currentSource = { kind: "sample", id: "incident_http_502", hex: "" };
+    let currentReport = null;
+    let selectedPktIndex = 0;
+    let selectedLayerIdx = 1;
+
+    const sampleButtonsEl = document.getElementById("sampleButtons");
+    const filterInput = document.getElementById("filterInput");
+    const filterErr = document.getElementById("filterErr");
+    const statsBar = document.getElementById("statsBar");
+    const packetTbody = document.getElementById("packetTbody");
+    const layerTree = document.getElementById("layerTree");
+    const hexPane = document.getElementById("hexPane");
+    const diagList = document.getElementById("diagList");
+    const flowList = document.getElementById("flowList");
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function bytesToHex(u8) {
+      let out = "";
+      for (let i = 0; i < u8.length; i++) {
+        out += u8[i].toString(16).padStart(2, "0");
+      }
+      return out;
+    }
+
+    function hexToBytes(hex) {
+      const len = hex.length >> 1;
+      const out = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+      }
+      return out;
+    }
+
+    function runAnalysis() {
+      const q = filterInput.value.trim();
+      const t0 = performance.now();
+      const rawJson =
+        currentSource.kind === "sample"
+          ? analyze_sample_json(currentSource.id, q)
+          : analyze_hex_json(currentSource.hex, q);
+      const elapsed = (performance.now() - t0).toFixed(2);
+      const parsed = JSON.parse(rawJson);
+
+      if (!parsed.ok) {
+        filterInput.classList.add("error");
+        filterErr.textContent = parsed.error;
+        return;
+      }
+      filterInput.classList.remove("error");
+      filterErr.textContent = "";
+      currentReport = parsed.report;
+      document.getElementById("parseTimeMs").textContent = `MoonBit 解析耗时：${elapsed} ms`;
+      selectedPktIndex = 0;
+      selectedLayerIdx = currentReport.packets.length > 0 ? Math.min(1, currentReport.packets[0].layers.length - 1) : 0;
+      renderAll();
+    }
+
+    function renderAll() {
+      const r = currentReport;
+      if (!r) return;
+      const protos = r.protocol_counts.map((x) => `${x.protocol}:${x.count}`).join(" · ");
+      statsBar.innerHTML = `
+        <span>格式：<strong>${esc(r.format)}</strong></span>
+        <span>匹配包：<strong>${r.matched_packets} / ${r.total_packets}</strong></span>
+        <span>总字节：<strong>${r.total_bytes} B</strong></span>
+        <span>跨度：<strong>${r.duration_ms.toFixed(2)} ms</strong></span>
+        <span>TCP 流：<strong>${r.flows.length}</strong></span>
+        <span>诊断告警：<strong>${r.diagnostics.length}</strong></span>
+        <span>协议分布：<strong>${esc(protos)}</strong></span>
+      `;
+      document.getElementById("diagBadge").textContent = r.diagnostics.length;
+      document.getElementById("flowBadge").textContent = r.flows.length;
+
+      packetTbody.innerHTML = r.packets
+        .map((p, idx) => {
+          const tags = [
+            p.is_retransmission ? '<span class="tag-anom">RETRANS</span>' : "",
+            p.is_out_of_order ? '<span class="tag-anom">OOO</span>' : "",
+            p.is_zero_window ? '<span class="tag-anom">ZERO-WIN</span>' : "",
+          ].join("");
+          return `<tr class="pkt-row ${idx === selectedPktIndex ? "selected" : ""}" data-idx="${idx}">
+            <td>${p.index}</td>
+            <td>${p.relative_ms.toFixed(2)}</td>
+            <td>${esc(p.src)}</td>
+            <td>${esc(p.dst)}</td>
+            <td><span class="proto-badge p-${esc(p.protocol)}">${esc(p.protocol)}</span></td>
+            <td>${p.captured_len}</td>
+            <td>${esc(p.info)}${tags}</td>
+          </tr>`;
+        })
+        .join("");
+
+      packetTbody.querySelectorAll("tr.pkt-row").forEach((tr) => {
+        tr.onclick = () => {
+          selectedPktIndex = Number(tr.dataset.idx);
+          const pkt = currentReport.packets[selectedPktIndex];
+          selectedLayerIdx = pkt ? Math.max(0, pkt.layers.length - 1) : 0;
+          renderAll();
+        };
+      });
+
+      renderPacketDetail();
+      renderDiagnostics();
+      renderFlows();
+    }
+
+    function renderPacketDetail() {
+      const pkt = currentReport.packets[selectedPktIndex];
+      if (!pkt) {
+        layerTree.innerHTML = '<div style="padding:14px;color:var(--muted)">无匹配数据包</div>';
+        hexPane.innerHTML = "";
+        return;
+      }
+      document.getElementById("selectedPktMeta").textContent = `Frame #${pkt.index} (${pkt.captured_len} B)`;
+      layerTree.innerHTML = pkt.layers
+        .map(
+          (l, i) => `
+        <div class="layer-box ${i === selectedLayerIdx ? "active-layer" : ""}" data-lidx="${i}">
+          <div class="layer-title">
+            <span>▸ ${esc(l.name)} — ${esc(l.summary)}</span>
+            <span style="font-size:11px;color:var(--muted)">[${l.offset}..${l.offset + l.length})</span>
+          </div>
+          <div class="layer-fields">
+            ${l.fields.map((f) => `<div><span class="k">${esc(f.k)}:</span> ${esc(f.v)}</div>`).join("")}
+          </div>
+        </div>`
+        )
+        .join("");
+
+      layerTree.querySelectorAll(".layer-box").forEach((el) => {
+        el.onclick = () => {
+          selectedLayerIdx = Number(el.dataset.lidx);
+          renderPacketDetail();
+        };
+      });
+
+      const hlLayer = pkt.layers[selectedLayerIdx] || { offset: 0, length: 0 };
+      const hlStart = hlLayer.offset;
+      const hlEnd = hlLayer.offset + hlLayer.length;
+      document.getElementById("hexRangeMeta").textContent = `Highlight: bytes [${hlStart}..${hlEnd})`;
+
+      const bytes = hexToBytes(pkt.hex);
+      const lines = [];
+      for (let row = 0; row < bytes.length; row += 16) {
+        const addr = row.toString(16).padStart(4, "0");
+        let hexPart = "";
+        let asciiPart = "";
+        for (let col = 0; col < 16; col++) {
+          if (col === 8) hexPart += " ";
+          const idx = row + col;
+          if (idx < bytes.length) {
+            const b = bytes[idx];
+            const cls = idx >= hlStart && idx < hlEnd ? "hb hl" : "hb";
+            hexPart += `<span class="${cls}">${b.toString(16).padStart(2, "0")}</span> `;
+            const ch = b >= 0x20 && b <= 0x7e ? esc(String.fromCharCode(b)) : ".";
+            asciiPart += `<span class="${cls}">${ch}</span>`;
+          } else {
+            hexPart += "   ";
+          }
+        }
+        lines.push(`${addr}  ${hexPart} |${asciiPart}|`);
+      }
+      hexPane.innerHTML = lines.join("\n");
+    }
+
+    function renderDiagnostics() {
+      const diags = currentReport.diagnostics;
+      if (diags.length === 0) {
+        diagList.innerHTML = '<div style="padding:16px;color:var(--ok)">✅ 未检测到网络异常，当前抓包健康！</div>';
+        return;
+      }
+      diagList.innerHTML = diags
+        .map(
+          (d) => `
+        <div class="diag-item">
+          <div><span class="sev-${esc(d.severity)}">[${esc(d.severity)}]</span> <strong>${esc(d.category)}</strong> — ${esc(d.title)}</div>
+          <div style="font-size:13px;color:var(--muted)">${esc(d.detail)}</div>
+          <div style="font-size:11.5px;font-family:var(--mono);color:var(--accent)">Affected Frames: #${d.packet_indices.join(", #")}</div>
+        </div>`
+        )
+        .join("");
+    }
+
+    function renderFlows() {
+      const flows = currentReport.flows;
+      if (flows.length === 0) {
+        flowList.innerHTML = '<div style="padding:16px;color:var(--muted)">当前抓包不含 TCP 流。</div>';
+        return;
+      }
+      flowList.innerHTML = flows
+        .map(
+          (f) => `
+        <div class="flow-card">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
+            <strong>Flow #${f.id}: ${esc(f.client_ip)}:${f.client_port} ⇄ ${esc(f.server_ip)}:${f.server_port}</strong>
+            <span class="pill">${esc(f.state)} · ${f.total_packets} pkts · RTT=${f.handshake_rtt_ms !== null ? f.handshake_rtt_ms.toFixed(1) + "ms" : "N/A"}</span>
+          </div>
+          <div style="font-size:12px;color:var(--muted)">
+            C→S: ${f.client_bytes}B · S→C: ${f.server_bytes}B · Retrans: ${f.retransmissions} · OOO: ${f.out_of_order} · ZeroWin: ${f.zero_windows} · RST: ${f.rst_count}
+            ${f.sni ? ` · SNI: <strong style="color:#a5b4fc">${esc(f.sni)}</strong>` : ""}
+            ${f.http_host ? ` · Host: <strong style="color:#6ee7b7">${esc(f.http_host)}</strong>` : ""}
+          </div>
+          ${f.client_stream_preview ? `<pre class="stream-box">C→S Stream:\n${esc(f.client_stream_preview)}</pre>` : ""}
+          ${f.server_stream_preview ? `<pre class="stream-box">S→C Stream:\n${esc(f.server_stream_preview)}</pre>` : ""}
+        </div>`
+        )
+        .join("");
+    }
+
+    // Populate built-in samples
+    const samples = JSON.parse(list_samples_json());
+    samples.forEach((s, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "sample-btn" + (idx === 0 ? " active" : "");
+      btn.textContent = `${s.format} · ${s.id}`;
+      btn.title = s.description;
+      btn.onclick = () => {
+        document.querySelectorAll("#sampleButtons .sample-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentSource = { kind: "sample", id: s.id, hex: "" };
+        filterInput.value = "";
+        runAnalysis();
+      };
+      sampleButtonsEl.appendChild(btn);
+    });
+
+    // Quick filters
+    document.querySelectorAll(".quick-f").forEach((btn) => {
+      btn.onclick = () => {
+        filterInput.value = btn.dataset.q;
+        runAnalysis();
+      };
+    });
+    document.getElementById("applyFilterBtn").onclick = runAnalysis;
+    document.getElementById("clearFilterBtn").onclick = () => {
+      filterInput.value = "";
+      runAnalysis();
+    };
+    filterInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") runAnalysis();
+    });
+
+    // Tabs
+    document.querySelectorAll(".tab").forEach((t) => {
+      t.onclick = () => {
+        document.querySelectorAll(".tab").forEach((x) => x.classList.remove("active"));
+        t.classList.add("active");
+        ["packets", "diagnostics", "flows"].forEach((name) => {
+          document.getElementById(`tab-${name}`).classList.toggle("hidden", t.dataset.tab !== name);
+        });
+      };
+    });
+
+    // Local zero-upload file drop / picker
+    const dropZone = document.getElementById("dropZone");
+    const fileInput = document.getElementById("fileInput");
+    async function loadLocalFile(file) {
+      const buf = new Uint8Array(await file.arrayBuffer());
+      currentSource = { kind: "file", id: file.name, hex: bytesToHex(buf) };
+      document.querySelectorAll("#sampleButtons .sample-btn").forEach((b) => b.classList.remove("active"));
+      filterInput.value = "";
+      runAnalysis();
+    }
+    fileInput.onchange = (e) => {
+      if (e.target.files[0]) loadLocalFile(e.target.files[0]);
+    };
+    dropZone.ondragover = (e) => {
+      e.preventDefault();
+      dropZone.classList.add("drag");
+    };
+    dropZone.ondragleave = () => dropZone.classList.remove("drag");
+    dropZone.ondrop = (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("drag");
+      if (e.dataTransfer.files[0]) loadLocalFile(e.dataTransfer.files[0]);
+    };
+
+    // Download active sample as real .pcap / .pcapng
+    document.getElementById("downloadPcapBtn").onclick = () => {
+      const hex = currentSource.kind === "sample" ? get_sample_hex(currentSource.id) : currentSource.hex;
+      if (!hex) return;
+      const blob = new Blob([hexToBytes(hex)], { type: "application/octet-stream" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      const ext = currentReport && currentReport.format === "PCAPNG" ? "pcapng" : "pcap";
+      a.download = `${currentSource.id}.${ext}`;
+      a.click();
+    };
+
+    runAnalysis();
+  </script>
+</body>
+</html>
