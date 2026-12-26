@@ -606,6 +606,11 @@ fn dissect_l4(
                   Some(ad) => tfields.push(("Alert Description", ad))
                   None => ()
                 }
+                if tl.certs.length() > 0 {
+                  tfields.push(
+                    ("Certificate Chain", "\{tl.certs.length()} X.509 cert(s)"),
+                  )
+                }
                 layers.push({
                   name: "TLS",
                   summary: tl.summary(),
@@ -613,6 +618,42 @@ fn dissect_l4(
                   length: tl.length,
                   fields: tfields,
                 })
+                for ci = 0; ci < tl.certs.length(); ci = ci + 1 {
+                  let cert = tl.certs[ci]
+                  let cfields : Array[(String, String)] = [
+                    ("Version", "v\{cert.version}"),
+                    ("Serial Number", cert.serial_hex),
+                    ("Signature Algorithm", cert.signature_algorithm),
+                    ("Subject DN", cert.subject_dn),
+                    ("Issuer DN", cert.issuer_dn),
+                    ("Not Before", cert.not_before),
+                    ("Not After", cert.not_after),
+                    ("Self-Signed", cert.is_self_signed.to_string()),
+                    ("SHA-256 Thumbprint", cert.sha256_fingerprint),
+                  ]
+                  if cert.san_dns_names.length() > 0 {
+                    let san_sb = StringBuilder()
+                    for si = 0; si < cert.san_dns_names.length(); si = si + 1 {
+                      if si > 0 {
+                        san_sb.write_string(", ")
+                      }
+                      san_sb.write_string(cert.san_dns_names[si])
+                    }
+                    cfields.push(("SAN DNS Names", san_sb.to_string()))
+                  }
+                  let label = if ci == 0 {
+                    "X.509 Certificate"
+                  } else {
+                    "X.509 Chain Cert #\{ci + 1}"
+                  }
+                  layers.push({
+                    name: label,
+                    summary: cert.summary(),
+                    offset: tl.offset,
+                    length: tl.length,
+                    fields: cfields,
+                  })
+                }
               }
               Err(_) => ()
             }

@@ -4,10 +4,13 @@ package "xiang-ning-zi/moonshark/tls"
 import {
   "moonbitlang/core/debug",
   "xiang-ning-zi/moonshark/bytes",
+  "xiang-ning-zi/moonshark/x509",
 }
 
 // Values
 pub fn build_tls_alert(Int32, Int32) -> Bytes
+
+pub fn build_tls_certificate(Array[Bytes]) -> Bytes
 
 pub fn build_tls_client_hello(String, Array[String], Array[UInt32], Array[UInt32], include_grease? : Bool) -> Bytes
 
@@ -62,6 +65,7 @@ pub(all) struct TlsRecord {
   ja4_fingerprint : String?
   alert_level : String?
   alert_description : String?
+  certs : Array[@x509.X509Certificate]
   offset : Int32
   length : Int32
 }

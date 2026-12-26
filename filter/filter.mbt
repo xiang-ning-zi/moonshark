@@ -505,6 +505,11 @@ fn extract_field(pkt : @packet.DissectedPacket, field : String) -> FieldValue {
     "http2" => VBool(pkt.http2 is Some(_))
     "ws" | "websocket" => VBool(pkt.ws is Some(_))
     "tls" => VBool(pkt.tls is Some(_))
+    "x509" =>
+      match pkt.tls {
+        Some(tl) => VBool(tl.certs.length() > 0)
+        None => VBool(false)
+      }
     "quic" => VBool(pkt.quic is Some(_))
     "redis" => VBool(pkt.redis is Some(_))
     "pg" | "postgres" | "postgresql" => VBool(pkt.postgres is Some(_))
@@ -720,6 +725,78 @@ fn extract_field(pkt : @packet.DissectedPacket, field : String) -> FieldValue {
     "tls.version" =>
       match pkt.tls {
         Some(tl) => VStr(tl.effective_version)
+        None => VNone
+      }
+    "tls.cert.cn" =>
+      match pkt.tls {
+        Some(tl) =>
+          if tl.certs.length() > 0 {
+            match tl.certs[0].subject_cn {
+              Some(cn) => VStr(cn)
+              None => VStr(tl.certs[0].subject_dn)
+            }
+          } else {
+            VNone
+          }
+        None => VNone
+      }
+    "tls.cert.issuer" =>
+      match pkt.tls {
+        Some(tl) =>
+          if tl.certs.length() > 0 {
+            match tl.certs[0].issuer_cn {
+              Some(cn) => VStr(cn)
+              None => VStr(tl.certs[0].issuer_dn)
+            }
+          } else {
+            VNone
+          }
+        None => VNone
+      }
+    "tls.cert.san" =>
+      match pkt.tls {
+        Some(tl) =>
+          if tl.certs.length() > 0 && tl.certs[0].san_dns_names.length() > 0 {
+            VMultiStr(tl.certs[0].san_dns_names)
+          } else {
+            VNone
+          }
+        None => VNone
+      }
+    "tls.cert.self_signed" =>
+      match pkt.tls {
+        Some(tl) =>
+          if tl.certs.length() > 0 {
+            VBool(tl.certs[0].is_self_signed)
+          } else {
+            VNone
+          }
+        None => VNone
+      }
+    "tls.cert.expired" =>
+      match pkt.tls {
+        Some(tl) =>
+          if tl.certs.length() > 0 {
+            let yr = tl.certs[0].not_after_year
+            VBool(yr > 0 && yr < 2026)
+          } else {
+            VNone
+          }
+        None => VNone
+      }
+    "tls.cert.sha256" =>
+      match pkt.tls {
+        Some(tl) =>
+          if tl.certs.length() > 0 {
+            VStr(tl.certs[0].sha256_fingerprint)
+          } else {
+            VNone
+          }
+        None => VNone
+      }
+    "tls.cert.count" =>
+      match pkt.tls {
+        Some(tl) => VInt(tl.certs.length())
         None => VNone
       }
     // DHCP fields

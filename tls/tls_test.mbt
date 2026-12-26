@@ -65,3 +65,32 @@ test "TLS JA4 fingerprint and Fatal Alert decoding" {
   assert_eq(al.alert_description, Some("certificate_expired"))
   assert_true(al.summary().contains("certificate_expired"))
 }
+
+///|
+test "TLS Certificate handshake message dissects X.509 v3 certificate chain" {
+  let leaf = @x509.build_test_x509_cert(
+    "pay.moonshark.io",
+    "MoonShark Root CA",
+    "250101000000Z",
+    "271231235959Z",
+    ["pay.moonshark.io", "*.moonshark.io"],
+  )
+  let root = @x509.build_test_x509_cert(
+    "MoonShark Root CA",
+    "MoonShark Root CA",
+    "200101000000Z",
+    "351231235959Z",
+    [],
+  )
+  let rec_bytes = @tls.build_tls_certificate([leaf, root])
+  let rec = @tls.parse_tls_record(rec_bytes, 0, rec_bytes.length())
+  assert_eq(rec.handshake_type, Some(11))
+  assert_eq(rec.certs.length(), 2)
+  assert_eq(rec.certs[0].subject_cn, Some("pay.moonshark.io"))
+  assert_eq(rec.certs[0].issuer_cn, Some("MoonShark Root CA"))
+  assert_eq(rec.certs[0].san_dns_names, ["pay.moonshark.io", "*.moonshark.io"])
+  assert_eq(rec.certs[0].is_self_signed, false)
+  assert_eq(rec.certs[1].is_self_signed, true)
+  assert_true(rec.summary().contains("pay.moonshark.io"))
+  assert_true(rec.summary().contains("+1 chain"))
+}

@@ -20,6 +20,7 @@ pub(all) struct TlsRecord {
   ja4_fingerprint : String?
   alert_level : String?
   alert_description : String?
+  certs : Array[@x509.X509Certificate]
   offset : Int32
   length : Int32
 }
@@ -135,7 +136,17 @@ pub fn TlsRecord::summary(self : TlsRecord) -> String {
       }
       "\{self.effective_version} ServerHello\{c_part}"
     }
-    Some(11) => "\{self.effective_version} Certificate"
+    Some(11) =>
+      if self.certs.length() > 0 {
+        let extra = if self.certs.length() > 1 {
+          " (+\{self.certs.length() - 1} chain)"
+        } else {
+          ""
+        }
+        "\{self.effective_version} Certificate: \{self.certs[0].summary()}\{extra}"
+      } else {
+        "\{self.effective_version} Certificate"
+      }
     Some(14) => "\{self.effective_version} ServerHelloDone"
     Some(16) => "\{self.effective_version} ClientKeyExchange"
     Some(20) => "\{self.effective_version} Finished"
@@ -327,6 +338,7 @@ pub fn parse_tls_record(
   let mut ja4_fingerprint : String? = None
   let mut alert_level : String? = None
   let mut alert_description : String? = None
+  let certs : Array[@x509.X509Certificate] = []
 
   if content_type == 21 && r.remaining() >= 2 {
     let lvl = r.read_u8_int()
@@ -505,6 +517,33 @@ pub fn parse_tls_record(
           }
         }
       }
+    } else if hs_type == 11 && hs.remaining() >= 3 {
+      // TLS Certificate handshake message (RFC 5246 §7.4.2):
+      // 3-byte total certificates_length followed by sequence of (3-byte cert_len + DER X.509 cert)
+      let total_len = hs.read_u24_be().reinterpret_as_int()
+      let list_avail = if total_len < hs.remaining() {
+        total_len
+      } else {
+        hs.remaining()
+      }
+      let list_r = hs.sub_reader(list_avail)
+      while list_r.remaining() >= 3 && certs.length() < 8 {
+        let clen = list_r.read_u24_be().reinterpret_as_int()
+        if clen <= 0 || clen > list_r.remaining() {
+          break
+        }
+        let coff = list_r.offset()
+        list_r.skip(clen)
+        let cert_res : Result[@x509.X509Certificate, @bin.ParseError] = Ok(
+          @x509.parse_x509_der(data, coff, clen),
+        ) catch {
+          e => Err(e)
+        }
+        match cert_res {
+          Ok(c) => certs.push(c)
+          Err(_) => ()
+        }
+      }
     }
   }
 
@@ -527,9 +566,31 @@ pub fn parse_tls_record(
     ja4_fingerprint,
     alert_level,
     alert_description,
+    certs,
     offset,
     length: len,
   }
+}
+
+///|
+/// Build an RFC 5246 TLS Handshake Certificate record wrapping one or more DER X.509 certificates.
+pub fn build_tls_certificate(der_certs : Array[Bytes]) -> Bytes {
+  let list_w = @bin.ByteWriter::new(capacity=512)
+  for c in der_certs {
+    list_w.write_u24_be(c.length().reinterpret_as_uint())
+    list_w.write_bytes(c)
+  }
+  let list_bytes = list_w.to_bytes()
+  let hs_body_len = 3 + list_bytes.length()
+  let rec = @bin.ByteWriter::new(capacity=9 + hs_body_len)
+  rec.write_u8(22) // Handshake
+  rec.write_u16_be(0x0303U) // TLS 1.2
+  rec.write_u16_be((4 + hs_body_len).reinterpret_as_uint())
+  rec.write_u8(11) // Certificate
+  rec.write_u24_be(hs_body_len.reinterpret_as_uint())
+  rec.write_u24_be(list_bytes.length().reinterpret_as_uint())
+  rec.write_bytes(list_bytes)
+  rec.to_bytes()
 }
 
 ///|

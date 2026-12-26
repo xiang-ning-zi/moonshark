@@ -1,0 +1,58 @@
+// Generated file, DON'T EDIT IT
+package "xiang-ning-zi/moonshark/x509"
+
+import {
+  "moonbitlang/core/debug",
+  "xiang-ning-zi/moonshark/bytes",
+}
+
+// Values
+pub fn build_test_x509_cert(String, String, String, String, Array[String], org? : String) -> Bytes
+
+pub fn decode_oid(Bytes, Int32, Int32) -> String
+
+pub fn encode_der_tlv(Int32, Bytes) -> Bytes
+
+pub fn oid_name(String) -> String
+
+pub fn parse_x509_der(Bytes, Int32, Int32) -> X509Certificate raise @bytes.ParseError
+
+pub fn read_der_children(Bytes, Int32, Int32) -> Array[DerElement] raise @bytes.ParseError
+
+pub fn read_der_tlv(Bytes, Int32, Int32) -> DerElement raise @bytes.ParseError
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct DerElement {
+  tag : Int32
+  is_constructed : Bool
+  header_offset : Int32
+  value_offset : Int32
+  value_len : Int32
+  next_offset : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct X509Certificate {
+  version : Int32
+  serial_hex : String
+  signature_algorithm : String
+  issuer_dn : String
+  issuer_cn : String?
+  subject_dn : String
+  subject_cn : String?
+  not_before : String
+  not_after : String
+  not_after_year : Int32
+  san_dns_names : Array[String]
+  is_self_signed : Bool
+  sha256_fingerprint : String
+  der_length : Int32
+}
+pub fn X509Certificate::summary(Self) -> String
+
+// Type aliases
+
+// Traits

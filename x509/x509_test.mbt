@@ -1,0 +1,64 @@
+///|
+test "x509: full ASN.1 DER X.509 v3 certificate decoding (CN, Issuer, SAN, Validity, SHA-256)" {
+  let der = @x509.build_test_x509_cert(
+    "api.moonbitlang.cn",
+    "MoonBit Root CA",
+    "260101000000Z",
+    "280101000000Z",
+    ["api.moonbitlang.cn", "*.moonbitlang.cn"],
+  )
+  let cert = @x509.parse_x509_der(der, 0, der.length())
+  assert_eq(cert.version, 3)
+  assert_eq(cert.serial_hex, "0123456789ab")
+  assert_eq(cert.signature_algorithm, "sha256WithRSAEncryption")
+  assert_eq(cert.subject_cn, Some("api.moonbitlang.cn"))
+  assert_eq(cert.issuer_cn, Some("MoonBit Root CA"))
+  assert_eq(cert.not_before, "2026-01-01T00:00:00Z")
+  assert_eq(cert.not_after, "2028-01-01T00:00:00Z")
+  assert_eq(cert.not_after_year, 2028)
+  assert_eq(cert.san_dns_names, ["api.moonbitlang.cn", "*.moonbitlang.cn"])
+  assert_eq(cert.is_self_signed, false)
+  assert_eq(cert.sha256_fingerprint.length(), 64)
+  assert_true(cert.summary().contains("api.moonbitlang.cn"))
+}
+
+///|
+test "x509: self-signed and expired certificate detection" {
+  let der = @x509.build_test_x509_cert(
+    "rogue-gateway.local",
+    "rogue-gateway.local",
+    "200101000000Z",
+    "240101000000Z",
+    ["rogue-gateway.local"],
+  )
+  let cert = @x509.parse_x509_der(der, 0, der.length())
+  assert_true(cert.is_self_signed)
+  assert_eq(cert.not_after_year, 2024)
+  assert_true(cert.summary().contains("SELF-SIGNED"))
+}
+
+///|
+test "x509: DER TLV long-form length, OID decoding, and malformed DER rejection" {
+  // Multi-byte length (> 127 bytes) roundtrip
+  let big_body = Bytes::make(300, b'\x41')
+  let tlv = @x509.encode_der_tlv(0x04, big_body)
+  let parsed = @x509.read_der_tlv(tlv, 0, tlv.length())
+  assert_eq(parsed.tag, 0x04)
+  assert_eq(parsed.value_len, 300)
+
+  // OID decode: 1.2.840.10045.4.3.2 (ecdsa-with-SHA256)
+  let oid_ec = @bin.from_hex("2a 86 48 ce 3d 04 03 02")
+  let decoded = @x509.decode_oid(oid_ec, 0, oid_ec.length())
+  assert_eq(decoded, "1.2.840.10045.4.3.2")
+  assert_eq(@x509.oid_name(decoded), "ecdsa-with-SHA256")
+
+  // Malformed DER rejected cleanly
+  let mut caught = false
+  try {
+    let _ = @x509.parse_x509_der(Bytes::make(40, b'\xFF'), 0, 40)
+  } catch {
+    @bin.ParseError::InvalidHeader(..) => caught = true
+    _ => ()
+  }
+  assert_true(caught)
+}

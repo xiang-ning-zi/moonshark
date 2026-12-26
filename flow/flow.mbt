@@ -227,6 +227,7 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
   let http_5xx_pkts : Array[Int32] = []
   let http2_err_pkts : Array[Int32] = []
   let tls_fatal_pkts : Array[Int32] = []
+  let x509_issue_pkts : Array[Int32] = []
   let dhcp_nak_pkts : Array[Int32] = []
   let redis_err_pkts : Array[Int32] = []
   let pg_err_pkts : Array[Int32] = []
@@ -322,12 +323,20 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
       None => ()
     }
 
-    // TLS Fatal Alert check
+    // TLS Fatal Alert & X.509 certificate security audit check
     match pkt.tls {
-      Some(tl) =>
+      Some(tl) => {
         if tl.alert_level == Some("Fatal") {
           tls_fatal_pkts.push(pkt.index)
         }
+        if tl.certs.length() > 0 {
+          let leaf = tl.certs[0]
+          let expired = leaf.not_after_year > 0 && leaf.not_after_year < 2026
+          if leaf.is_self_signed || expired {
+            x509_issue_pkts.push(pkt.index)
+          }
+        }
+      }
       None => ()
     }
 
@@ -687,6 +696,16 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
       title: "TLS Fatal Alerts Detected (\{tls_fatal_pkts.length()} alerts)",
       detail: "TLS handshake or session aborted with a Fatal Alert (e.g. certificate_expired, bad_certificate, or handshake_failure).",
       packet_indices: tls_fatal_pkts,
+      flow_id: None,
+    })
+  }
+  if x509_issue_pkts.length() > 0 {
+    diagnostics.push({
+      severity: Critical,
+      category: "PKI / X.509",
+      title: "Expired or Self-Signed X.509 Certificate Detected (\{x509_issue_pkts.length()} frames)",
+      detail: "Leaf TLS X.509 certificate is self-signed (Issuer == Subject) or expired (NotAfter < 2026), creating MITM or outage risk.",
+      packet_indices: x509_issue_pkts,
       flow_id: None,
     })
   }
