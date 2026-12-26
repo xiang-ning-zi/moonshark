@@ -34,7 +34,7 @@ pub(all) struct DissectedPacket {
   src : String
   dst : String
   protocol : String
-  info : String
+  mut info : String
   layers : Array[ProtocolLayer]
   link : @l2.LinkFrame?
   arp : @l2.ArpPacket?
@@ -46,7 +46,7 @@ pub(all) struct DissectedPacket {
   dns : @dns.DnsMessage?
   dhcp : @dhcp.DhcpPacket?
   http : @http.HttpMessage?
-  http2 : @http.Http2Frame?
+  mut http2 : @http.Http2Frame?
   ws : @http.WebSocketFrame?
   tls : @tls.TlsRecord?
   quic : @tls.QuicLongHeader?

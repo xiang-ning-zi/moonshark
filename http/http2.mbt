@@ -11,6 +11,7 @@ pub(all) struct Http2Frame {
   error_code : UInt32?
   error_name : String?
   headers : Array[(String, String)]
+  coalesced_frames : Int32
   offset : Int32
   length : Int32
 }
@@ -56,7 +57,7 @@ pub fn Http2Frame::summary(self : Http2Frame) -> String {
     Some(en) =>
       "HTTP/2 \{pref}\{self.frame_type_name} stream=\{self.stream_id} \{en}"
     None =>
-      if self.frame_type == 1 && self.headers.length() > 0 {
+      if self.headers.length() > 0 {
         let mut meth = ""
         let mut path = ""
         let mut status = ""
@@ -69,15 +70,25 @@ pub fn Http2Frame::summary(self : Http2Frame) -> String {
             status = kv.1
           }
         }
-        if meth.length() > 0 {
-          "HTTP/2 \{pref}HEADERS stream=\{self.stream_id} \{meth} \{path}"
-        } else if status.length() > 0 {
-          "HTTP/2 \{pref}HEADERS stream=\{self.stream_id} status=\{status}"
+        let multi = if self.coalesced_frames > 1 {
+          " [\{self.coalesced_frames} frames]"
         } else {
-          "HTTP/2 \{pref}HEADERS stream=\{self.stream_id} (\{self.headers.length()} headers)"
+          ""
+        }
+        if meth.length() > 0 {
+          "HTTP/2 \{pref}HEADERS stream=\{self.stream_id} \{meth} \{path}\{multi}"
+        } else if status.length() > 0 {
+          "HTTP/2 \{pref}HEADERS stream=\{self.stream_id} status=\{status}\{multi}"
+        } else {
+          "HTTP/2 \{pref}HEADERS stream=\{self.stream_id} (\{self.headers.length()} headers)\{multi}"
         }
       } else {
-        "HTTP/2 \{pref}\{self.frame_type_name} stream=\{self.stream_id} len=\{self.payload_len}"
+        let multi = if self.coalesced_frames > 1 {
+          " [\{self.coalesced_frames} frames]"
+        } else {
+          ""
+        }
+        "HTTP/2 \{pref}\{self.frame_type_name} stream=\{self.stream_id} len=\{self.payload_len}\{multi}"
       }
   }
 }
@@ -118,6 +129,18 @@ pub fn looks_like_http2(data : Bytes, offset : Int32, len : Int32) -> Bool {
     return false
   }
   // Avoid false positives on random binary payloads: require clean frame-type invariants
+  // Allow coalesced back-to-back frames when a valid second frame starts immediately at offset + 9 + flen
+  let has_valid_next = if 9 + flen + 9 <= len {
+    let n_off = offset + 9 + flen
+    let n_len = (data[n_off].to_int() << 16) |
+      (data[n_off + 1].to_int() << 8) |
+      data[n_off + 2].to_int()
+    let n_type = data[n_off + 3].to_int()
+    let n_r = (data[n_off + 5].to_int() & 0x80) != 0
+    !n_r && n_type >= 0 && n_type <= 9 && n_off + 9 + n_len <= offset + len
+  } else {
+    false
+  }
   match ftype {
     4 =>
       flen % 6 == 0 &&
@@ -129,35 +152,39 @@ pub fn looks_like_http2(data : Bytes, offset : Int32, len : Int32) -> Bool {
     7 => flen >= 8
     3 => flen == 4
     8 => flen == 4
-    _ => 9 + flen == len
+    _ => 9 + flen == len || has_valid_next
   }
 }
 
 ///|
-/// Parse an RFC 9113 HTTP/2 connection preface + first frame (or standalone frame).
-pub fn parse_http2_frame(
+/// Parse ALL coalesced RFC 9113 HTTP/2 frames in a TCP payload using an optional stateful `HpackDecoder`.
+pub fn parse_http2_frames(
   data : Bytes,
   offset : Int32,
   len : Int32,
-) -> Http2Frame raise @bin.ParseError {
+  decoder~ : HpackDecoder? = None,
+) -> Array[Http2Frame] raise @bin.ParseError {
   let has_preface = starts_with_http2_preface(data, offset, len)
   let frame_off = if has_preface { offset + 24 } else { offset }
   let frame_avail = if has_preface { len - 24 } else { len }
   if frame_avail < 9 {
     if has_preface {
-      return {
-        has_preface: true,
-        frame_type: -1,
-        frame_type_name: "PREFACE",
-        flags: 0,
-        stream_id: 0U,
-        payload_len: 0,
-        error_code: None,
-        error_name: None,
-        headers: [],
-        offset,
-        length: len,
-      }
+      return [
+        {
+          has_preface: true,
+          frame_type: -1,
+          frame_type_name: "PREFACE",
+          flags: 0,
+          stream_id: 0U,
+          payload_len: 0,
+          error_code: None,
+          error_name: None,
+          headers: [],
+          coalesced_frames: 0,
+          offset,
+          length: len,
+        },
+      ]
     }
     raise @bin.ParseError::UnexpectedEof(
       offset=frame_off,
@@ -165,67 +192,147 @@ pub fn parse_http2_frame(
       remaining=frame_avail,
     )
   }
-  let r = @bin.ByteReader::from_range(data, frame_off, frame_avail)
-  let payload_len = r.read_u24_be().reinterpret_as_int()
-  let frame_type = r.read_u8_int()
-  let flags = r.read_u8_int()
-  let stream_id = r.read_u32_be() & 0x7FFFFFFFU
 
-  let mut error_code : UInt32? = None
-  let mut error_name : String? = None
-  let mut headers : Array[(String, String)] = []
-  if frame_type == 1 && payload_len > 0 {
-    // HEADERS frame (RFC 9113 §6.2): optional PADDED (0x08) & PRIORITY (0x20)
+  let dec = match decoder {
+    Some(d) => d
+    None => HpackDecoder::new()
+  }
+  let r = @bin.ByteReader::from_range(data, frame_off, frame_avail)
+  let frames : Array[Http2Frame] = []
+  let mut guard_cnt = 0
+  while r.remaining() >= 9 && guard_cnt < 32 {
+    guard_cnt += 1
+    let fstart = r.offset()
+    let payload_len = r.read_u24_be().reinterpret_as_int()
+    let frame_type = r.read_u8_int()
+    let flags = r.read_u8_int()
+    let stream_id = r.read_u32_be() & 0x7FFFFFFFU
     let avail = if payload_len < r.remaining() {
       payload_len
     } else {
       r.remaining()
     }
-    let hr = r.sub_reader(avail)
-    let mut pad_len = 0
-    if (flags & 0x08) != 0 && hr.remaining() >= 1 {
-      pad_len = hr.read_u8_int()
-    }
-    if (flags & 0x20) != 0 && hr.remaining() >= 5 {
-      hr.skip(5)
-    }
-    let hblock_len = hr.remaining() - pad_len
-    if hblock_len > 0 {
-      let hres : Result[Array[(String, String)], @bin.ParseError] = Ok(
-        decode_hpack_block(data, hr.offset(), hblock_len),
-      ) catch {
-        e => Err(e)
+    let body = r.sub_reader(avail)
+
+    let mut error_code : UInt32? = None
+    let mut error_name : String? = None
+    let mut headers : Array[(String, String)] = []
+    if frame_type == 1 && avail > 0 {
+      let mut pad_len = 0
+      if (flags & 0x08) != 0 && body.remaining() >= 1 {
+        pad_len = body.read_u8_int()
       }
-      match hres {
-        Ok(hs) => headers = hs
-        Err(_) => ()
+      if (flags & 0x20) != 0 && body.remaining() >= 5 {
+        body.skip(5)
       }
+      let hblock_len = body.remaining() - pad_len
+      if hblock_len > 0 {
+        let hres : Result[Array[(String, String)], @bin.ParseError] = Ok(
+          dec.decode_block(data, body.offset(), hblock_len),
+        ) catch {
+          e => Err(e)
+        }
+        match hres {
+          Ok(hs) => headers = hs
+          Err(_) => ()
+        }
+      }
+    } else if frame_type == 3 && body.remaining() >= 4 {
+      let ec = body.read_u32_be()
+      error_code = Some(ec)
+      error_name = Some(http2_error_name(ec))
+    } else if frame_type == 7 && body.remaining() >= 8 {
+      body.skip(4)
+      let ec = body.read_u32_be()
+      error_code = Some(ec)
+      error_name = Some(http2_error_name(ec))
     }
-  } else if frame_type == 3 && r.remaining() >= 4 {
-    // RST_STREAM
-    let ec = r.read_u32_be()
-    error_code = Some(ec)
-    error_name = Some(http2_error_name(ec))
-  } else if frame_type == 7 && r.remaining() >= 8 {
-    // GOAWAY: last_stream_id(4) + error_code(4)
-    r.skip(4)
-    let ec = r.read_u32_be()
-    error_code = Some(ec)
-    error_name = Some(http2_error_name(ec))
+    frames.push({
+      has_preface: has_preface && frames.length() == 0,
+      frame_type,
+      frame_type_name: http2_frame_type_name(frame_type),
+      flags,
+      stream_id,
+      payload_len,
+      error_code,
+      error_name,
+      headers,
+      coalesced_frames: 1,
+      offset: fstart,
+      length: 9 + avail,
+    })
+  }
+  frames
+}
+
+///|
+/// Parse an RFC 9113 HTTP/2 connection preface + coalesced frames using an explicit stateful `HpackDecoder`.
+pub fn parse_http2_frame_with_decoder(
+  data : Bytes,
+  offset : Int32,
+  len : Int32,
+  decoder : HpackDecoder,
+) -> Http2Frame raise @bin.ParseError {
+  let frames = parse_http2_frames(data, offset, len, decoder=Some(decoder))
+  let first = frames[0]
+  if frames.length() == 1 {
+    return {
+      has_preface: first.has_preface,
+      frame_type: first.frame_type,
+      frame_type_name: first.frame_type_name,
+      flags: first.flags,
+      stream_id: first.stream_id,
+      payload_len: first.payload_len,
+      error_code: first.error_code,
+      error_name: first.error_name,
+      headers: first.headers,
+      coalesced_frames: 1,
+      offset,
+      length: len,
+    }
+  }
+  // Merge decoded HPACK headers and any GOAWAY/RST_STREAM errors across coalesced frames
+  let merged_headers : Array[(String, String)] = []
+  let mut err_code = first.error_code
+  let mut err_name = first.error_name
+  let mut eff_stream = first.stream_id
+  for f in frames {
+    for kv in f.headers {
+      merged_headers.push(kv)
+    }
+    if f.headers.length() > 0 && eff_stream == 0U {
+      eff_stream = f.stream_id
+    }
+    if err_code is None && f.error_code is Some(_) {
+      err_code = f.error_code
+      err_name = f.error_name
+    }
   }
   {
-    has_preface,
-    frame_type,
-    frame_type_name: http2_frame_type_name(frame_type),
-    flags,
-    stream_id,
-    payload_len,
-    error_code,
-    error_name,
-    headers,
+    has_preface: first.has_preface,
+    frame_type: first.frame_type,
+    frame_type_name: first.frame_type_name,
+    flags: first.flags,
+    stream_id: eff_stream,
+    payload_len: first.payload_len,
+    error_code: err_code,
+    error_name: err_name,
+    headers: merged_headers,
+    coalesced_frames: frames.length(),
     offset,
     length: len,
   }
+}
+
+///|
+/// Parse an RFC 9113 HTTP/2 connection preface + coalesced frames (stateless convenience wrapper).
+pub fn parse_http2_frame(
+  data : Bytes,
+  offset : Int32,
+  len : Int32,
+) -> Http2Frame raise @bin.ParseError {
+  let dec = HpackDecoder::new()
+  parse_http2_frame_with_decoder(data, offset, len, dec)
 }
 
 ///|

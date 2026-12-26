@@ -86,6 +86,7 @@ priv struct DirTracker {
   seen_seqs : Map[UInt32, Int32]
   chunks : Array[(UInt32, Bytes)]
   mut bytes : Int32
+  hpack : @http.HpackDecoder
 }
 
 ///|
@@ -96,6 +97,7 @@ fn DirTracker::new() -> DirTracker {
     seen_seqs: Map([]),
     chunks: [],
     bytes: 0,
+    hpack: @http.HpackDecoder::new(),
   }
 }
 
@@ -553,6 +555,76 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
         // Directional sequence tracking & stream reassembly
         let is_c2s = pkt.src == fb.client_ip && tcp.src_port == fb.client_port
         let tracker = if is_c2s { fb.c2s } else { fb.s2c }
+
+        // Stateful cross-packet RFC 7541 HPACK Dynamic Table decoding per TCP flow direction!
+        if tcp.payload_len > 0 && pkt.http2 is Some(_) {
+          let st_res : Result[@http.Http2Frame, @bin.ParseError] = Ok(
+            @http.parse_http2_frame_with_decoder(
+              pkt.raw_data,
+              tcp.payload_offset,
+              tcp.payload_len,
+              tracker.hpack,
+            ),
+          ) catch {
+            e => Err(e)
+          }
+          match st_res {
+            Ok(h2_st) =>
+              if h2_st.headers.length() > 0 {
+                let prev_len = match pkt.http2 {
+                  Some(old) => old.headers.length()
+                  None => 0
+                }
+                if h2_st.headers.length() > prev_len {
+                  pkt.http2 = Some(h2_st)
+                  pkt.info = h2_st.summary()
+                  // Update HTTP/2 layer fields in protocol tree with newly resolved dynamic headers
+                  for li = 0; li < pkt.layers.length(); li = li + 1 {
+                    if pkt.layers[li].name == "HTTP/2" {
+                      let l = pkt.layers[li]
+                      let new_fields : Array[(String, String)] = []
+                      for kv in l.fields {
+                        if !kv.0.has_prefix("HPACK ") {
+                          new_fields.push(kv)
+                        }
+                      }
+                      for kv in h2_st.headers {
+                        new_fields.push(("HPACK \{kv.0}", kv.1))
+                      }
+                      pkt.layers[li] = {
+                        name: l.name,
+                        summary: h2_st.summary(),
+                        offset: l.offset,
+                        length: l.length,
+                        fields: new_fields,
+                      }
+                    }
+                  }
+                  // Re-run HTTP/2 5xx & cleartext secret check on newly decoded dynamic headers
+                  for kv in h2_st.headers {
+                    let lk = lower_ascii(kv.0)
+                    let lv = lower_ascii(kv.1)
+                    if lk == ":status" &&
+                      kv.1.has_prefix("5") &&
+                      kv.1.length() == 3 &&
+                      !http_5xx_pkts.contains(pkt.index) {
+                      http_5xx_pkts.push(pkt.index)
+                    } else if (
+                        (
+                          lk == "authorization" &&
+                          (lv.has_prefix("basic ") || lv.has_prefix("bearer "))
+                        ) ||
+                        lk == "x-api-key"
+                      ) &&
+                      !secret_leak_pkts.contains(pkt.index) {
+                      secret_leak_pkts.push(pkt.index)
+                    }
+                  }
+                }
+              }
+            Err(_) => ()
+          }
+        }
         let seg_len = tcp.payload_len.reinterpret_as_uint()
         let syn_fin_advance = (if tcp.flags.syn { 1U } else { 0U }) +
           (if tcp.flags.fin { 1U } else { 0U })

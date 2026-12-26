@@ -153,3 +153,39 @@ test "HPACK dynamic table eviction, size update, literal-without/never-indexed, 
   }
   assert_true(eos_err is Err(_))
 }
+
+///|
+test "HTTP/2 coalesced frames (Magic Preface + SETTINGS + HPACK HEADERS in one TCP segment)" {
+  let settings = @http.build_http2_frame(4, 0, 0U, b"", with_preface=true)
+  let hblock = @http.encode_hpack_headers(
+    [
+      (":method", "GET"),
+      (":path", "/v2/status"),
+      (":authority", "edge.moonshark.dev"),
+    ],
+    use_huffman=true,
+  )
+  let headers_f = @http.build_http2_frame(1, 0x05, 1U, hblock)
+  let w = @bin.ByteWriter::new(capacity=settings.length() + headers_f.length())
+  w.write_bytes(settings)
+  w.write_bytes(headers_f)
+  let wire = w.to_bytes()
+
+  assert_true(@http.looks_like_http2(wire, 0, wire.length()))
+  let all = @http.parse_http2_frames(wire, 0, wire.length())
+  assert_eq(all.length(), 2)
+  assert_eq(all[0].frame_type_name, "SETTINGS")
+  assert_eq(all[1].frame_type_name, "HEADERS")
+  assert_eq(all[1].headers.length(), 3)
+
+  let merged = @http.parse_http2_frame(wire, 0, wire.length())
+  assert_eq(merged.coalesced_frames, 2)
+  assert_eq(merged.stream_id, 1U)
+  assert_eq(merged.headers, [
+    (":method", "GET"),
+    (":path", "/v2/status"),
+    (":authority", "edge.moonshark.dev"),
+  ])
+  assert_true(merged.summary().contains("GET /v2/status"))
+  assert_true(merged.summary().contains("[2 frames]"))
+}

@@ -24,7 +24,7 @@ pub(all) struct DissectedPacket {
   src : String
   dst : String
   protocol : String
-  info : String
+  mut info : String
   layers : Array[ProtocolLayer]
   link : @l2.LinkFrame?
   arp : @l2.ArpPacket?
@@ -36,7 +36,7 @@ pub(all) struct DissectedPacket {
   dns : @dns.DnsMessage?
   dhcp : @dhcp.DhcpPacket?
   http : @http.HttpMessage?
-  http2 : @http.Http2Frame?
+  mut http2 : @http.Http2Frame?
   ws : @http.WebSocketFrame?
   tls : @tls.TlsRecord?
   quic : @tls.QuicLongHeader?
@@ -754,6 +754,11 @@ fn dissect_l4(
                   ("Payload Length", "\{h2.payload_len} bytes"),
                   ("Connection Preface", h2.has_preface.to_string()),
                 ]
+                if h2.coalesced_frames > 1 {
+                  h2fields.push(
+                    ("Coalesced Frames", h2.coalesced_frames.to_string()),
+                  )
+                }
                 match h2.error_name {
                   Some(en) => h2fields.push(("Error Code", en))
                   None => ()

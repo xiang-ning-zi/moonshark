@@ -84,3 +84,45 @@ test "TCP flow reassembly detects RTT, retransmission, zero-window, and RST" {
   assert_true(pkts[5].is_zero_window)
   assert_true(analysis.diagnostics.length() >= 4)
 }
+
+///|
+test "Flow-level stateful cross-packet RFC 7541 HPACK Dynamic Table resolution" {
+  // Packet 1 carries RFC 7541 §C.4.1 (inserts ":authority: www.example.com" at dynamic index 62)
+  let h1 = @bin.from_hex("8286 8441 8cf1 e3c2 e5f2 3a6b a0ab 90f4 ff")
+  let f1 = @http.build_http2_frame(1, 0x05, 1U, h1)
+  // Packet 2 carries RFC 7541 §C.4.2 (references dynamic index 62 via 0xbe + adds cache-control: no-cache)
+  let h2 = @bin.from_hex("8286 84be 5886 a8eb 1064 9cbf")
+  let f2 = @http.build_http2_frame(1, 0x05, 3U, h2)
+
+  let p1 = make_tcp_frame(
+    1, 1735100000UL, 0U, "10.0.5.1", "10.0.5.2", 52000U, 8080U, 1000U, 2000U, 0x0018U,
+    65535U, f1,
+  )
+  let p2 = make_tcp_frame(
+    2,
+    1735100000UL,
+    5_000_000U,
+    "10.0.5.1",
+    "10.0.5.2",
+    52000U,
+    8080U,
+    1000U + f1.length().reinterpret_as_uint(),
+    2000U,
+    0x0018U,
+    65535U,
+    f2,
+  )
+  // Before flow analysis, packet 2 cannot resolve dynamic index 62 statelessly
+  assert_eq(p2.http2.unwrap().headers.length(), 0)
+
+  // After stateful flow analysis, per-direction HpackDecoder resolves ALL 5 headers on packet 2!
+  let _ = @flow.analyze_flows([p1, p2])
+  assert_eq(p2.http2.unwrap().headers, [
+    (":method", "GET"),
+    (":scheme", "http"),
+    (":path", "/"),
+    (":authority", "www.example.com"),
+    ("cache-control", "no-cache"),
+  ])
+  assert_true(p2.info.contains("GET /"))
+}
