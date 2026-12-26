@@ -10,6 +10,7 @@ pub(all) struct Http2Frame {
   payload_len : Int32
   error_code : UInt32?
   error_name : String?
+  headers : Array[(String, String)]
   offset : Int32
   length : Int32
 }
@@ -55,7 +56,29 @@ pub fn Http2Frame::summary(self : Http2Frame) -> String {
     Some(en) =>
       "HTTP/2 \{pref}\{self.frame_type_name} stream=\{self.stream_id} \{en}"
     None =>
-      "HTTP/2 \{pref}\{self.frame_type_name} stream=\{self.stream_id} len=\{self.payload_len}"
+      if self.frame_type == 1 && self.headers.length() > 0 {
+        let mut meth = ""
+        let mut path = ""
+        let mut status = ""
+        for kv in self.headers {
+          if kv.0 == ":method" {
+            meth = kv.1
+          } else if kv.0 == ":path" {
+            path = kv.1
+          } else if kv.0 == ":status" {
+            status = kv.1
+          }
+        }
+        if meth.length() > 0 {
+          "HTTP/2 \{pref}HEADERS stream=\{self.stream_id} \{meth} \{path}"
+        } else if status.length() > 0 {
+          "HTTP/2 \{pref}HEADERS stream=\{self.stream_id} status=\{status}"
+        } else {
+          "HTTP/2 \{pref}HEADERS stream=\{self.stream_id} (\{self.headers.length()} headers)"
+        }
+      } else {
+        "HTTP/2 \{pref}\{self.frame_type_name} stream=\{self.stream_id} len=\{self.payload_len}"
+      }
   }
 }
 
@@ -131,6 +154,7 @@ pub fn parse_http2_frame(
         payload_len: 0,
         error_code: None,
         error_name: None,
+        headers: [],
         offset,
         length: len,
       }
@@ -149,7 +173,35 @@ pub fn parse_http2_frame(
 
   let mut error_code : UInt32? = None
   let mut error_name : String? = None
-  if frame_type == 3 && r.remaining() >= 4 {
+  let mut headers : Array[(String, String)] = []
+  if frame_type == 1 && payload_len > 0 {
+    // HEADERS frame (RFC 9113 §6.2): optional PADDED (0x08) & PRIORITY (0x20)
+    let avail = if payload_len < r.remaining() {
+      payload_len
+    } else {
+      r.remaining()
+    }
+    let hr = r.sub_reader(avail)
+    let mut pad_len = 0
+    if (flags & 0x08) != 0 && hr.remaining() >= 1 {
+      pad_len = hr.read_u8_int()
+    }
+    if (flags & 0x20) != 0 && hr.remaining() >= 5 {
+      hr.skip(5)
+    }
+    let hblock_len = hr.remaining() - pad_len
+    if hblock_len > 0 {
+      let hres : Result[Array[(String, String)], @bin.ParseError] = Ok(
+        decode_hpack_block(data, hr.offset(), hblock_len),
+      ) catch {
+        e => Err(e)
+      }
+      match hres {
+        Ok(hs) => headers = hs
+        Err(_) => ()
+      }
+    }
+  } else if frame_type == 3 && r.remaining() >= 4 {
     // RST_STREAM
     let ec = r.read_u32_be()
     error_code = Some(ec)
@@ -170,6 +222,7 @@ pub fn parse_http2_frame(
     payload_len,
     error_code,
     error_name,
+    headers,
     offset,
     length: len,
   }

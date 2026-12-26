@@ -9,6 +9,14 @@ import {
 // Values
 pub fn build_http2_frame(Int32, Int32, UInt32, Bytes, with_preface? : Bool) -> Bytes
 
+pub fn decode_hpack_block(Bytes, Int32, Int32) -> Array[(String, String)] raise @bytes.ParseError
+
+pub fn encode_hpack_headers(Array[(String, String)], use_huffman? : Bool) -> Bytes
+
+pub fn hpack_huffman_decode(Bytes, Int32, Int32) -> String raise @bytes.ParseError
+
+pub fn hpack_huffman_encode(String) -> Bytes
+
 pub fn http2_error_name(UInt32) -> String
 
 pub fn http2_frame_type_name(Int32) -> String
@@ -28,6 +36,16 @@ pub fn starts_with_http2_preface(Bytes, Int32, Int32) -> Bool
 // Errors
 
 // Types and methods
+pub struct HpackDecoder {
+  mut dynamic_table : Array[(String, String)]
+  mut dynamic_size : Int32
+  mut max_table_size : Int32
+}
+pub fn HpackDecoder::decode_block(Self, Bytes, Int32, Int32) -> Array[(String, String)] raise @bytes.ParseError
+pub fn HpackDecoder::dynamic_table_bytes(Self) -> Int32
+pub fn HpackDecoder::dynamic_table_len(Self) -> Int32
+pub fn HpackDecoder::new(max_table_size? : Int32) -> Self
+
 #derive(Eq, @debug.Debug)
 pub(all) struct Http2Frame {
   has_preface : Bool
@@ -38,6 +56,7 @@ pub(all) struct Http2Frame {
   payload_len : Int32
   error_code : UInt32?
   error_name : String?
+  headers : Array[(String, String)]
   offset : Int32
   length : Int32
 }

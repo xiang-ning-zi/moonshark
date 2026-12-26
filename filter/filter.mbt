@@ -834,6 +834,88 @@ fn extract_field(pkt : @packet.DissectedPacket, field : String) -> FieldValue {
           }
         None => VNone
       }
+    "http2.method" =>
+      match pkt.http2 {
+        Some(h2) => {
+          let mut res : FieldValue = VNone
+          for kv in h2.headers {
+            if kv.0 == ":method" {
+              res = VStr(kv.1)
+              break
+            }
+          }
+          res
+        }
+        None => VNone
+      }
+    "http2.path" =>
+      match pkt.http2 {
+        Some(h2) => {
+          let mut res : FieldValue = VNone
+          for kv in h2.headers {
+            if kv.0 == ":path" {
+              res = VStr(kv.1)
+              break
+            }
+          }
+          res
+        }
+        None => VNone
+      }
+    "http2.authority" =>
+      match pkt.http2 {
+        Some(h2) => {
+          let mut res : FieldValue = VNone
+          for kv in h2.headers {
+            if kv.0 == ":authority" {
+              res = VStr(kv.1)
+              break
+            }
+          }
+          res
+        }
+        None => VNone
+      }
+    "http2.status" =>
+      match pkt.http2 {
+        Some(h2) => {
+          let mut res : FieldValue = VNone
+          for kv in h2.headers {
+            if kv.0 == ":status" {
+              let mut n = 0
+              let mut ok = kv.1.length() > 0
+              for c in kv.1 {
+                let code = c.to_int()
+                if code >= 48 && code <= 57 {
+                  n = n * 10 + (code - 48)
+                } else {
+                  ok = false
+                }
+              }
+              if ok {
+                res = VInt(n)
+              }
+              break
+            }
+          }
+          res
+        }
+        None => VNone
+      }
+    "http2.header" =>
+      match pkt.http2 {
+        Some(h2) =>
+          if h2.headers.length() > 0 {
+            let arr : Array[String] = []
+            for kv in h2.headers {
+              arr.push("\{kv.0}: \{kv.1}")
+            }
+            VMultiStr(arr)
+          } else {
+            VNone
+          }
+        None => VNone
+      }
     // Redis fields
     "redis.cmd" =>
       match pkt.redis {

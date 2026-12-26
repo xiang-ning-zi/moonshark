@@ -313,13 +313,27 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
       None => ()
     }
 
-    // HTTP/2 GOAWAY / RST_STREAM error check
+    // HTTP/2 GOAWAY / RST_STREAM error check & HPACK :status 5xx / secret leak check
     match pkt.http2 {
-      Some(h2) =>
+      Some(h2) => {
         match h2.error_code {
           Some(ec) => if ec != 0U { http2_err_pkts.push(pkt.index) }
           None => ()
         }
+        for kv in h2.headers {
+          let lk = lower_ascii(kv.0)
+          let lv = lower_ascii(kv.1)
+          if lk == ":status" && kv.1.has_prefix("5") && kv.1.length() == 3 {
+            http_5xx_pkts.push(pkt.index)
+          } else if (
+              lk == "authorization" &&
+              (lv.has_prefix("basic ") || lv.has_prefix("bearer "))
+            ) ||
+            lk == "x-api-key" {
+            secret_leak_pkts.push(pkt.index)
+          }
+        }
+      }
       None => ()
     }
 

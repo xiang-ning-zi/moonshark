@@ -721,6 +721,9 @@ fn dissect_l4(
                   Some(en) => h2fields.push(("Error Code", en))
                   None => ()
                 }
+                for kv in h2.headers {
+                  h2fields.push(("HPACK \{kv.0}", kv.1))
+                }
                 layers.push({
                   name: "HTTP/2",
                   summary: h2.summary(),
