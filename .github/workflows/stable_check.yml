@@ -41,15 +41,16 @@ jobs:
       - name: Test js target
         run: moon test --target js
 
-      - name: Release tests, runnable example & multi-target builds
+      - name: Release tests, runnable example, 1k-pkt bench & multi-target builds
         run: |
           moon test --target wasm-gc --release
           moon run --target wasm-gc examples/quickstart
+          moon run --target wasm-gc cmd/main -- --bench 1000
           moon build --target wasm-gc --release
           moon build --target js --release
 
   studio-smoke:
-    name: studio ESM smoke test
+    name: studio v1.0 ESM smoke test
     runs-on: ubuntu-latest
     needs: check
     steps:
@@ -57,21 +58,32 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Verify Studio JS engine exports, 9 captures & filtered PCAPNG slicing
+      - name: Verify Studio v1.0 exports, 12 captures, 4 export formats & 1k-pkt bench
         run: |
           node --input-type=module -e '
-            import { list_samples_json, analyze_sample_json, export_filtered_pcapng_hex, export_markdown_report } from "./docs/moonshark_engine.js";
+            import {
+              list_samples_json,
+              analyze_sample_json,
+              export_filtered_pcapng_hex,
+              export_markdown_report,
+              export_csv_report,
+              export_mermaid_sequence,
+              run_synthetic_bench_json,
+            } from "./docs/moonshark_engine.js";
             const samples = JSON.parse(list_samples_json());
-            if (samples.length !== 9) throw new Error("Expected 9 samples, got " + samples.length);
+            if (samples.length !== 12) throw new Error("Expected 12 samples, got " + samples.length);
             for (const s of samples) {
               const r = JSON.parse(analyze_sample_json(s.id, ""));
               if (!r.ok || r.report.total_packets <= 0) throw new Error("Failed sample: " + s.id);
             }
             const f = JSON.parse(analyze_sample_json("incident_http_502", "ip.addr == 10.12.0.0/16 && tcp.port in {80, 443}"));
             if (!f.ok || f.report.matched_packets !== 8) throw new Error("CIDR+Set filter check failed");
-            const sl = JSON.parse(export_filtered_pcapng_hex("db_redis_postgres_outage", "", "redis.is_error || pg.is_error"));
-            if (!sl.ok || sl.matched !== 2) throw new Error("Filtered PCAPNG export failed");
-            const md = JSON.parse(export_markdown_report("db_redis_postgres_outage", "", ""));
-            if (!md.ok || !md.markdown.includes("40P01")) throw new Error("Markdown report export failed");
-            console.log("Studio v3 ESM smoke test passed: 9/9 captures + CIDR/Set DSL + filtered PCAPNG + Markdown report verified.");
+            const sl = JSON.parse(export_filtered_pcapng_hex("security_pentest_exfil", "", "dns.high_entropy"));
+            if (!sl.ok || sl.matched !== 1) throw new Error("Filtered PCAPNG export failed");
+            const md = JSON.parse(export_markdown_report("security_pentest_exfil", "", ""));
+            const csv = JSON.parse(export_csv_report("security_pentest_exfil", "", ""));
+            const mm = JSON.parse(export_mermaid_sequence("grpc_protobuf_microservices", "", ""));
+            const bn = JSON.parse(run_synthetic_bench_json(1000));
+            if (!md.ok || !csv.ok || !mm.ok || !bn.ok || bn.packets !== 1000) throw new Error("Export or bench failed");
+            console.log("Studio v1.0 ESM smoke test passed: 12/12 captures + 4 exports + 1k-pkt bench verified.");
           '

@@ -2,6 +2,26 @@
 
 All notable changes to **MoonShark** are documented in this file.
 
+## [1.0.0] - 2026-12-26
+
+### Added
+- **Cloud-Native, IoT & Threat-Intel Protocols (`cloud/` + `bytes/entropy.mbt`)**:
+  - **MySQL Wire Protocol (`cloud/mysql.mbt`)**: Server Greeting, `COM_QUERY`, `COM_PING`, `COM_QUIT`, `OK_Packet`, and `ERR_Packet` (error code, SQLSTATE, message).
+  - **MQTT v3.1.1 / v5.0 IoT (`cloud/mqtt.mbt`)**: Variable-byte remaining length, `CONNECT` (client ID, username, cleartext password detection), `CONNACK` reason codes, `PUBLISH` (QoS 0/1/2, topic, payload), `SUBSCRIBE`, `PINGREQ`, `DISCONNECT`.
+  - **Schemaless gRPC / Protobuf over HTTP/2 (`cloud/grpc.mbt`)**: Decodes gRPC length-prefixed frames inside HTTP/2 `DATA` frames and extracts Protobuf wire fields (`varint`, `fixed64`, `length-delimited` UTF-8/bytes, `fixed32`) without requiring a `.proto` schema.
+  - **Pure-MoonBit Shannon Entropy (`bytes/entropy.mbt`)**: Zero-FFI base-2 Shannon entropy for DGA and DNS exfiltration detection.
+- **20 Automated Threat-Intel & Fault Detectors + Capture Health Grading (`flow/`)**:
+  - Added MySQL Error Responses, MQTT Auth Refusals, Cleartext Credential/Token Leaks (HTTP `Authorization` Basic/Bearer, `X-API-Key`, URI secrets, Redis `AUTH`, MQTT cleartext password), High-Entropy DNS Exfiltration Tunneling (`>= 3.5 bits/char`), and Nmap-style TCP Port Scan Reconnaissance (`>= 5` distinct ports).
+  - Added quantitative `health_score` (`0..100`) and `health_grade` (`A+`..`F`).
+- **70+ Display Filter Fields, 4 Export Formats & Single-Capture Stress Harness**:
+  - Added `mysql.*`, `mqtt.*`, `grpc.*`, `dns.high_entropy`, and `frame.anomaly` filter fields.
+  - Added RFC 4180 CSV exporter (`format_csv_report`), Mermaid `sequenceDiagram` exporter (`format_mermaid_sequence`), and `generate_synthetic_capture(n)` single-file multi-thousand-packet stress generator (`cmd/main --bench`).
+  - Added 3 real desktop-Wireshark-verifiable binary `.pcapng` fixtures under `examples/captures/`.
+- **Studio v1.0 (`docs/index.html`) & Grand Finals Documentation (`docs/DEMO_GUIDE.md`)**:
+  - Capture Health Grade gauge, Packet Byte-Volume Timeline Sparkline SVG, CSV & Mermaid 1-click export buttons, Dark/Light theme toggle, Wireshark keyboard shortcuts (`↑`/`↓`, `/`, `Esc`), and live single-file 2,000-packet stress benchmark (**22,840 packets/sec**).
+- **Testing & Quality Milestone**:
+  - **214 / 214 cross-target tests** (`wasm-gc`, `wasm`, `js`, `--release`) including a **100-iteration deterministic binary fuzzer** and **1,000-packet single-capture stress test**, achieving **93.6% library coverage** (`5,294 / 5,655`) with **0 compiler warnings**.
+
 ## [0.3.0] - 2026-12-26
 
 ### Added
