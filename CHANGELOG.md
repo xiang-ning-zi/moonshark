@@ -2,6 +2,30 @@
 
 All notable changes to **MoonShark** are documented in this file.
 
+## [0.5.0] - 2026-12-26 (Systems Conformance & Deep Protocol Edition)
+
+### Added
+- **Independent 18-File Third-Party Real-World Conformance Suite (`conformance/`)**:
+  - Verified against **18 unmodified upstream `.pcap` and `.pcapng` captures** from **`rusticata/pcap-parser`** (Apache-2.0/MIT — official PCAPNG Big-Endian vs Little-Endian reference files `test001`, `test010`, `test016`, `test017`, and `ntp.pcap`) and **`the-tcpdump-group/tcpdump`** (BSD-3-Clause — real DHCP, DNS, ICMPv6, BGP, malformed ARP/IPv6, and DNS compression-loop DoS `dns-zlip-1.pcap`), with full provenance in `conformance/third_party/ATTRIBUTION.md`.
+  - Automated CI verification of BE/LE endianness parity, RFC 8259 JSON validity, hostile fuzz resilience, and PCAPNG round-trip preservation on all 18 files across `wasm-gc`, `wasm`, and `js`.
+- **Real Disk-I/O `tshark`-Compatible CLI (`cmd/main`, via `moonbitlang/x/fs`)**:
+  - Added `-r` / `--read <file.pcap|.pcapng>` to dissect real packet captures directly from local disk.
+  - Added `-Y` / `-f` / `--filter <expr>` + `-w` / `--write <out.pcapng>` to filter and slice real captures to fresh `.pcapng` files on disk.
+  - Added `-o` / `--output <file>` to export CLI text, JSON, Markdown, CSV, or Mermaid reports directly to disk.
+  - Core library packages and browser bundle (`web_api` / `docs/moonshark_engine.js`) remain **100% zero-FFI `moonbitlang/core`** with zero `node:fs` imports.
+- **Pure-MoonBit ASN.1 DER & RFC 5280 X.509 v3 Certificate Chain Decoder (`x509/` + `tls/`)**:
+  - Complete DER TLV reader/writer (multi-byte definite lengths, strict DER indefinite-length rejection), base-128 OID dotted-decimal decoder, UTCTime/GeneralizedTime validity parser, Issuer/Subject DN & CN extraction, SAN DNS extension parsing, self-signed check, and SHA-256 certificate thumbprint.
+  - Wired into TLS Handshake type `11` (`Certificate`) for multi-certificate chain inspection, dedicated `X.509 Certificate` protocol tree layers, **Detector #21 (Expired / Self-Signed X.509 Certificate Audit)**, and `x509` / `tls.cert.*` display filter fields.
+- **Pure-MoonBit RFC 7541 HPACK HTTP/2 Header Decompression (`http/hpack.mbt` + `http/http2.mbt`)**:
+  - Complete 61-entry Appendix A Static Table, stateful FIFO Dynamic Table with size-update & eviction (`HpackDecoder`), prefix integer codec, and full 256-symbol + EOS **Appendix B Canonical Huffman encoder & decoder** (Kraft sum $= 2^{30}$, 0 mismatches; verified on official RFC 7541 §C.4 test vectors).
+  - Wired into HTTP/2 `HEADERS` frames, exposing decoded `:method`, `:path`, `:authority`, `:status`, and custom headers in the protocol tree, filter DSL (`http2.method`, `http2.path`, `http2.authority`, `http2.status`, `http2.header`), and HTTP/2 5xx / cleartext secret-leak detectors.
+- **RFC 791 IPv4 Fragment Reassembly (`l3/frag.mbt`) & RFC 9112 HTTP/1.1 Chunked Body Reassembly (`http/http.mbt`)**:
+  - Reassembles out-of-order IPv4 fragments by `(src_ip, dst_ip, id, proto)` with byte-coverage tracking, missing-hole detection, and **Detector #22 (IPv4 Fragmentation / Overlapping Teardrop Detection)**.
+  - Cleanly decodes `Transfer-Encoding: chunked` HTTP/1.1 bodies (stripping hex chunk lengths and chunk extensions).
+  - Added 13th built-in scenario `tls_x509_hpack_ipfrag` and upgraded Studio to **Studio v0.5** (22 detectors, 85+ filter fields, 13 scenarios).
+- **Quality & Performance Milestone**:
+  - **232 / 232 cross-target tests** passing identically on `wasm-gc`, `wasm`, `js`, and `wasm-gc --release`; **92.7% library coverage** (`6,218 / 6,710`); **33,857 pkts/sec** single-capture Node benchmark; **0 warnings**.
+
 ## [0.4.0] - 2026-12-26 (Grand Finals Edition)
 
 ### Added

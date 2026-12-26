@@ -1,6 +1,6 @@
 # MoonShark Architecture & Engineering Specification
 
-> **100% Pure MoonBit · Zero External FFI · 18 Decoupled Packages · 214 Cross-Target Tests · 93.6% Library Coverage**
+> **Pure MoonBit Core (Zero FFI) + `tshark`-Style Disk-I/O CLI · 20 Packages · 232 Cross-Target Tests · 18 Real Third-Party PCAPs · 92.7% Library Coverage**
 
 ---
 
@@ -73,9 +73,12 @@
 
 ## 3. Core Subsystems Deep Dive
 
-### 3.1 Pure-MoonBit Cryptographic & Fingerprinting Stack (`bytes/`, `tls/`)
+### 3.1 Pure-MoonBit Cryptographic, PKI & Compression Stack (`bytes/`, `x509/`, `http/`, `tls/`)
 - **RFC 1321 MD5 (`bytes/checksum_md5.mbt`)**: Verified against all standard RFC 1321 test vectors; powers TLS **JA3** hashing (`SSLVersion,Ciphers,Extensions,EllipticCurves,EllipticCurvePointFormats` with RFC 8701 GREASE filtering).
-- **FIPS 180-4 SHA-256 (`bytes/sha256.mbt`)**: Verified against NIST single-block and multi-block (>64B) vectors; powers FoxIO **JA4** TLS ClientHello fingerprinting (`t{ver}{d|i}{ciphers}{exts}_{alpn}_{sha256(sorted_ciphers)[:12]}_{sha256(sorted_exts)[:12]}`). Unit tests verify JA4 invariance under cipher-suite reordering and GREASE injection while JA3 reflects wire order.
+- **FIPS 180-4 SHA-256 (`bytes/sha256.mbt`)**: Verified against NIST single-block and multi-block (>64B) vectors; powers FoxIO **JA4** TLS ClientHello fingerprinting and X.509 certificate SHA-256 thumbprints.
+- **ASN.1 DER & RFC 5280 X.509 v3 (`x509/`)**: Pure-MoonBit DER TLV codec, base-128 OID decoder, UTCTime/GeneralizedTime validity parser, Issuer/Subject DN & SAN extraction, and self-signed / expiration auditing wired into TLS Handshake type `11` (`Certificate`).
+- **RFC 7541 HPACK HTTP/2 Header Compression (`http/hpack.mbt`)**: Complete 61-entry Static Table, stateful FIFO Dynamic Table with size-update & eviction, prefix integer codec, and full 256-symbol + EOS Appendix B Canonical Huffman tree (verified on official RFC 7541 §C.4 vectors).
+- **RFC 791 IPv4 Fragment Reassembly (`l3/frag.mbt`) & HTTP/1.1 Chunked Reassembly (`http/http.mbt`)**: Byte-coverage out-of-order IPv4 reassembly with Teardrop overlap & missing-hole detection, plus RFC 9112 chunked transfer decoding.
 - **RFC 1071 Checksums**: Live IPv4 header checksum verification plus IPv4/IPv6 pseudo-header checksum validation for TCP, UDP, and ICMPv6.
 
 ### 3.2 Wireshark-Style Display Filter DSL Compiler (`filter/`)

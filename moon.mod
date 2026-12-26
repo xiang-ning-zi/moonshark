@@ -1,6 +1,6 @@
 name = "xiang-ning-zi/moonshark"
 
-version = "0.4.0"
+version = "0.5.0"
 
 readme = "README.mbt.md"
 
@@ -16,6 +16,8 @@ keywords = [
   "protocol",
   "dissector",
   "tls",
+  "x509",
+  "hpack",
   "ja3",
   "ja4",
   "http2",
@@ -26,14 +28,13 @@ keywords = [
   "postgres",
   "mysql",
   "mqtt",
-  "ssh",
   "security",
   "wasm",
 ]
 
 preferred_target = "wasm-gc"
 
-description = "Pure MoonBit zero-FFI PCAP/PCAPNG dissector (L2-L7, Redis, PostgreSQL, MySQL, MQTT, gRPC/Protobuf, SSH, DHCP, HTTP/2, TLS JA3/JA4 & Alerts, QUIC), Follow-TCP stream reassembler, 20 threat-intel diagnostics with health grading, 70+ field CIDR/set filter DSL, filtered PCAPNG/Markdown/CSV/Mermaid exporters, CLI, and zero-upload Studio."
+description = "Pure MoonBit PCAP/PCAPNG dissector & tshark-compatible CLI (-r/-Y/-w/-o) verified on 18 real rusticata/tcpdump captures: L2-L7, ASN.1/X.509v3 cert chains, RFC 7541 HPACK Huffman HTTP/2, IPv4 fragment & HTTP chunked reassembly, Redis/Postgres/MySQL/MQTT/gRPC, TLS JA3/JA4, 22 threat detectors, 85+ filter DSL, and zero-upload Studio."
 
 import {
   "moonbitlang/x@0.5.10",
