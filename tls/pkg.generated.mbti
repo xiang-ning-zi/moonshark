@@ -7,6 +7,8 @@ import {
 }
 
 // Values
+pub fn build_tls_alert(Int32, Int32) -> Bytes
+
 pub fn build_tls_client_hello(String, Array[String], Array[UInt32], Array[UInt32], include_grease? : Bool) -> Bytes
 
 pub fn cipher_suite_name(UInt32) -> String
@@ -20,6 +22,8 @@ pub fn looks_like_tls(Bytes, Int32, Int32) -> Bool
 pub fn parse_quic_long_header(Bytes, Int32, Int32) -> QuicLongHeader raise @bytes.ParseError
 
 pub fn parse_tls_record(Bytes, Int32, Int32) -> TlsRecord raise @bytes.ParseError
+
+pub fn tls_alert_description_name(Int32) -> String
 
 pub fn tls_version_name(UInt32) -> String
 
@@ -55,6 +59,9 @@ pub(all) struct TlsRecord {
   ec_point_formats : Array[Int32]
   ja3_string : String?
   ja3_hash : String?
+  ja4_fingerprint : String?
+  alert_level : String?
+  alert_description : String?
   offset : Int32
   length : Int32
 }

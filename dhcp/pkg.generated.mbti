@@ -1,0 +1,49 @@
+// Generated file, DON'T EDIT IT
+package "xiang-ning-zi/moonshark/dhcp"
+
+import {
+  "moonbitlang/core/debug",
+  "xiang-ning-zi/moonshark/bytes",
+}
+
+// Values
+pub fn build_dhcp_packet(Int32, UInt32, Bytes, Int32, yiaddr? : UInt32, requested_ip? : UInt32?, server_id? : UInt32?, hostname? : String?, lease_time_sec? : UInt32?) -> Bytes
+
+pub fn dhcp_message_type_name(Int32) -> String
+
+pub fn looks_like_dhcp(Bytes, Int32, Int32) -> Bool
+
+pub fn parse_dhcp(Bytes, Int32, Int32) -> DhcpPacket raise @bytes.ParseError
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct DhcpPacket {
+  op : Int32
+  htype : Int32
+  hlen : Int32
+  hops : Int32
+  xid : UInt32
+  ciaddr : String
+  yiaddr : String
+  siaddr : String
+  giaddr : String
+  chaddr : String
+  message_type : Int32?
+  message_type_name : String
+  hostname : String?
+  requested_ip : String?
+  server_id : String?
+  subnet_mask : String?
+  router : String?
+  dns_servers : Array[String]
+  lease_time_sec : UInt32?
+  offset : Int32
+  length : Int32
+}
+pub fn DhcpPacket::summary(Self) -> String
+
+// Type aliases
+
+// Traits

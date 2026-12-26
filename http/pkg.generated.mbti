@@ -7,15 +7,42 @@ import {
 }
 
 // Values
+pub fn build_http2_frame(Int32, Int32, UInt32, Bytes, with_preface? : Bool) -> Bytes
+
+pub fn http2_error_name(UInt32) -> String
+
+pub fn http2_frame_type_name(Int32) -> String
+
 pub fn looks_like_http(Bytes, Int32, Int32) -> Bool
+
+pub fn looks_like_http2(Bytes, Int32, Int32) -> Bool
 
 pub fn parse_http(Bytes, Int32, Int32) -> HttpMessage raise @bytes.ParseError
 
+pub fn parse_http2_frame(Bytes, Int32, Int32) -> Http2Frame raise @bytes.ParseError
+
 pub fn parse_websocket_frame(Bytes, Int32, Int32) -> WebSocketFrame raise @bytes.ParseError
+
+pub fn starts_with_http2_preface(Bytes, Int32, Int32) -> Bool
 
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Http2Frame {
+  has_preface : Bool
+  frame_type : Int32
+  frame_type_name : String
+  flags : Int32
+  stream_id : UInt32
+  payload_len : Int32
+  error_code : UInt32?
+  error_name : String?
+  offset : Int32
+  length : Int32
+}
+pub fn Http2Frame::summary(Self) -> String
+
 #derive(Eq, @debug.Debug)
 pub(all) struct HttpMessage {
   is_request : Bool

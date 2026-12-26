@@ -40,3 +40,22 @@ test "RFC 6455 masked WebSocket text frame unmasking" {
   assert_eq(frame.payload_len, 5)
   assert_eq(frame.payload_text, "Hello")
 }
+
+///|
+test "RFC 9113 HTTP/2 connection preface, SETTINGS, and GOAWAY frames" {
+  let settings = @http.build_http2_frame(4, 0, 0U, b"", with_preface=true)
+  assert_true(@http.starts_with_http2_preface(settings, 0, settings.length()))
+  assert_true(@http.looks_like_http2(settings, 0, settings.length()))
+  let f1 = @http.parse_http2_frame(settings, 0, settings.length())
+  assert_true(f1.has_preface)
+  assert_eq(f1.frame_type_name, "SETTINGS")
+  assert_eq(f1.stream_id, 0U)
+
+  let gw_payload = @bin.from_hex("00000005 0000000b") // last_stream=5, error=11 (ENHANCE_YOUR_CALM)
+  let goaway = @http.build_http2_frame(7, 0, 0U, gw_payload)
+  assert_true(@http.looks_like_http2(goaway, 0, goaway.length()))
+  let f2 = @http.parse_http2_frame(goaway, 0, goaway.length())
+  assert_eq(f2.frame_type_name, "GOAWAY")
+  assert_eq(f2.error_code, Some(11U))
+  assert_eq(f2.error_name, Some("ENHANCE_YOUR_CALM"))
+}

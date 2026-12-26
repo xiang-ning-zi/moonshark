@@ -25,6 +25,8 @@ pub fn hex_byte(Byte) -> String
 
 pub fn internet_checksum(Bytes, Int32, Int32) -> UInt32
 
+pub fn ipv4_in_cidr(String, String) -> Bool
+
 pub fn ipv4_pseudo_checksum(UInt32, UInt32, UInt32, Bytes, Int32, Int32) -> UInt32
 
 pub fn ipv6_pseudo_checksum(Bytes, Bytes, UInt32, Bytes, Int32, Int32) -> UInt32
@@ -36,6 +38,14 @@ pub fn md5_bytes(Bytes) -> Bytes
 pub fn md5_hex(Bytes) -> String
 
 pub fn parse_ipv4(String) -> UInt32?
+
+pub fn parse_ipv4_cidr(String) -> (UInt32, UInt32)?
+
+pub fn sha256_ascii_hex(String) -> String
+
+pub fn sha256_bytes(Bytes) -> Bytes
+
+pub fn sha256_hex(Bytes) -> String
 
 pub fn to_hex(Bytes) -> String
 

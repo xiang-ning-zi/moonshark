@@ -17,6 +17,9 @@ pub(all) struct TlsRecord {
   ec_point_formats : Array[Int32]
   ja3_string : String?
   ja3_hash : String?
+  ja4_fingerprint : String?
+  alert_level : String?
+  alert_description : String?
   offset : Int32
   length : Int32
 }
@@ -140,12 +143,155 @@ pub fn TlsRecord::summary(self : TlsRecord) -> String {
     None =>
       match self.content_type {
         20 => "\{self.effective_version} ChangeCipherSpec"
-        21 => "\{self.effective_version} Alert"
+        21 =>
+          match (self.alert_level, self.alert_description) {
+            (Some(lvl), Some(desc)) =>
+              "\{self.effective_version} Alert (\{lvl}: \{desc})"
+            _ => "\{self.effective_version} Alert"
+          }
         23 =>
           "\{self.effective_version} Application Data (\{self.record_length}B)"
         _ => "\{self.effective_version} Record(\{self.content_type})"
       }
   }
+}
+
+///|
+pub fn tls_alert_description_name(code : Int32) -> String {
+  match code {
+    0 => "close_notify"
+    10 => "unexpected_message"
+    20 => "bad_record_mac"
+    40 => "handshake_failure"
+    42 => "bad_certificate"
+    43 => "unsupported_certificate"
+    44 => "certificate_revoked"
+    45 => "certificate_expired"
+    46 => "certificate_unknown"
+    47 => "illegal_parameter"
+    48 => "unknown_ca"
+    49 => "access_denied"
+    50 => "decode_error"
+    70 => "protocol_version"
+    71 => "insufficient_security"
+    80 => "internal_error"
+    112 => "unrecognized_name"
+    other => "alert_\{other}"
+  }
+}
+
+///|
+fn two_digits(n : Int32) -> String {
+  let clamped = if n > 99 { 99 } else if n < 0 { 0 } else { n }
+  if clamped < 10 {
+    "0\{clamped}"
+  } else {
+    clamped.to_string()
+  }
+}
+
+///|
+fn hex4(v : UInt32) -> String {
+  let hi = ((v >> 8) & 0xFFU).to_byte()
+  let lo = (v & 0xFFU).to_byte()
+  "\{@bin.hex_byte(hi)}\{@bin.hex_byte(lo)}"
+}
+
+///|
+fn compute_ja4(
+  effective_version : String,
+  sni : String?,
+  ciphers : Array[UInt32],
+  exts : Array[UInt32],
+  alpn : Array[String],
+) -> String {
+  let ver_code = match effective_version {
+    "TLS 1.3" => "13"
+    "TLS 1.2" => "12"
+    "TLS 1.1" => "11"
+    "TLS 1.0" => "10"
+    "SSL 3.0" => "s3"
+    _ => "00"
+  }
+  let sni_flag = match sni {
+    Some(_) => "d"
+    None => "i"
+  }
+  let clean_ciphers : Array[UInt32] = []
+  for c in ciphers {
+    if !is_grease(c) {
+      clean_ciphers.push(c)
+    }
+  }
+  let clean_exts : Array[UInt32] = []
+  let hash_exts : Array[UInt32] = []
+  for e in exts {
+    if !is_grease(e) {
+      clean_exts.push(e)
+      // JA4 excludes SNI (0x0000) and ALPN (0x0010) from sorted extension hash
+      if e != 0x0000U && e != 0x0010U {
+        hash_exts.push(e)
+      }
+    }
+  }
+  let alpn_tag = if alpn.length() > 0 && alpn[0].length() > 0 {
+    let chars : Array[Char] = []
+    for c in alpn[0] {
+      chars.push(c)
+    }
+    let first = chars[0]
+    let last = chars[chars.length() - 1]
+    let sb = StringBuilder()
+    sb.write_char(first)
+    sb.write_char(last)
+    sb.to_string()
+  } else {
+    "00"
+  }
+  // Sort ciphers and hash_exts ascending
+  clean_ciphers.sort()
+  hash_exts.sort()
+  let cs_sb = StringBuilder()
+  for i = 0; i < clean_ciphers.length(); i = i + 1 {
+    if i > 0 {
+      cs_sb.write_char(',')
+    }
+    cs_sb.write_string(hex4(clean_ciphers[i]))
+  }
+  let ex_sb = StringBuilder()
+  for i = 0; i < hash_exts.length(); i = i + 1 {
+    if i > 0 {
+      ex_sb.write_char(',')
+    }
+    ex_sb.write_string(hex4(hash_exts[i]))
+  }
+  let cs_hash = if clean_ciphers.length() == 0 {
+    "000000000000"
+  } else {
+    let h = @bin.sha256_ascii_hex(cs_sb.to_string())
+    first_n_chars(h, 12)
+  }
+  let ex_hash = if hash_exts.length() == 0 {
+    "000000000000"
+  } else {
+    let h = @bin.sha256_ascii_hex(ex_sb.to_string())
+    first_n_chars(h, 12)
+  }
+  "t\{ver_code}\{sni_flag}\{two_digits(clean_ciphers.length())}\{two_digits(clean_exts.length())}\{alpn_tag}_\{cs_hash}_\{ex_hash}"
+}
+
+///|
+fn first_n_chars(s : String, n : Int32) -> String {
+  let sb = StringBuilder()
+  let mut count = 0
+  for c in s {
+    if count >= n {
+      break
+    }
+    sb.write_char(c)
+    count += 1
+  }
+  sb.to_string()
 }
 
 ///|
@@ -178,8 +324,24 @@ pub fn parse_tls_record(
   let ec_point_formats : Array[Int32] = []
   let mut ja3_string : String? = None
   let mut ja3_hash : String? = None
+  let mut ja4_fingerprint : String? = None
+  let mut alert_level : String? = None
+  let mut alert_description : String? = None
 
-  if content_type == 22 && r.remaining() >= 4 {
+  if content_type == 21 && r.remaining() >= 2 {
+    let lvl = r.read_u8_int()
+    let desc = r.read_u8_int()
+    alert_level = Some(
+      if lvl == 2 {
+        "Fatal"
+      } else if lvl == 1 {
+        "Warning"
+      } else {
+        "Level(\{lvl})"
+      },
+    )
+    alert_description = Some(tls_alert_description_name(desc))
+  } else if content_type == 22 && r.remaining() >= 4 {
     let hs_type = r.read_u8_int()
     let hs_len = r.read_u24_be().reinterpret_as_int()
     handshake_type = Some(hs_type)
@@ -300,6 +462,9 @@ pub fn parse_tls_record(
       let j_str = "\{client_ver},\{join_u16_filtered(cipher_suites)},\{join_u16_filtered(extensions)},\{join_u16_filtered(supported_groups)},\{join_ints(ec_point_formats)}"
       ja3_string = Some(j_str)
       ja3_hash = Some(@bin.md5_ascii_hex(j_str))
+      ja4_fingerprint = Some(
+        compute_ja4(effective_version, sni, cipher_suites, extensions, alpn),
+      )
     } else if hs_type == 2 && hs.remaining() >= 38 {
       // ServerHello
       let srv_ver = hs.read_u16_be()
@@ -359,9 +524,24 @@ pub fn parse_tls_record(
     ec_point_formats,
     ja3_string,
     ja3_hash,
+    ja4_fingerprint,
+    alert_level,
+    alert_description,
     offset,
     length: len,
   }
+}
+
+///|
+/// Build an RFC 5246/8446 TLS Alert record (level=1 Warning, level=2 Fatal).
+pub fn build_tls_alert(level : Int32, description : Int32) -> Bytes {
+  let w = @bin.ByteWriter::new(capacity=7)
+  w.write_u8(21) // Alert
+  w.write_u16_be(0x0303U)
+  w.write_u16_be(2U)
+  w.write_u8(level)
+  w.write_u8(description)
+  w.to_bytes()
 }
 
 ///|

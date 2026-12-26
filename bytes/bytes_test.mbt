@@ -97,3 +97,29 @@ test "hex dump formatting" {
   assert_true(dump.contains("0000  47 45 54 20"))
   assert_true(dump.contains("|GET / HTTP/1.1..|"))
 }
+
+///|
+test "FIPS 180-4 SHA-256 official test vectors" {
+  assert_eq(
+    @bytes.sha256_ascii_hex(""),
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  )
+  assert_eq(
+    @bytes.sha256_ascii_hex("abc"),
+    "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  )
+  assert_eq(
+    @bytes.sha256_ascii_hex(
+      "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq",
+    ),
+    "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1",
+  )
+}
+
+///|
+test "IPv4 CIDR subnet matching" {
+  assert_true(@bytes.ipv4_in_cidr("10.12.4.88", "10.12.0.0/16"))
+  assert_true(@bytes.ipv4_in_cidr("192.168.1.254", "192.168.1.0/24"))
+  assert_eq(@bytes.ipv4_in_cidr("10.13.4.88", "10.12.0.0/16"), false)
+  assert_true(@bytes.ipv4_in_cidr("1.2.3.4", "0.0.0.0/0"))
+}

@@ -44,3 +44,24 @@ test "RFC 9000 QUIC v1 Initial long header parsing" {
   assert_eq(q.scid_hex, "1122")
   assert_eq(q.token_len, 0)
 }
+
+///|
+test "TLS JA4 fingerprint and Fatal Alert decoding" {
+  let ch = @tls.build_tls_client_hello(
+    "api.moonshark.dev",
+    ["h2", "http/1.1"],
+    [0x1301U, 0x1302U, 0xC02FU],
+    [29U, 23U],
+    include_grease=true,
+  )
+  let r = @tls.parse_tls_record(ch, 0, ch.length())
+  let ja4 = r.ja4_fingerprint.unwrap()
+  assert_true(ja4.has_prefix("t13d0305h2_"))
+  assert_eq(ja4.length(), 36)
+
+  let alert_b = @tls.build_tls_alert(2, 45) // Fatal: certificate_expired
+  let al = @tls.parse_tls_record(alert_b, 0, alert_b.length())
+  assert_eq(al.alert_level, Some("Fatal"))
+  assert_eq(al.alert_description, Some("certificate_expired"))
+  assert_true(al.summary().contains("certificate_expired"))
+}
