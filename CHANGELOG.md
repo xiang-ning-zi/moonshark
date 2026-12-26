@@ -2,6 +2,28 @@
 
 All notable changes to **MoonShark** are documented in this file.
 
+## [0.3.0] - 2026-12-26
+
+### Added
+- **Production Database & Infrastructure Protocol Package (`db/`)**:
+  - **Redis RESP2/RESP3 (`db/redis.mbt`)**: Decodes client commands (`GET`, `SET`, `HGETALL`, `PING`, etc.), simple/bulk/integer/array replies, and error replies (`-OOM`, `-WRONGTYPE`, `-NOAUTH`, `-ERR`).
+  - **PostgreSQL Wire Protocol v3 (`db/postgres.mbt`)**: Decodes `Startup`, `Query`, `Parse`, `Bind`, `Execute`, `CommandComplete`, `ReadyForQuery`, `Authentication`, `RowDescription`, `DataRow`, `Terminate`, and Backend `ErrorResponse` (Severity, SQLSTATE, Error Message).
+  - **RFC 4253 SSH Banner (`db/ssh.mbt`)**: Extracts protocol version & software string and detects deprecated legacy `SSH-1.x` / `SSH-1.99` endpoints.
+- **15 Automated Anomaly Detectors & 9 Built-In Incident Captures**:
+  - Added **Redis Server Errors** (Critical), **PostgreSQL Error Responses** (Critical), and **Legacy SSHv1 Banner** (Warning) detectors.
+  - Added `db_redis_postgres_outage` (Redis maxmemory OOM + PostgreSQL `40P01` deadlock + RST) and `ssh_vlan_ipv6_corp` (802.1Q VLAN 100 + IPv6/ICMPv6 + IPv6 HTTP + legacy SSH-1.99 audit).
+- **Wireshark Follow TCP Stream, `tshark`-Style Filtered PCAPNG Export & Markdown Reports**:
+  - Added chronological `StreamTurn` capture (`stream_turns`) to `TcpFlow` and JSON serialization.
+  - Added `export_filtered_pcapng(data, filter_query)` to slice any capture by display filter into a fresh RFC-valid `.pcapng` file.
+  - Added `format_markdown_report(report)` and CLI `--markdown` flag for instant GitHub/Feishu incident postmortem reports.
+  - Extended Display Filter DSL to **55+ fields** (`redis.*`, `pg.*`, `ssh.*`).
+- **Studio v3 (`docs/index.html`)**:
+  - Wireshark-style **Red/Blue Follow TCP Stream** viewer with **ASCII / Hex** toggle and 1-click Copy.
+  - **Interactive Network Host Topology Graph (SVG)** highlighting anomalous/attack links with click-to-filter host selection.
+  - One-click **Filtered `.pcapng` Export** (`tshark -Y ... -w`) and **Markdown Incident Report Export**.
+- **Test & Coverage Milestone**:
+  - Expanded suite to **181 / 181 cross-target tests** (`wasm-gc`, `wasm`, `js`, `--release`) achieving **93.3% library coverage** (`4,487 / 4,811`) with **0 compiler warnings**.
+
 ## [0.2.0] - 2026-12-26
 
 ### Added

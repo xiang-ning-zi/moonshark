@@ -1,6 +1,6 @@
 # MoonShark Architecture & Engineering Specification
 
-> **100% Pure MoonBit · Zero External FFI · 16 Decoupled Packages · 128 Cross-Target Tests · 90.4% Library Coverage**
+> **100% Pure MoonBit · Zero External FFI · 17 Decoupled Packages · 181 Cross-Target Tests · 93.3% Library Coverage**
 
 ---
 
@@ -87,7 +87,7 @@
 - Normalizes bidirectional 5-tuples into canonical stream keys and tracks handshake state (`SYN_ONLY`, `SYN_RECEIVED`, `ESTABLISHED`, `CLOSED`, `RESET`, `MIDSTREAM`).
 - Computes SYN -> SYN-ACK handshake RTT in milliseconds.
 - Performs out-of-order TCP payload reassembly using **RFC 1982 modular 32-bit sequence arithmetic** (`(a - b).reinterpret_as_int() < 0`), verified across the `0xFFFFFFFF -> 0x00000000` wraparound boundary.
-- Runs **12 automated anomaly detectors**:
+- Runs **15 automated anomaly detectors**:
   1. Slow TCP Handshake (`RTT >= 150 ms`)
   2. TCP Retransmissions (duplicate payload sequence numbers)
   3. Out-of-Order TCP Segments
@@ -100,6 +100,9 @@
   10. DHCP `NAK` Lease Rejections
   11. DNS Error Storms (`>= 3` `NXDOMAIN` / `SERVFAIL` / `REFUSED` responses)
   12. Invalid IPv4 / TCP / UDP Checksums
+  13. Redis Server Errors (`-OOM`, `-WRONGTYPE`, `-NOAUTH`, `-ERR`)
+  14. PostgreSQL Backend ErrorResponses (e.g. `40P01` deadlock detected, `53300` too many clients)
+  15. Legacy `SSH-1.x` / `SSH-1.99` Protocol Banner Security Audit
 
 ---
 
@@ -108,16 +111,16 @@
 Measured on MoonBit `v1.0.0-rc3+59b6157b9` (`moon 0.1.20261218`):
 
 - **Static Quality**: `moon check --deny-warn` passes with **0 warnings, 0 errors**.
-- **Multi-Target Tests**: **128 / 128 tests passing** identically across `--target wasm-gc`, `--target wasm`, and `--target js`.
-- **Strict JSON Verification**: All 7 built-in captures' JSON outputs are mathematically verified against RFC 8259 via `moonbitlang/core/json`'s `@json.parse`.
+- **Multi-Target Tests**: **181 / 181 tests passing** identically across `--target wasm-gc`, `--target wasm`, `--target js`, and `--target wasm-gc --release`.
+- **Strict JSON Verification**: All 9 built-in captures' JSON outputs (including `stream_turns`) are mathematically verified against RFC 8259 via `moonbitlang/core/json`'s `@json.parse`.
 - **Code Coverage (`moon test --target wasm-gc --enable-coverage && moon coverage analyze -- -f summary`)**:
-  - **Overall repository**: `3,684 / 4,105` (**89.74%**)
-  - **All library & engine packages (excl. CLI `main.mbt`)**: `3,684 / 4,074` (**90.43%**)
-  - Selected package highlights: `bytes/sha256.mbt` **97.6%**, `bytes/checksum_md5.mbt` **97.4%**, `dhcp/dhcp.mbt` **97.2%**, `l4/l4.mbt` **97.0%**, `pcap/pcap.mbt` **96.5%**, `moonshark.mbt` **95.8%**, `flow/flow.mbt` **95.7%**, `http/http2.mbt` **92.8%**, `packet/packet.mbt` **90.1%**.
+  - **All library & engine packages (excl. CLI/example entrypoints)**: `4,487 / 4,811` (**93.27%**)
+  - **Overall repository**: `4,487 / 4,888` (**91.80%**)
+  - Selected package highlights: `bytes/checksum_md5.mbt` **100.0%**, `db/ssh.mbt` **100.0%**, `l2/l2.mbt` **98.9%**, `bytes/sha256.mbt` **98.8%**, `bytes/writer.mbt` **97.6%**, `dhcp/dhcp.mbt` **97.2%**, `l4/l4.mbt` **97.0%**, `flow/flow.mbt` **96.8%**, `pcap/pcap.mbt` **96.5%**, `db/postgres.mbt` **95.9%**, `moonshark.mbt` **95.9%**.
 - **Release Footprint & Throughput**:
-  - `cmd/main/main.wasm` (`--target wasm-gc --release`): **149.6 KiB** (`153,214 bytes`)
-  - `web_api/web_api.wasm` (`--target wasm-gc --release`): **147.0 KiB** (`150,579 bytes`)
-  - End-to-end JS/ESM benchmark (5,000 PCAPNG packets hex-decoded, dissected L2–L7, TCP-reassembled, diagnosed, JSON-serialized & parsed on Node.js v26): **339.3 ms** (**14,735 packets/sec**).
+  - `cmd/main/main.wasm` (`--target wasm-gc --release`): **172.9 KiB** (`177,087 bytes`)
+  - `web_api/web_api.wasm` (`--target wasm-gc --release`): **172.0 KiB** (`176,144 bytes`)
+  - End-to-end JS/ESM benchmark (5,000 PCAPNG packets hex-decoded, dissected L2–L7, TCP-reassembled, 15-detector diagnosed, JSON-serialized & parsed on Node.js v26): **290.8 ms** (**17,194 packets/sec**).
 
 ---
 

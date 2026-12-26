@@ -1,6 +1,6 @@
 name = "xiang-ning-zi/moonshark"
 
-version = "0.2.0"
+version = "0.3.0"
 
 readme = "README.mbt.md"
 
@@ -20,10 +20,13 @@ keywords = [
   "ja4",
   "http2",
   "dhcp",
+  "redis",
+  "postgres",
+  "ssh",
   "wasm",
   "packet",
 ]
 
 preferred_target = "wasm-gc"
 
-description = "Pure MoonBit zero-FFI PCAP/PCAPNG network packet dissector (L2-L7, DHCP, HTTP/2, TLS JA3/JA4 & Alerts, QUIC), stateful TCP stream reassembler with 12 anomaly detectors, Wireshark-style CIDR/set Display Filter DSL compiler, CLI, and zero-upload interactive Browser Studio."
+description = "Pure MoonBit zero-FFI PCAP/PCAPNG dissector (L2-L7, Redis, PostgreSQL, SSH, DHCP, HTTP/2, TLS JA3/JA4 & Alerts, QUIC), stateful Follow-TCP stream reassembler with 15 anomaly detectors, Wireshark CIDR/set filter DSL, filtered PCAPNG export, Markdown reports, CLI, and zero-upload Studio v3."

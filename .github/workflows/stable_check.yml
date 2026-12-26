@@ -57,17 +57,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Verify Studio JS engine exports & 7 captures
+      - name: Verify Studio JS engine exports, 9 captures & filtered PCAPNG slicing
         run: |
           node --input-type=module -e '
-            import { list_samples_json, analyze_sample_json } from "./docs/moonshark_engine.js";
+            import { list_samples_json, analyze_sample_json, export_filtered_pcapng_hex, export_markdown_report } from "./docs/moonshark_engine.js";
             const samples = JSON.parse(list_samples_json());
-            if (samples.length !== 7) throw new Error("Expected 7 samples, got " + samples.length);
+            if (samples.length !== 9) throw new Error("Expected 9 samples, got " + samples.length);
             for (const s of samples) {
               const r = JSON.parse(analyze_sample_json(s.id, ""));
               if (!r.ok || r.report.total_packets <= 0) throw new Error("Failed sample: " + s.id);
             }
             const f = JSON.parse(analyze_sample_json("incident_http_502", "ip.addr == 10.12.0.0/16 && tcp.port in {80, 443}"));
             if (!f.ok || f.report.matched_packets !== 8) throw new Error("CIDR+Set filter check failed");
-            console.log("Studio ESM smoke test passed: 7/7 captures + CIDR/Set DSL verified.");
+            const sl = JSON.parse(export_filtered_pcapng_hex("db_redis_postgres_outage", "", "redis.is_error || pg.is_error"));
+            if (!sl.ok || sl.matched !== 2) throw new Error("Filtered PCAPNG export failed");
+            const md = JSON.parse(export_markdown_report("db_redis_postgres_outage", "", ""));
+            if (!md.ok || !md.markdown.includes("40P01")) throw new Error("Markdown report export failed");
+            console.log("Studio v3 ESM smoke test passed: 9/9 captures + CIDR/Set DSL + filtered PCAPNG + Markdown report verified.");
           '
