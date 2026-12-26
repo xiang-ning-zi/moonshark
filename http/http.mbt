@@ -1,0 +1,341 @@
+///|
+/// Parsed HTTP/1.x Request or Response message.
+#derive(Eq, Debug)
+pub(all) struct HttpMessage {
+  is_request : Bool
+  method_name : String
+  uri : String
+  version : String
+  status_code : Int32
+  reason : String
+  headers : Array[(String, String)]
+  host : String?
+  content_type : String?
+  user_agent : String?
+  content_length : Int32?
+  is_chunked : Bool
+  body_preview : String
+  offset : Int32
+  length : Int32
+}
+
+///|
+pub fn HttpMessage::summary(self : HttpMessage) -> String {
+  if self.is_request {
+    "\{self.method_name} \{self.uri} \{self.version}"
+  } else {
+    "\{self.version} \{self.status_code} \{self.reason}"
+  }
+}
+
+///|
+/// Parsed RFC 6455 WebSocket Frame (with automatic XOR unmasking).
+#derive(Eq, Debug)
+pub(all) struct WebSocketFrame {
+  fin : Bool
+  opcode : Int32
+  masked : Bool
+  payload_len : Int32
+  payload_text : String
+  offset : Int32
+  length : Int32
+}
+
+///|
+pub fn WebSocketFrame::opcode_name(self : WebSocketFrame) -> String {
+  match self.opcode {
+    0 => "Continuation"
+    1 => "Text"
+    2 => "Binary"
+    8 => "Close"
+    9 => "Ping"
+    10 => "Pong"
+    other => "Opcode(\{other})"
+  }
+}
+
+///|
+fn ascii_starts_with(
+  data : Bytes,
+  offset : Int32,
+  len : Int32,
+  prefix : String,
+) -> Bool {
+  if len < prefix.length() {
+    return false
+  }
+  let mut i = 0
+  for c in prefix {
+    if data[offset + i].to_int() != c.to_int() {
+      return false
+    }
+    i += 1
+  }
+  true
+}
+
+///|
+/// Quick check whether a TCP payload begins with an HTTP/1.x request or response line.
+pub fn looks_like_http(data : Bytes, offset : Int32, len : Int32) -> Bool {
+  if len < 12 || offset < 0 || offset + len > data.length() {
+    return false
+  }
+  ascii_starts_with(data, offset, len, "HTTP/1.") ||
+  ascii_starts_with(data, offset, len, "GET ") ||
+  ascii_starts_with(data, offset, len, "POST ") ||
+  ascii_starts_with(data, offset, len, "PUT ") ||
+  ascii_starts_with(data, offset, len, "DELETE ") ||
+  ascii_starts_with(data, offset, len, "PATCH ") ||
+  ascii_starts_with(data, offset, len, "HEAD ") ||
+  ascii_starts_with(data, offset, len, "OPTIONS ")
+}
+
+///|
+fn find_crlf(data : Bytes, start : Int32, end : Int32) -> Int32 {
+  let mut i = start
+  while i + 1 < end {
+    if data[i] == b'\r' && data[i + 1] == b'\n' {
+      return i
+    }
+    i += 1
+  }
+  -1
+}
+
+///|
+fn trim_ascii(s : String) -> String {
+  let chars : Array[Char] = []
+  for c in s {
+    chars.push(c)
+  }
+  let mut lo = 0
+  let mut hi = chars.length()
+  while lo < hi && (chars[lo] == ' ' || chars[lo] == '\t') {
+    lo += 1
+  }
+  while hi > lo && (chars[hi - 1] == ' ' || chars[hi - 1] == '\t') {
+    hi -= 1
+  }
+  let sb = StringBuilder()
+  for i = lo; i < hi; i = i + 1 {
+    sb.write_char(chars[i])
+  }
+  sb.to_string()
+}
+
+///|
+fn to_lower_ascii(s : String) -> String {
+  let sb = StringBuilder()
+  for c in s {
+    let code = c.to_int()
+    if code >= 65 && code <= 90 {
+      sb.write_char((code + 32).unsafe_to_char())
+    } else {
+      sb.write_char(c)
+    }
+  }
+  sb.to_string()
+}
+
+///|
+fn parse_uint_ascii(s : String) -> Int32? {
+  let t = trim_ascii(s)
+  if t.length() == 0 {
+    return None
+  }
+  let mut v = 0
+  for c in t {
+    let code = c.to_int()
+    if code < 48 || code > 57 {
+      return None
+    }
+    v = v * 10 + (code - 48)
+  }
+  Some(v)
+}
+
+///|
+fn split_first_char(s : String, sep : Char) -> (String, String)? {
+  let left = StringBuilder()
+  let right = StringBuilder()
+  let mut found = false
+  for c in s {
+    if !found && c == sep {
+      found = true
+    } else if !found {
+      left.write_char(c)
+    } else {
+      right.write_char(c)
+    }
+  }
+  if found {
+    Some((left.to_string(), right.to_string()))
+  } else {
+    None
+  }
+}
+
+///|
+/// Parse an HTTP/1.0 or HTTP/1.1 request or response from TCP payload bytes.
+pub fn parse_http(
+  data : Bytes,
+  offset : Int32,
+  len : Int32,
+) -> HttpMessage raise @bin.ParseError {
+  if !looks_like_http(data, offset, len) {
+    raise @bin.ParseError::InvalidHeader(
+      offset~,
+      reason="payload does not start with HTTP/1.x request or status line",
+    )
+  }
+  let end = offset + len
+  let first_end = find_crlf(data, offset, end)
+  let line_end = if first_end >= 0 { first_end } else { end }
+  let start_line = @bin.bytes_to_ascii_lossy(data, offset, line_end - offset)
+
+  let is_request = !start_line.has_prefix("HTTP/")
+  let mut method_name = ""
+  let mut uri = ""
+  let mut version = "HTTP/1.1"
+  let mut status_code = 0
+  let mut reason = ""
+
+  if is_request {
+    match split_first_char(start_line, ' ') {
+      Some((m, rest)) => {
+        method_name = m
+        match split_first_char(rest, ' ') {
+          Some((u, v)) => {
+            uri = u
+            version = trim_ascii(v)
+          }
+          None => uri = trim_ascii(rest)
+        }
+      }
+      None => method_name = start_line
+    }
+  } else {
+    match split_first_char(start_line, ' ') {
+      Some((v, rest)) => {
+        version = v
+        match split_first_char(rest, ' ') {
+          Some((code_s, rsn)) => {
+            status_code = parse_uint_ascii(code_s).unwrap_or(0)
+            reason = trim_ascii(rsn)
+          }
+          None => status_code = parse_uint_ascii(rest).unwrap_or(0)
+        }
+      }
+      None => version = start_line
+    }
+  }
+
+  let headers : Array[(String, String)] = []
+  let mut host : String? = None
+  let mut content_type : String? = None
+  let mut user_agent : String? = None
+  let mut content_length : Int32? = None
+  let mut is_chunked = false
+
+  let mut pos = if first_end >= 0 { first_end + 2 } else { end }
+  let mut body_start = end
+  while pos < end {
+    let crlf = find_crlf(data, pos, end)
+    if crlf == pos {
+      body_start = pos + 2
+      break
+    }
+    let next_end = if crlf >= 0 { crlf } else { end }
+    let line = @bin.bytes_to_ascii_lossy(data, pos, next_end - pos)
+    match split_first_char(line, ':') {
+      Some((k, v)) => {
+        let key = trim_ascii(k)
+        let val = trim_ascii(v)
+        headers.push((key, val))
+        match to_lower_ascii(key) {
+          "host" => host = Some(val)
+          "content-type" => content_type = Some(val)
+          "user-agent" => user_agent = Some(val)
+          "content-length" => content_length = parse_uint_ascii(val)
+          "transfer-encoding" =>
+            if to_lower_ascii(val).contains("chunked") {
+              is_chunked = true
+            }
+          _ => ()
+        }
+      }
+      None => ()
+    }
+    pos = if crlf >= 0 { crlf + 2 } else { end }
+  }
+
+  let body_len = if body_start < end { end - body_start } else { 0 }
+  let preview_len = if body_len > 256 { 256 } else { body_len }
+  let body_preview = if preview_len > 0 {
+    @bin.bytes_to_ascii_lossy(data, body_start, preview_len)
+  } else {
+    ""
+  }
+
+  {
+    is_request,
+    method_name,
+    uri,
+    version,
+    status_code,
+    reason,
+    headers,
+    host,
+    content_type,
+    user_agent,
+    content_length,
+    is_chunked,
+    body_preview,
+    offset,
+    length: len,
+  }
+}
+
+///|
+/// Parse an RFC 6455 WebSocket frame and automatically unmask masked client payloads.
+pub fn parse_websocket_frame(
+  data : Bytes,
+  offset : Int32,
+  len : Int32,
+) -> WebSocketFrame raise @bin.ParseError {
+  let r = @bin.ByteReader::from_range(data, offset, len)
+  r.ensure(2)
+  let b0 = r.read_u8_int()
+  let b1 = r.read_u8_int()
+  let fin = (b0 & 0x80) != 0
+  let opcode = b0 & 0x0F
+  let masked = (b1 & 0x80) != 0
+  let len7 = b1 & 0x7F
+  let payload_len = if len7 < 126 {
+    len7
+  } else if len7 == 126 {
+    r.read_u16_be().reinterpret_as_int()
+  } else {
+    r.read_u64_be().to_int()
+  }
+  let mask : FixedArray[Int32] = [0, 0, 0, 0]
+  if masked {
+    r.ensure(4)
+    for i = 0; i < 4; i = i + 1 {
+      mask[i] = r.read_u8_int()
+    }
+  }
+  let avail = r.remaining()
+  let take = if payload_len < avail { payload_len } else { avail }
+  let pay_off = r.offset()
+  let unmasked = @bin.ByteWriter::new(capacity=take)
+  for i = 0; i < take; i = i + 1 {
+    let raw_b = data[pay_off + i].to_int()
+    let b = if masked { raw_b ^ mask[i % 4] } else { raw_b }
+    unmasked.write_u8(b)
+  }
+  let payload_bytes = unmasked.to_bytes()
+  let preview_len = if take > 256 { 256 } else { take }
+  let payload_text = @bin.bytes_to_ascii_lossy(payload_bytes, 0, preview_len)
+  { fin, opcode, masked, payload_len, payload_text, offset, length: len, }
+}

@@ -1,0 +1,53 @@
+// Generated file, DON'T EDIT IT
+package "dianamichaelcruz-star/moonshark/http"
+
+import {
+  "dianamichaelcruz-star/moonshark/bytes",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn looks_like_http(Bytes, Int32, Int32) -> Bool
+
+pub fn parse_http(Bytes, Int32, Int32) -> HttpMessage raise @bytes.ParseError
+
+pub fn parse_websocket_frame(Bytes, Int32, Int32) -> WebSocketFrame raise @bytes.ParseError
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct HttpMessage {
+  is_request : Bool
+  method_name : String
+  uri : String
+  version : String
+  status_code : Int32
+  reason : String
+  headers : Array[(String, String)]
+  host : String?
+  content_type : String?
+  user_agent : String?
+  content_length : Int32?
+  is_chunked : Bool
+  body_preview : String
+  offset : Int32
+  length : Int32
+}
+pub fn HttpMessage::summary(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WebSocketFrame {
+  fin : Bool
+  opcode : Int32
+  masked : Bool
+  payload_len : Int32
+  payload_text : String
+  offset : Int32
+  length : Int32
+}
+pub fn WebSocketFrame::opcode_name(Self) -> String
+
+// Type aliases
+
+// Traits
