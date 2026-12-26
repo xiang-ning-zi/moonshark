@@ -93,3 +93,63 @@ test "HPACK round-trip inside HTTP/2 HEADERS frame" {
   assert_eq(frame.headers, headers)
   assert_true(frame.summary().contains("POST /v2/billing/charge"))
 }
+
+///|
+test "HPACK dynamic table eviction, size update, literal-without/never-indexed, and error paths" {
+  // Dynamic table size update (0x20 = max 0 -> evicts all) + literal without indexing (0x04) + never indexed (0x10)
+  let dec = @http.HpackDecoder::new(max_table_size=128)
+  let b1 = @bin.from_hex("400a637573746f6d2d6b65790d637573746f6d2d686561646572")
+  let h1 = dec.decode_block(b1, 0, b1.length())
+  assert_eq(h1, [("custom-key", "custom-header")])
+  assert_eq(dec.dynamic_table_len(), 1)
+
+  // Shrink table size to 0 via §6.3 Dynamic Table Size Update (0x20)
+  let shrink = @bin.from_hex("20")
+  let _ = dec.decode_block(shrink, 0, shrink.length())
+  assert_eq(dec.dynamic_table_len(), 0)
+  assert_eq(dec.dynamic_table_bytes(), 0)
+
+  // Literal without indexing (0x04 => static index 4 ":path", plain value "/sample/path")
+  let no_idx = @bin.from_hex("040c2f73616d706c652f70617468")
+  assert_eq(dec.decode_block(no_idx, 0, no_idx.length()), [
+    (":path", "/sample/path"),
+  ])
+  assert_eq(dec.dynamic_table_len(), 0)
+
+  // Literal never indexed (0x10 => literal name "password" + literal value "secret")
+  let never_idx = @bin.from_hex("100870617373776f726406736563726574")
+  assert_eq(dec.decode_block(never_idx, 0, never_idx.length()), [
+    ("password", "secret"),
+  ])
+  assert_eq(dec.dynamic_table_len(), 0)
+
+  // Reject invalid HPACK index 0 (0x80) and out-of-bounds index (0xFE)
+  let bad_idx0 : Result[Array[(String, String)], @bin.ParseError] = Ok(
+    @http.decode_hpack_block(b"\x80", 0, 1),
+  ) catch {
+    e => Err(e)
+  }
+  assert_true(bad_idx0 is Err(_))
+
+  let bad_oob : Result[Array[(String, String)], @bin.ParseError] = Ok(
+    @http.decode_hpack_block(b"\xfe", 0, 1),
+  ) catch {
+    e => Err(e)
+  }
+  assert_true(bad_oob is Err(_))
+
+  // Reject invalid Huffman trailing padding (00000='0' followed by 000) and EOS-only stream (0xFFFFFFFF)
+  let bad_pad : Result[String, @bin.ParseError] = Ok(
+    @http.hpack_huffman_decode(b"\x00", 0, 1),
+  ) catch {
+    e => Err(e)
+  }
+  assert_true(bad_pad is Err(_))
+
+  let eos_err : Result[String, @bin.ParseError] = Ok(
+    @http.hpack_huffman_decode(b"\xff\xff\xff\xff", 0, 4),
+  ) catch {
+    e => Err(e)
+  }
+  assert_true(eos_err is Err(_))
+}

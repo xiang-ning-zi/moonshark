@@ -61,4 +61,16 @@ test "x509: DER TLV long-form length, OID decoding, and malformed DER rejection"
     _ => ()
   }
   assert_true(caught)
+
+  // Indefinite length (0x80) rejected in strict DER mode & OID table coverage
+  assert_eq(@x509.oid_name("2.5.4.6"), "C")
+  assert_eq(@x509.oid_name("2.5.4.11"), "OU")
+  assert_eq(@x509.oid_name("1.3.101.112"), "Ed25519")
+  assert_eq(@x509.oid_name("1.2.3.4.5"), "1.2.3.4.5")
+  let indef : Result[@x509.DerElement, @bin.ParseError] = Ok(
+    @x509.read_der_tlv(b"\x30\x80\x00\x00", 0, 4),
+  ) catch {
+    e => Err(e)
+  }
+  assert_true(indef is Err(_))
 }

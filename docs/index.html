@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MoonShark Studio v0.4 — Pure MoonBit Zero-Upload PCAP/PCAPNG Analyzer</title>
+  <title>MoonShark Studio v0.5 — Pure MoonBit Zero-Upload PCAP/PCAPNG Analyzer</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -265,7 +265,7 @@
     .p-UDP { background: rgba(251, 191, 36, 0.18); color: #f59e0b; }
     .p-QUIC { background: rgba(244, 114, 182, 0.2); color: #ec4899; }
     .p-WebSocket { background: rgba(45, 212, 191, 0.2); color: #14b8a6; }
-    .p-ARP, .p-ICMP, .p-ICMPv6 { background: rgba(251, 146, 60, 0.2); color: #f97316; }
+    .p-ARP, .p-ICMP, .p-ICMPv6, .p-IPv4-Frag { background: rgba(251, 146, 60, 0.2); color: #f97316; }
     .tag-anom {
       font-size: 10px;
       padding: 1px 5px;
@@ -425,10 +425,10 @@
 <body>
   <header>
     <div class="brand">
-      <h1>🦈 MoonShark Studio v0.4</h1>
-      <span class="pill">100% Pure MoonBit · Zero FFI</span>
-      <span class="pill pill-green">20 Threat-Intel Detectors · 214 Tests</span>
-      <span class="pill pill-purple">L2–L7 · DB · IoT · gRPC · JA4</span>
+      <h1>🦈 MoonShark Studio v0.5</h1>
+      <span class="pill">100% Pure MoonBit Core · Zero FFI</span>
+      <span class="pill pill-green">22 Detectors · 18 Real Conformance PCAPs · 234+ Tests</span>
+      <span class="pill pill-purple">X.509 · RFC 7541 HPACK · IPv4 Reassembly · gRPC · JA4</span>
     </div>
     <div class="row">
       <button class="action-btn btn-ok" id="exportFilteredBtn" title="tshark -Y 过滤切包导出为新 .pcapng">✂ 切包 .pcapng</button>
@@ -444,7 +444,7 @@
 
   <section class="toolbar">
     <div class="row" id="sampleButtons">
-      <span style="font-size:12px;color:var(--muted)">内置 12 套实战故障与攻防抓包：</span>
+      <span style="font-size:12px;color:var(--muted)">内置 13 套实战故障、PKI 证书审计与攻防抓包：</span>
     </div>
     <div class="row">
       <label class="drop-zone" id="dropZone">
@@ -455,7 +455,7 @@
         <input
           id="filterInput"
           class="filter-input"
-          placeholder='按 / 快速聚焦 · 70+ 字段：如 dns.high_entropy || mysql.is_error || mqtt.cleartext_pwd || grpc'
+          placeholder='按 / 快速聚焦 · 85+ 字段：如 x509 || http2.status >= 500 || ip.frag || dns.high_entropy'
         />
         <button class="action-btn" id="applyFilterBtn">应用过滤</button>
         <button class="action-btn" id="clearFilterBtn">清除</button>
@@ -463,24 +463,25 @@
     </div>
     <div class="row" style="font-size:11.5px;color:var(--muted)">
       <span>快捷过滤：</span>
+      <button class="sample-btn quick-f" data-q="x509 && (tls.cert.expired == true || tls.cert.self_signed == true)">X.509 证书风险</button>
+      <button class="sample-btn quick-f" data-q='http2.method == "POST" || http2.status >= 500'>HPACK HTTP/2</button>
+      <button class="sample-btn quick-f" data-q="ip.frag == true || http.chunked == true">IPv4 分片 / Chunked</button>
       <button class="sample-btn quick-f" data-q="dns.high_entropy || mqtt.cleartext_pwd || ssh.legacy">安全威胁</button>
       <button class="sample-btn quick-f" data-q="redis.is_error || pg.is_error || mysql.is_error">三大数据库报错</button>
-      <button class="sample-btn quick-f" data-q="grpc || http2">gRPC / HTTP/2</button>
       <button class="sample-btn quick-f" data-q="ip.addr == 10.12.0.0/16 && tcp.port in {80, 443}">CIDR + 集合 in</button>
       <button class="sample-btn quick-f" data-q="frame.anomaly == true || tcp.flags.rst">TCP 异常</button>
-      <button class="sample-btn quick-f" data-q='tls.ja4 startswith "t13d" || tls.alert'>TLS JA4 / 告警</button>
       <span id="filterErr" class="filter-err"></span>
       <span id="filterAstBadge" class="ast-bar hidden"></span>
     </div>
   </section>
 
-  <div class="stats-bar" id="statsBar">正在加载纯 MoonBit v0.4.0 解析引擎...</div>
+  <div class="stats-bar" id="statsBar">正在加载纯 MoonBit v0.5.0 解析引擎...</div>
 
   <div class="tabs">
     <div class="tab-group">
       <div class="tab active" data-tab="packets">📦 分包与字节级解析</div>
       <div class="tab" data-tab="visual">📊 时序图 · 拓扑图 · 流量曲线 · 压测</div>
-      <div class="tab" data-tab="diagnostics">🚨 20类威胁与故障诊断 (<span id="diagBadge">0</span>)</div>
+      <div class="tab" data-tab="diagnostics">🚨 22类威胁与PKI/故障诊断 (<span id="diagBadge">0</span>)</div>
       <div class="tab" data-tab="flows">🔀 Follow TCP Stream 红蓝流重组 (<span id="flowBadge">0</span>)</div>
     </div>
     <div class="kbd-hint">快捷键：↑/↓ 切包 · / 过滤 · Esc 清空</div>
@@ -567,7 +568,7 @@
     </section>
 
     <section id="tab-diagnostics" class="card hidden">
-      <div class="card-hdr"><span>Automated Network, Database, IoT & Threat-Intel Diagnostics（20 Detectors · 点击帧号直达）</span></div>
+      <div class="card-hdr"><span>Automated Network, PKI/X.509, Database, IoT & Threat-Intel Diagnostics（22 Detectors · 点击帧号直达）</span></div>
       <div class="table-scroll" id="diagList"></div>
     </section>
 
@@ -594,7 +595,7 @@
       run_synthetic_bench_json,
     } from "./moonshark_engine.js";
 
-    let currentSource = { kind: "sample", id: "security_pentest_exfil", hex: "" };
+    let currentSource = { kind: "sample", id: "tls_x509_hpack_ipfrag", hex: "" };
     let currentReport = null;
     let selectedPktIndex = 0;
     let selectedLayerIdx = 1;
@@ -635,6 +636,7 @@
       ARP: "#fb923c",
       ICMP: "#fb923c",
       ICMPv6: "#fb923c",
+      "IPv4-Frag": "#fb923c",
     };
 
     let toastTimer = null;

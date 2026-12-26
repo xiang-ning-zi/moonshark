@@ -53,3 +53,34 @@ test "display filter DSL reports column on syntax error" {
   }
   assert_true(caught)
 }
+
+///|
+test "display filter DSL covers v0.5 X.509, HPACK HTTP/2, IPv4 fragment, and HTTP chunked fields" {
+  let raw = @samples.sample_tls_x509_hpack_ipfrag()
+  let unified = @pcapng.parse_any_capture(raw)
+  let pkts : Array[@packet.DissectedPacket] = []
+  for r in unified.packets {
+    pkts.push(@packet.dissect_packet(r))
+  }
+
+  let q1 = @filter.filter_packets(
+    pkts, "x509 && tls.cert.cn == \"pay.moonshark.io\" && tls.cert.issuer == \"pay.moonshark.io\" && tls.cert.count == 1 && tls.cert.self_signed == true && tls.cert.expired == true && tls.cert.sha256 != \"\" && tls.cert.san contains \"api.moonshark.io\"",
+  )
+  assert_eq(q1.length(), 1)
+
+  let q2 = @filter.filter_packets(
+    pkts, "http2.method == \"POST\" && http2.authority == \"pay.moonshark.io\" && http2.path startswith \"/v2/\" && http2.header contains \"grpc\"",
+  )
+  assert_eq(q2.length(), 1)
+
+  let q3 = @filter.filter_packets(pkts, "http2.status == 503")
+  assert_eq(q3.length(), 1)
+
+  let q4 = @filter.filter_packets(pkts, "http.chunked == true")
+  assert_eq(q4.length(), 1)
+
+  let q5 = @filter.filter_packets(
+    pkts, "ip.frag == true && (ip.mf == true || ip.frag_offset == 16)",
+  )
+  assert_eq(q5.length(), 2)
+}

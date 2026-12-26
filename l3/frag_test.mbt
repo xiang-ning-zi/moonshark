@@ -151,4 +151,6 @@ test "IPv4 fragment reassembly detects missing hole and overlapping Teardrop att
   assert_eq(ov.length(), 1)
   assert_eq(ov[0].complete, true)
   assert_eq(ov[0].has_overlap, true)
+  assert_true(hole[0].summary().contains("INCOMPLETE"))
+  assert_true(ov[0].summary().contains("OVERLAP"))
 }
