@@ -1,0 +1,3 @@
+import {
+  "xiang-ning-zi/moonshark/bytes" @bin,
+}

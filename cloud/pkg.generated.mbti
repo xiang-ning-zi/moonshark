@@ -1,0 +1,97 @@
+// Generated file, DON'T EDIT IT
+package "xiang-ning-zi/moonshark/cloud"
+
+import {
+  "moonbitlang/core/debug",
+  "xiang-ning-zi/moonshark/bytes",
+}
+
+// Values
+pub fn build_grpc_protobuf(Array[(Int32, String)], Array[(Int32, UInt64)]) -> Bytes
+
+pub fn build_mqtt_connack(Int32) -> Bytes
+
+pub fn build_mqtt_connect(String, username? : String?, password? : String?) -> Bytes
+
+pub fn build_mqtt_publish(String, String, qos? : Int32) -> Bytes
+
+pub fn build_mysql_error(Int32, String, String, seq_id? : Int32) -> Bytes
+
+pub fn build_mysql_greeting(String) -> Bytes
+
+pub fn build_mysql_ok(seq_id? : Int32) -> Bytes
+
+pub fn build_mysql_query(String) -> Bytes
+
+pub fn looks_like_grpc_payload(Bytes, Int32, Int32) -> Bool
+
+pub fn looks_like_mqtt(Bytes, Int32, Int32) -> Bool
+
+pub fn looks_like_mysql(Bytes, Int32, Int32) -> Bool
+
+pub fn mqtt_connack_reason(Int32) -> String
+
+pub fn mqtt_type_name(Int32) -> String
+
+pub fn parse_grpc_message(Bytes, Int32, Int32) -> GrpcMessage raise @bytes.ParseError
+
+pub fn parse_mqtt(Bytes, Int32, Int32) -> MqttPacket raise @bytes.ParseError
+
+pub fn parse_mysql(Bytes, Int32, Int32, is_server_port? : Bool) -> MysqlPacket raise @bytes.ParseError
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct GrpcMessage {
+  compressed : Bool
+  message_length : Int32
+  fields : Array[ProtoField]
+  offset : Int32
+  length : Int32
+}
+pub fn GrpcMessage::summary(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MqttPacket {
+  packet_type : Int32
+  packet_type_name : String
+  qos : Int32
+  retain : Bool
+  client_id : String?
+  username : String?
+  has_cleartext_password : Bool
+  topic : String?
+  payload_preview : String?
+  connack_code : Int32?
+  connack_reason : String?
+  offset : Int32
+  length : Int32
+}
+pub fn MqttPacket::summary(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MysqlPacket {
+  seq_id : Int32
+  packet_type : String
+  server_version : String?
+  query : String?
+  is_error : Bool
+  error_code : Int32?
+  sqlstate : String?
+  error_message : String?
+  offset : Int32
+  length : Int32
+}
+pub fn MysqlPacket::summary(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ProtoField {
+  field_number : Int32
+  wire_type : Int32
+  value_summary : String
+}
+
+// Type aliases
+
+// Traits

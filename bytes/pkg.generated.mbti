@@ -47,6 +47,10 @@ pub fn sha256_bytes(Bytes) -> Bytes
 
 pub fn sha256_hex(Bytes) -> String
 
+pub fn shannon_entropy_bytes(Bytes, Int32, Int32) -> Double
+
+pub fn shannon_entropy_string(String) -> Double
+
 pub fn to_hex(Bytes) -> String
 
 // Errors
