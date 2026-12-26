@@ -8,4 +8,7 @@ import {
   "xiang-ning-zi/moonshark/l2",
   "xiang-ning-zi/moonshark/l3",
   "xiang-ning-zi/moonshark/l4",
+  "xiang-ning-zi/moonshark/dhcp",
+  "xiang-ning-zi/moonshark/http",
+  "xiang-ning-zi/moonshark/tls",
 } for "test"

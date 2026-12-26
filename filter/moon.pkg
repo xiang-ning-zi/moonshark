@@ -5,8 +5,10 @@ import {
 
 import {
   "xiang-ning-zi/moonshark/pcap",
+  "xiang-ning-zi/moonshark/pcapng",
   "xiang-ning-zi/moonshark/l2",
   "xiang-ning-zi/moonshark/l3",
   "xiang-ning-zi/moonshark/l4",
   "xiang-ning-zi/moonshark/tls",
+  "xiang-ning-zi/moonshark/samples",
 } for "test"

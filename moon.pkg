@@ -6,3 +6,8 @@ import {
   "xiang-ning-zi/moonshark/filter",
   "xiang-ning-zi/moonshark/samples",
 }
+
+import {
+  "moonbitlang/core/json",
+  "xiang-ning-zi/moonshark/pcap",
+} for "test"

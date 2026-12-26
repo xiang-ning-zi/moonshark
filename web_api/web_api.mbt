@@ -17,7 +17,7 @@ fn escape_json_str(s : String) -> String {
 }
 
 ///|
-/// Return JSON list of all 5 built-in diagnostic capture scenarios.
+/// Return JSON list of all built-in diagnostic capture scenarios.
 #export_name("list_samples_json")
 pub fn list_samples_json() -> String {
   let samples = @moonshark.list_builtin_samples()
