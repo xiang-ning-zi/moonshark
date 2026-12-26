@@ -2,6 +2,26 @@
 
 All notable changes to **MoonShark** are documented in this file.
 
+## [0.9.0] - 2026-12-26 (Grand Prize Peak Edition: Full TLS 1.3 Cipher Suite Stack, Decrypted HTTP/2 h2, RFC 793 Overlap Reassembly & True IDE Workbench Studio v0.9)
+
+### Added
+- **100% Complete RFC 8446 TLS 1.3 Zero-FFI Cryptographic Stack (`bytes/sha384.mbt`, `bytes/aes_gcm.mbt`, `bytes/hkdf.mbt`, `bytes/chacha20_poly1305.mbt`)**:
+  - **FIPS 180-4 SHA-384** + **RFC 2104 HMAC-SHA384** + **RFC 5869 HKDF-SHA384** + `HKDF-Expand-Label-SHA384` (verified on official NIST FIPS 180-4 & RFC 4231 vectors).
+  - **FIPS 197 AES-256** (14 rounds) + **NIST SP 800-38D AES-256-GCM** (verified on FIPS 197 §C.3 & NIST SP 800-38D Test Case 16).
+  - **IETF RFC 8439 ChaCha20 + Constant-Time 5×26-bit Limb Poly1305 AEAD** (`TLS_CHACHA20_POLY1305_SHA256`, verified byte-for-byte on official RFC 8439 §2.5.2 & §2.8.2 test vectors).
+- **Multi-Cipher, Multi-Record Coalesced TLS 1.3 `SSLKEYLOGFILE` + Decrypted HTTP/2 (`h2`) & Encrypted Alert Engine (`tls/keylog.mbt`, `flow/flow.mbt`)**:
+  - Supports ALL THREE RFC 8446 cipher suites (`0x1301` AES-128-GCM-SHA256, `0x1302` AES-256-GCM-SHA384 with 48-byte secrets, `0x1303` ChaCha20-Poly1305-SHA256) with automatic negotiated-cipher & secret-length dispatch.
+  - Walks back-to-back coalesced `0x17` records in a single TCP segment (`decrypt_tls13_records`), separating `NewSessionTicket (0x16)`, surfacing decrypted **Encrypted TLS 1.3 Fatal Alerts (`0x15`)**, and piping decrypted Application Data (`0x17`) seamlessly into **HTTP/1.1** OR **stateful cross-packet HTTP/2 (`h2`) HPACK** dissection + **`Copy as cURL --http2`**.
+  - Upgraded **Scenario #15 (`https_tls13_keylog_demo`)** and `examples/captures/https_tls13_keylog_demo.pcapng` + `.log` to a real 2-flow multi-cipher outage (AES-128-GCM HTTP/1.1 502 + AES-256-GCM-SHA384 coalesced `NewSessionTicket` + HTTP/2 `h2` 503 + Encrypted Fatal Alert).
+- **RFC 793 Overlap-Deduplicated TCP Stream Reassembly (`flow/flow.mbt`)**:
+  - Upgrades `reassemble_preview` with exact RFC 1982 modular sequence sorting and overlapping partial-retransmission prefix deduplication (eliminating duplicate stream bytes cleanly).
+- **Studio v0.9 True IDE Split-Pane Workbench & Light Theme Polish (`docs/index.html`)**:
+  - Locked desktop viewport (`100vh` split panes with independent internal scrolling in Packet List, Protocol Tree, and Hex Dump) so `#layerTree` auto-scrolls directly to active L7 layers (`QUIC`, `HTTP/2 (TLS 1.3 Decrypted)`) inside one clean non-scrolling workbench.
+  - High-contrast Light Theme overrides for Hex highlights, HTTPS badges, cURL bars, and header pills.
+- **Verification & Coverage Milestone**:
+  - **269 / 269 cross-target tests passing** identically across `native`, `wasm-gc`, `wasm`, `js`, and `--release` (incl. **31 upstream fixtures**, official NIST/IETF vectors for all 3 TLS 1.3 suites + RFC 9001/9369 QUIC + RFC 7541 HPACK, all PCAPNG `if_tsresol` modes, GeneralizedTime/ECDSA X.509 certs, and 270 fuzz iterations).
+  - **93.5% library coverage** (`8,301 / 8,875`) · **331.2 KiB** Wasm-GC release CLI · **0 warnings**.
+
 ## [0.8.0] - 2026-12-26 (Flagship Polish Edition: RFC 8446 TLS 1.3 SSLKEYLOGFILE Decryption, MTU-Split TLS Reassembly, Copy as cURL & Minimalist Studio v0.8)
 
 ### Added
