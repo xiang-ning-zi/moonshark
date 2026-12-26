@@ -1,5 +1,6 @@
-// import {
-//   "username/moonshark" @lib,
-// }
+import {
+  "dianamichaelcruz-star/moonshark",
+  "moonbitlang/core/env",
+}
 
 pkgtype(kind: "executable")
