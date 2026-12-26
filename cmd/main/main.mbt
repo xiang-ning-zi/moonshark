@@ -20,13 +20,17 @@ fn parse_pos_int(s : String, fallback : Int32) -> Int32 {
 }
 
 ///|
-/// MoonShark runnable CLI entry point.
+/// MoonShark runnable CLI entry point (supports real disk `.pcap`/`.pcapng` I/O & tshark-style slicing).
 /// Usage:
+///   moon run cmd/main -- -r <capture.pcap|capture.pcapng> [-Y <filter>] [-w <out.pcapng>] [-o <report>] [--json | --markdown | --csv | --mermaid]
+///   moon run cmd/main -- --sample <id> [-Y <filter>] [-w <out.pcapng>] [--json | --markdown | --csv | --mermaid]
 ///   moon run cmd/main -- --list
-///   moon run cmd/main -- --sample incident_http_502 [--filter <expr>] [--json | --markdown | --csv | --mermaid]
-///   moon run cmd/main -- --bench 2000
+///   moon run cmd/main -- --bench <packet_count>
 fn main {
   let args = @env.args()
+  let mut input_path = ""
+  let mut write_pcapng_path = ""
+  let mut output_report_path = ""
   let mut sample_id = "incident_http_502"
   let mut filter_query = ""
   let mut mode = "text"
@@ -55,6 +59,27 @@ fn main {
         mode = "mermaid"
         i += 1
       }
+      "--read" | "-r" =>
+        if i + 1 < args.length() {
+          input_path = args[i + 1]
+          i += 2
+        } else {
+          i += 1
+        }
+      "--write" | "-w" =>
+        if i + 1 < args.length() {
+          write_pcapng_path = args[i + 1]
+          i += 2
+        } else {
+          i += 1
+        }
+      "--output" | "-o" =>
+        if i + 1 < args.length() {
+          output_report_path = args[i + 1]
+          i += 2
+        } else {
+          i += 1
+        }
       "--bench" | "-b" =>
         if i + 1 < args.length() {
           bench_count = parse_pos_int(args[i + 1], 1000)
@@ -70,7 +95,7 @@ fn main {
         } else {
           i += 1
         }
-      "--filter" | "-f" =>
+      "--filter" | "-f" | "-Y" =>
         if i + 1 < args.length() {
           filter_query = args[i + 1]
           i += 2
@@ -78,12 +103,17 @@ fn main {
           i += 1
         }
       "--help" | "-h" => {
-        println("MoonShark v0.4.0 — Pure MoonBit Network Capture Analyzer")
-        println("Usage:")
-        println("  moon run cmd/main -- --list")
         println(
-          "  moon run cmd/main -- --sample <id> [--filter <expr>] [--json | --markdown | --csv | --mermaid]",
+          "MoonShark v0.5.0 — Pure MoonBit Network Capture Analyzer (tshark-compatible CLI)",
         )
+        println("Usage:")
+        println(
+          "  moon run cmd/main -- -r <file.pcap|.pcapng> [-Y <expr>] [-w <out.pcapng>] [-o <file>] [--json|--markdown|--csv|--mermaid]",
+        )
+        println(
+          "  moon run cmd/main -- --sample <id> [-Y <expr>] [-w <out.pcapng>] [--json|--markdown|--csv|--mermaid]",
+        )
+        println("  moon run cmd/main -- --list")
         println("  moon run cmd/main -- --bench <packet_count>")
         return
       }
@@ -116,16 +146,52 @@ fn main {
     return
   }
 
+  let source_label = if input_path.length() > 0 {
+    input_path
+  } else {
+    sample_id
+  }
   try {
-    let report = @moonshark.analyze_sample(sample_id, filter_query~)
-    match mode {
-      "json" => println(@moonshark.report_to_json(report))
-      "markdown" => println(@moonshark.format_markdown_report(report))
-      "csv" => println(@moonshark.format_csv_report(report))
-      "mermaid" => println(@moonshark.format_mermaid_sequence(report))
-      _ => println(@moonshark.format_cli_report(report))
+    let raw_bytes : Bytes = if input_path.length() > 0 {
+      @fs.read_file_to_bytes(input_path)
+    } else {
+      match @samples.generate_sample_by_id(sample_id) {
+        Some(b) => b
+        None => {
+          println("Error: unknown built-in sample id '\{sample_id}'")
+          return
+        }
+      }
+    }
+
+    if write_pcapng_path.length() > 0 {
+      let (sliced, count) = @moonshark.export_filtered_pcapng(
+        raw_bytes, filter_query,
+      )
+      @fs.write_bytes_to_file(write_pcapng_path, sliced)
+      println(
+        "Wrote \{count} filtered packet(s) (\{sliced.length()} bytes) to \{write_pcapng_path}",
+      )
+    }
+
+    let report = @moonshark.analyze_capture(raw_bytes, filter_query~)
+    let output = match mode {
+      "json" => @moonshark.report_to_json(report)
+      "markdown" => @moonshark.format_markdown_report(report)
+      "csv" => @moonshark.format_csv_report(report)
+      "mermaid" => @moonshark.format_mermaid_sequence(report)
+      _ => @moonshark.format_cli_report(report)
+    }
+
+    if output_report_path.length() > 0 {
+      @fs.write_string_to_file(output_report_path, output)
+      println(
+        "Saved \{mode} report (\{output.length()} chars) to \{output_report_path}",
+      )
+    } else if write_pcapng_path.length() == 0 || mode != "text" {
+      println(output)
     }
   } catch {
-    e => println("Error analyzing capture '\{sample_id}': \{e}")
+    e => println("Error analyzing capture '\{source_label}': \{e}")
   }
 }

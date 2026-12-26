@@ -2,6 +2,7 @@ import {
   "xiang-ning-zi/moonshark",
   "xiang-ning-zi/moonshark/samples",
   "moonbitlang/core/env",
+  "moonbitlang/x/fs",
 }
 
 pkgtype(kind: "executable")

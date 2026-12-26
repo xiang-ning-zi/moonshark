@@ -34,3 +34,7 @@ keywords = [
 preferred_target = "wasm-gc"
 
 description = "Pure MoonBit zero-FFI PCAP/PCAPNG dissector (L2-L7, Redis, PostgreSQL, MySQL, MQTT, gRPC/Protobuf, SSH, DHCP, HTTP/2, TLS JA3/JA4 & Alerts, QUIC), Follow-TCP stream reassembler, 20 threat-intel diagnostics with health grading, 70+ field CIDR/set filter DSL, filtered PCAPNG/Markdown/CSV/Mermaid exporters, CLI, and zero-upload Studio."
+
+import {
+  "moonbitlang/x@0.5.10",
+}
