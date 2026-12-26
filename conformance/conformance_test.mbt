@@ -160,7 +160,7 @@ test "conformance: tcpdump ICMPv6, BGP, and malformed ARP/IPv6 hostile fixtures 
 }
 
 ///|
-test "conformance: all 18 real third-party captures produce valid RFC 8259 JSON & round-trip PCAPNG export" {
+test "conformance: all 27 real third-party captures produce valid RFC 8259 JSON & round-trip PCAPNG export" {
   let all_files = [
     "rusticata_ntp.pcap", "rusticata_test001-be.pcapng", "rusticata_test001-le.pcapng",
     "rusticata_test010-le.pcapng", "rusticata_test016-be.pcapng", "rusticata_test016-le.pcapng",
@@ -168,8 +168,12 @@ test "conformance: all 18 real third-party captures produce valid RFC 8259 JSON 
     "tcpdump_bgp-enhanced-route-refresh.pcapng", "tcpdump_dhcp-mud.pcap", "tcpdump_dhcp-option-108.pcapng",
     "tcpdump_dns-badcookie.pcap", "tcpdump_dns-uri.pcap", "tcpdump_dns-zlip-1.pcap",
     "tcpdump_icmpv6-ns-nonce.pcap", "tcpdump_icmpv6-RFC2894-RR.pcap", "tcpdump_ipv6-bad-version.pcap",
+    "tcpdump_802.1ad_QinQ.pcap", "tcpdump_ipv4_tcp_http_xml.pcap", "tcpdump_tcp_rst_data.pcap",
+    "tcpdump_LINKTYPE_RAW_ipv4.pcap", "tcpdump_vxlan.pcap", "tcpdump_kday1.pcap",
+    "tcpdump_heapoverflow-tcp_print.pcap", "tcpdump_ipv4_invalid_hdr_length.pcap",
+    "tcpdump_ip6_frag_asan.pcap",
   ]
-  assert_eq(all_files.length(), 18)
+  assert_eq(all_files.length(), 27)
   for fname in all_files {
     let raw = load_fixture(fname)
     let report = @moonshark.analyze_capture(raw)
@@ -186,4 +190,70 @@ test "conformance: all 18 real third-party captures produce valid RFC 8259 JSON 
     let reparsed = @pcapng.parse_any_capture(re_encoded)
     assert_eq(reparsed.packets.length(), report.total_packets)
   }
+}
+
+///|
+test "conformance: real upstream X.509 DER certs (rusticata/x509-parser) & TLS ClientHello (rusticata/tls-parser)" {
+  // 1. Real French Government Root CA X.509 v3 certificate (IGC_A.der)
+  let igca_der = load_fixture("rusticata_x509_IGC_A.der")
+  let igca = @x509.parse_x509_der(igca_der, 0, igca_der.length())
+  assert_eq(igca.version, 3)
+  assert_eq(igca.subject_cn, Some("IGC/A"))
+  assert_eq(igca.is_self_signed, true)
+  assert_eq(igca.is_ca, true)
+  assert_eq(igca.public_key_algorithm, "RSA")
+  assert_eq(igca.public_key_bits, 2048)
+  assert_eq(igca.sha256_fingerprint.length(), 64)
+
+  // 2. Real X.509 v1 certificate (no explicit [0] version tag)
+  let v1_der = load_fixture("rusticata_x509_v1.der")
+  let v1 = @x509.parse_x509_der(v1_der, 0, v1_der.length())
+  assert_eq(v1.version, 1)
+  assert_eq(v1.public_key_algorithm, "RSA")
+  assert_true(v1.public_key_bits >= 1024)
+
+  // 3. Real RFC 8410 Ed25519 X.509 certificate (v1 without extensions)
+  let ed_der = load_fixture("rusticata_x509_ed25519.der")
+  let ed = @x509.parse_x509_der(ed_der, 0, ed_der.length())
+  assert_eq(ed.version, 1)
+  assert_eq(ed.public_key_algorithm, "Ed25519")
+  assert_eq(ed.public_key_bits, 256)
+
+  // 4. Real wire TLS ClientHello binary from rusticata/tls-parser
+  let ch_bin = load_fixture("rusticata_tls_client_hello_dhe.bin")
+  let rec = @tls.parse_tls_record(ch_bin, 0, ch_bin.length())
+  assert_eq(rec.handshake_type, Some(1))
+  assert_true(rec.cipher_suites.length() >= 10)
+  assert_true(rec.ja3_hash is Some(_))
+  assert_true(rec.ja4_fingerprint is Some(_))
+}
+
+///|
+test "conformance: tcpdump stacked 802.1ad QinQ VLAN, HTTP/1.1 XML, TCP RST, and Raw IPv4 LinkType 101" {
+  let qinq = @moonshark.analyze_capture(
+    load_fixture("tcpdump_802.1ad_QinQ.pcap"),
+  )
+  assert_eq(qinq.total_packets, 2)
+  assert_eq(qinq.packets[0].protocol, "ARP")
+  assert_eq(qinq.packets[0].link.unwrap().vlans.length(), 2)
+
+  let http_xml = @moonshark.analyze_capture(
+    load_fixture("tcpdump_ipv4_tcp_http_xml.pcap"),
+  )
+  assert_eq(http_xml.total_packets, 1)
+  assert_eq(http_xml.packets[0].protocol, "HTTP")
+  assert_eq(http_xml.packets[0].http.unwrap().status_code, 200)
+
+  let rst = @moonshark.analyze_capture(
+    load_fixture("tcpdump_tcp_rst_data.pcap"),
+  )
+  assert_eq(rst.total_packets, 1)
+  assert_eq(rst.packets[0].tcp.unwrap().flags.rst, true)
+
+  let raw_v4 = @moonshark.analyze_capture(
+    load_fixture("tcpdump_LINKTYPE_RAW_ipv4.pcap"),
+  )
+  assert_eq(raw_v4.total_packets, 1)
+  assert_eq(raw_v4.packets[0].protocol, "DNS")
+  assert_eq(raw_v4.packets[0].dns.unwrap().questions[0].name, "example.com")
 }

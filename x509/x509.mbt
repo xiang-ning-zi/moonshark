@@ -13,6 +13,9 @@ pub(all) struct X509Certificate {
   not_after : String
   not_after_year : Int32
   san_dns_names : Array[String]
+  is_ca : Bool
+  public_key_algorithm : String
+  public_key_bits : Int32
   is_self_signed : Bool
   sha256_fingerprint : String
   der_length : Int32
@@ -23,7 +26,13 @@ pub fn X509Certificate::summary(self : X509Certificate) -> String {
   let subj = self.subject_cn.unwrap_or(self.subject_dn)
   let iss = self.issuer_cn.unwrap_or(self.issuer_dn)
   let self_tag = if self.is_self_signed { " [SELF-SIGNED]" } else { "" }
-  "X.509v\{self.version} CN=\{subj} (Issuer=\{iss}, ValidUntil=\{self.not_after})\{self_tag}"
+  let ca_tag = if self.is_ca { " [CA]" } else { "" }
+  let key_tag = if self.public_key_bits > 0 {
+    ", \{self.public_key_algorithm} \{self.public_key_bits}b"
+  } else {
+    ""
+  }
+  "X.509v\{self.version} CN=\{subj} (Issuer=\{iss}, ValidUntil=\{self.not_after}\{key_tag})\{ca_tag}\{self_tag}"
 }
 
 ///|
@@ -163,6 +172,160 @@ fn parse_san_extension(
 }
 
 ///|
+fn parse_spki(data : Bytes, spki_elem : DerElement) -> (String, Int32) {
+  if spki_elem.tag != 0x30 {
+    return ("unknown", 0)
+  }
+  let parts_res : Result[Array[DerElement], @bin.ParseError] = Ok(
+    read_der_children(
+      data,
+      spki_elem.value_offset,
+      spki_elem.value_offset + spki_elem.value_len,
+    ),
+  ) catch {
+    e => Err(e)
+  }
+  match parts_res {
+    Err(_) => ("unknown", 0)
+    Ok(parts) => {
+      if parts.length() < 2 || parts[0].tag != 0x30 {
+        return ("unknown", 0)
+      }
+      let alg_res : Result[Array[DerElement], @bin.ParseError] = Ok(
+        read_der_children(
+          data,
+          parts[0].value_offset,
+          parts[0].value_offset + parts[0].value_len,
+        ),
+      ) catch {
+        e => Err(e)
+      }
+      match alg_res {
+        Err(_) => ("unknown", 0)
+        Ok(algs) => {
+          if algs.length() == 0 || algs[0].tag != 0x06 {
+            return ("unknown", 0)
+          }
+          let oid = decode_oid(data, algs[0].value_offset, algs[0].value_len)
+          match oid {
+            "1.2.840.113549.1.1.1" => {
+              // RSA: BIT STRING wraps RSAPublicKey SEQUENCE { modulus INTEGER, exp INTEGER }
+              let mut bits = 0
+              if parts[1].tag == 0x03 && parts[1].value_len > 4 {
+                let inner_off = parts[1].value_offset + 1
+                let inner_end = parts[1].value_offset + parts[1].value_len
+                let rsa_res : Result[DerElement, @bin.ParseError] = Ok(
+                  read_der_tlv(data, inner_off, inner_end),
+                ) catch {
+                  e => Err(e)
+                }
+                match rsa_res {
+                  Ok(seq) =>
+                    if seq.tag == 0x30 {
+                      let rc_res : Result[Array[DerElement], @bin.ParseError] = Ok(
+                        read_der_children(
+                          data,
+                          seq.value_offset,
+                          seq.value_offset + seq.value_len,
+                        ),
+                      ) catch {
+                        e => Err(e)
+                      }
+                      match rc_res {
+                        Ok(rc) =>
+                          if rc.length() >= 1 && rc[0].tag == 0x02 {
+                            // Strip leading 0x00 sign-padding byte if present
+                            let mut mlen = rc[0].value_len
+                            if mlen > 0 && data[rc[0].value_offset] == b'\x00' {
+                              mlen -= 1
+                            }
+                            bits = mlen * 8
+                          }
+                        Err(_) => ()
+                      }
+                    }
+                  Err(_) => ()
+                }
+              }
+              ("RSA", bits)
+            }
+            "1.2.840.10045.2.1" => {
+              // ECDSA: second element in AlgorithmIdentifier is namedCurve OID
+              let mut curve = "ECDSA"
+              let mut bits = 256
+              if algs.length() >= 2 && algs[1].tag == 0x06 {
+                let coid = decode_oid(
+                  data,
+                  algs[1].value_offset,
+                  algs[1].value_len,
+                )
+                match coid {
+                  "1.2.840.10045.3.1.7" => {
+                    curve = "ECDSA-P256"
+                    bits = 256
+                  }
+                  "1.3.132.0.34" => {
+                    curve = "ECDSA-P384"
+                    bits = 384
+                  }
+                  "1.3.132.0.35" => {
+                    curve = "ECDSA-P521"
+                    bits = 521
+                  }
+                  _ => ()
+                }
+              }
+              (curve, bits)
+            }
+            "1.3.101.112" => ("Ed25519", 256)
+            "1.3.101.113" => ("Ed448", 456)
+            other => (oid_name(other), 0)
+          }
+        }
+      }
+    }
+  }
+}
+
+///|
+fn parse_basic_constraints_ca(data : Bytes, extn_value : DerElement) -> Bool {
+  let seq_res : Result[DerElement, @bin.ParseError] = Ok(
+    read_der_tlv(
+      data,
+      extn_value.value_offset,
+      extn_value.value_offset + extn_value.value_len,
+    ),
+  ) catch {
+    e => Err(e)
+  }
+  match seq_res {
+    Ok(seq) =>
+      if seq.tag == 0x30 {
+        let ch_res : Result[Array[DerElement], @bin.ParseError] = Ok(
+          read_der_children(
+            data,
+            seq.value_offset,
+            seq.value_offset + seq.value_len,
+          ),
+        ) catch {
+          e => Err(e)
+        }
+        match ch_res {
+          Ok(ch) =>
+            ch.length() >= 1 &&
+            ch[0].tag == 0x01 &&
+            ch[0].value_len >= 1 &&
+            data[ch[0].value_offset] != b'\x00'
+          Err(_) => false
+        }
+      } else {
+        false
+      }
+    Err(_) => false
+  }
+}
+
+///|
 /// Parse an RFC 5280 DER-encoded X.509 certificate starting at `offset` (`len` bytes).
 pub fn parse_x509_der(
   data : Bytes,
@@ -274,8 +437,19 @@ pub fn parse_x509_der(
   let (subject_dn, subject_cn) = parse_x509_name(data, tbs[idx])
   idx += 1
 
-  // Optional SubjectPublicKeyInfo + Extensions [3] (tag 0xA3)
+  // SubjectPublicKeyInfo
+  let mut public_key_algorithm = "unknown"
+  let mut public_key_bits = 0
+  if idx < tbs.length() && tbs[idx].tag == 0x30 {
+    let (alg, bits) = parse_spki(data, tbs[idx])
+    public_key_algorithm = alg
+    public_key_bits = bits
+    idx += 1
+  }
+
+  // Optional Extensions [3] (tag 0xA3)
   let san_dns_names : Array[String] = []
+  let mut is_ca = false
   while idx < tbs.length() {
     if tbs[idx].tag == 0xA3 {
       let ext_seq_res : Result[DerElement, @bin.ParseError] = Ok(
@@ -310,12 +484,11 @@ pub fn parse_x509_der(
                   parts[0].value_offset,
                   parts[0].value_len,
                 )
-                if oid == "2.5.29.17" {
-                  // ExtnValue OCTET STRING is the last element (critical BOOL may appear before it)
-                  let oct = parts[parts.length() - 1]
-                  if oct.tag == 0x04 {
-                    parse_san_extension(data, oct, san_dns_names)
-                  }
+                let oct = parts[parts.length() - 1]
+                if oid == "2.5.29.17" && oct.tag == 0x04 {
+                  parse_san_extension(data, oct, san_dns_names)
+                } else if oid == "2.5.29.19" && oct.tag == 0x04 {
+                  is_ca = parse_basic_constraints_ca(data, oct)
                 }
               }
             }
@@ -347,6 +520,9 @@ pub fn parse_x509_der(
     not_after,
     not_after_year,
     san_dns_names,
+    is_ca,
+    public_key_algorithm,
+    public_key_bits,
     is_self_signed,
     sha256_fingerprint,
     der_length: cert_len,

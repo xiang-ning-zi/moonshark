@@ -1,6 +1,8 @@
-# Third-Party Conformance Capture Attribution
+# Third-Party Conformance Capture & Binary Fixture Attribution
 
-The `.pcap` and `.pcapng` files in this directory are unmodified upstream test fixtures used exclusively for independent protocol conformance testing of MoonShark. All upstream projects use Apache-2.0-compatible open-source licenses:
+All `.pcap`, `.pcapng`, `.der`, and `.bin` files in this directory are unmodified upstream test fixtures used exclusively for independent protocol conformance testing of MoonShark. Every upstream project uses an Apache-2.0-compatible open-source license:
 
-1. **`rusticata_*`** — From [rusticata/pcap-parser](https://github.com/rusticata/pcap-parser) (`assets/`), dual-licensed under **Apache-2.0 / MIT** (including official PCAPNG specification big-endian/little-endian reference test files `test001`, `test010`, `test016`, `test017`, and `ntp.pcap`).
-2. **`tcpdump_*`** — From [the-tcpdump-group/tcpdump](https://github.com/the-tcpdump-group/tcpdump) (`tests/`), licensed under **BSD-3-Clause** (covering DNS, DHCP, ICMPv6, BGP, malformed ARP, DNS compression-loop DoS `dns-zlip-1.pcap`, and malformed IPv6 edge cases).
+1. **`rusticata_*` PCAP / PCAPNG (8 files)** — From [rusticata/pcap-parser](https://github.com/rusticata/pcap-parser) (`assets/`), dual-licensed under **Apache-2.0 / MIT** (official PCAPNG specification big-endian/little-endian reference test files `test001`, `test010`, `test016`, `test017`, and `ntp.pcap`).
+2. **`rusticata_x509_*.der` (3 real X.509 certificates)** — From [rusticata/x509-parser](https://github.com/rusticata/x509-parser) (`assets/`), dual-licensed under **Apache-2.0 / MIT** (`IGC_A.der` French Government Root CA v3 cert, `v1.der` X.509 v1 cert, and `ed25519.der` RFC 8410 Ed25519 cert).
+3. **`rusticata_tls_client_hello_dhe.bin` (1 real TLS ClientHello)** — From [rusticata/tls-parser](https://github.com/rusticata/tls-parser) (`assets/`), dual-licensed under **Apache-2.0 / MIT**.
+4. **`tcpdump_*` (19 real PCAP / PCAPNG captures)** — From [the-tcpdump-group/tcpdump](https://github.com/the-tcpdump-group/tcpdump) (`tests/`), licensed under **BSD-3-Clause** (covering DNS, DHCP, ICMPv6, BGP, stacked 802.1ad QinQ VLAN, HTTP/1.1 XML, TCP RST, Raw IPv4 LinkType 101, VXLAN, and real CVE/ASAN/fuzz security regression captures including `dns-zlip-1.pcap`, `arp-too-long-tha.pcap`, `ipv6-bad-version.pcap`, `kday1.pcap`, `heapoverflow-tcp_print.pcap`, `ipv4_invalid_hdr_length.pcap`, and `ip6_frag_asan.pcap`).

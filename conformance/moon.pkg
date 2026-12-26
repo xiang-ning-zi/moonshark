@@ -1,6 +1,8 @@
 import {
   "xiang-ning-zi/moonshark",
   "xiang-ning-zi/moonshark/pcapng",
+  "xiang-ning-zi/moonshark/x509",
+  "xiang-ning-zi/moonshark/tls",
   "moonbitlang/x/fs",
   "moonbitlang/core/json",
 } for "test"

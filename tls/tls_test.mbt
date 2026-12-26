@@ -94,3 +94,48 @@ test "TLS Certificate handshake message dissects X.509 v3 certificate chain" {
   assert_true(rec.summary().contains("pay.moonshark.io"))
   assert_true(rec.summary().contains("+1 chain"))
 }
+
+///|
+test "TLS coalesced multi-record segment (ServerHello + Certificate) & weak cipher audit" {
+  // Build ServerHello with weak RC4 cipher (0x0005) coalesced back-to-back with Certificate record
+  let sh_body = @bin.ByteWriter::new(capacity=48)
+  sh_body.write_u16_be(0x0303U) // TLS 1.2
+  sh_body.write_zeros(32) // random
+  sh_body.write_u8(0) // session_id
+  sh_body.write_u16_be(0x0005U) // TLS_RSA_WITH_RC4_128_SHA (weak!)
+  sh_body.write_u8(0) // compression
+  let sh_b = sh_body.to_bytes()
+  let sh_rec = @bin.ByteWriter::new(capacity=9 + sh_b.length())
+  sh_rec.write_u8(22)
+  sh_rec.write_u16_be(0x0303U)
+  sh_rec.write_u16_be((4 + sh_b.length()).reinterpret_as_uint())
+  sh_rec.write_u8(2) // ServerHello
+  sh_rec.write_u24_be(sh_b.length().reinterpret_as_uint())
+  sh_rec.write_bytes(sh_b)
+
+  let leaf = @x509.build_test_x509_cert(
+    "legacy.corp.local",
+    "Corp Root CA",
+    "250101000000Z",
+    "270101000000Z",
+    ["legacy.corp.local"],
+  )
+  let cert_rec = @tls.build_tls_certificate([leaf])
+
+  // Concatenate both TLS records into one coalesced TCP segment!
+  let combined = @bin.ByteWriter::new(
+    capacity=sh_rec.to_bytes().length() + cert_rec.length(),
+  )
+  combined.write_bytes(sh_rec.to_bytes())
+  combined.write_bytes(cert_rec)
+  let wire = combined.to_bytes()
+
+  let parsed = @tls.parse_tls_record(wire, 0, wire.length())
+  assert_eq(parsed.record_count, 2)
+  assert_eq(parsed.handshake_type, Some(2))
+  assert_eq(parsed.selected_cipher, Some(0x0005U))
+  assert_eq(parsed.is_weak_tls, true)
+  assert_eq(parsed.certs.length(), 1)
+  assert_eq(parsed.certs[0].subject_cn, Some("legacy.corp.local"))
+  assert_true(parsed.summary().contains("Certificate(legacy.corp.local)"))
+}

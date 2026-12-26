@@ -47,6 +47,9 @@ pub(all) struct X509Certificate {
   not_after : String
   not_after_year : Int32
   san_dns_names : Array[String]
+  is_ca : Bool
+  public_key_algorithm : String
+  public_key_bits : Int32
   is_self_signed : Bool
   sha256_fingerprint : String
   der_length : Int32

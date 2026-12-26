@@ -21,6 +21,8 @@ pub(all) struct TlsRecord {
   alert_level : String?
   alert_description : String?
   certs : Array[@x509.X509Certificate]
+  record_count : Int32
+  is_weak_tls : Bool
   offset : Int32
   length : Int32
 }
@@ -65,8 +67,25 @@ pub fn cipher_suite_name(id : UInt32) -> String {
     0xCCA9U => "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
     0x002FU => "TLS_RSA_WITH_AES_128_CBC_SHA"
     0x009CU => "TLS_RSA_WITH_AES_128_GCM_SHA256"
+    0x0004U => "TLS_RSA_WITH_RC4_128_MD5"
+    0x0005U => "TLS_RSA_WITH_RC4_128_SHA"
+    0x000AU => "TLS_RSA_WITH_3DES_EDE_CBC_SHA"
     other => "0x\{other}"
   }
+}
+
+///|
+/// Return true if a cipher suite uses deprecated/broken primitives (NULL, EXPORT, RC4, 3DES, MD5).
+pub fn is_weak_cipher(id : UInt32) -> Bool {
+  id == 0x0000U ||
+  id == 0x0001U ||
+  id == 0x0002U ||
+  id == 0x0003U ||
+  id == 0x0004U ||
+  id == 0x0005U ||
+  id == 0x000AU ||
+  id == 0x0013U ||
+  id == 0x0016U
 }
 
 ///|
@@ -134,7 +153,12 @@ pub fn TlsRecord::summary(self : TlsRecord) -> String {
         Some(c) => " \{cipher_suite_name(c)}"
         None => ""
       }
-      "\{self.effective_version} ServerHello\{c_part}"
+      let cert_part = if self.certs.length() > 0 {
+        " + Certificate(\{self.certs[0].subject_cn.unwrap_or(self.certs[0].subject_dn)})"
+      } else {
+        ""
+      }
+      "\{self.effective_version} ServerHello\{c_part}\{cert_part}"
     }
     Some(11) =>
       if self.certs.length() > 0 {
@@ -339,213 +363,261 @@ pub fn parse_tls_record(
   let mut alert_level : String? = None
   let mut alert_description : String? = None
   let certs : Array[@x509.X509Certificate] = []
+  let mut record_count = 0
 
-  if content_type == 21 && r.remaining() >= 2 {
-    let lvl = r.read_u8_int()
-    let desc = r.read_u8_int()
-    alert_level = Some(
-      if lvl == 2 {
-        "Fatal"
-      } else if lvl == 1 {
-        "Warning"
-      } else {
-        "Level(\{lvl})"
-      },
-    )
-    alert_description = Some(tls_alert_description_name(desc))
-  } else if content_type == 22 && r.remaining() >= 4 {
-    let hs_type = r.read_u8_int()
-    let hs_len = r.read_u24_be().reinterpret_as_int()
-    handshake_type = Some(hs_type)
-    let hs_avail = if hs_len < r.remaining() { hs_len } else { r.remaining() }
-    let hs = r.sub_reader(hs_avail)
+  // Process the primary TLS record plus any coalesced back-to-back TLS records
+  // in the same TCP segment (e.g., ServerHello + Certificate + ServerHelloDone).
+  let mut cur_ct = content_type
+  let mut cur_rec_len = record_length
+  let mut loop_guard = 0
+  while loop_guard < 16 {
+    record_count += 1
+    loop_guard += 1
+    let rec_avail = if cur_rec_len < r.remaining() {
+      cur_rec_len
+    } else {
+      r.remaining()
+    }
+    let rec_body = r.sub_reader(rec_avail)
 
-    if hs_type == 1 && hs.remaining() >= 38 {
-      // ClientHello
-      let client_ver = hs.read_u16_be()
-      handshake_version = Some(client_ver)
-      effective_version = tls_version_name(client_ver)
-      hs.skip(32) // random
-      let sid_len = hs.read_u8_int()
-      if hs.remaining() >= sid_len {
-        hs.skip(sid_len)
+    if cur_ct == 21 && rec_body.remaining() >= 2 {
+      let lvl = rec_body.read_u8_int()
+      let desc = rec_body.read_u8_int()
+      if alert_level is None {
+        alert_level = Some(
+          if lvl == 2 {
+            "Fatal"
+          } else if lvl == 1 {
+            "Warning"
+          } else {
+            "Level(\{lvl})"
+          },
+        )
+        alert_description = Some(tls_alert_description_name(desc))
       }
-      if hs.remaining() >= 2 {
-        let cs_len = hs.read_u16_be().reinterpret_as_int()
-        let cs_count = cs_len / 2
-        for _i = 0; _i < cs_count; _i = _i + 1 {
-          if hs.remaining() < 2 {
-            break
-          }
-          cipher_suites.push(hs.read_u16_be())
+    } else if cur_ct == 22 {
+      // RFC 5246 §6.2.1: a single Handshake record may pack multiple handshake messages
+      let mut hs_guard = 0
+      while rec_body.remaining() >= 4 && hs_guard < 8 {
+        hs_guard += 1
+        let hs_type = rec_body.read_u8_int()
+        let hs_len = rec_body.read_u24_be().reinterpret_as_int()
+        if handshake_type is None {
+          handshake_type = Some(hs_type)
         }
-      }
-      if hs.remaining() >= 1 {
-        let comp_len = hs.read_u8_int()
-        if hs.remaining() >= comp_len {
-          hs.skip(comp_len)
-        }
-      }
-      if hs.remaining() >= 2 {
-        let ext_total = hs.read_u16_be().reinterpret_as_int()
-        let ext_avail = if ext_total < hs.remaining() {
-          ext_total
+        let hs_avail = if hs_len < rec_body.remaining() {
+          hs_len
         } else {
-          hs.remaining()
+          rec_body.remaining()
         }
-        let exts = hs.sub_reader(ext_avail)
-        while exts.remaining() >= 4 {
-          let ext_type = exts.read_u16_be()
-          let ext_len = exts.read_u16_be().reinterpret_as_int()
-          extensions.push(ext_type)
-          if exts.remaining() < ext_len {
-            break
+        let hs = rec_body.sub_reader(hs_avail)
+
+        if hs_type == 1 && hs.remaining() >= 38 {
+          // ClientHello
+          let client_ver = hs.read_u16_be()
+          handshake_version = Some(client_ver)
+          effective_version = tls_version_name(client_ver)
+          hs.skip(32) // random
+          let sid_len = hs.read_u8_int()
+          if hs.remaining() >= sid_len {
+            hs.skip(sid_len)
           }
-          let body = exts.sub_reader(ext_len)
-          match ext_type {
-            0x0000U =>
-              // SNI extension
-              if body.remaining() >= 5 {
-                let _list_len = body.read_u16_be()
-                let name_type = body.read_u8_int()
-                let name_len = body.read_u16_be().reinterpret_as_int()
-                if name_type == 0 && body.remaining() >= name_len {
-                  let off = body.offset()
-                  sni = Some(@bin.bytes_to_ascii_lossy(data, off, name_len))
-                }
+          if hs.remaining() >= 2 {
+            let cs_len = hs.read_u16_be().reinterpret_as_int()
+            let cs_count = cs_len / 2
+            for _i = 0; _i < cs_count; _i = _i + 1 {
+              if hs.remaining() < 2 {
+                break
               }
-            0x000AU =>
-              // supported_groups (elliptic curves)
-              if body.remaining() >= 2 {
-                let g_len = body.read_u16_be().reinterpret_as_int()
-                let g_cnt = g_len / 2
-                for _i = 0; _i < g_cnt; _i = _i + 1 {
-                  if body.remaining() < 2 {
-                    break
-                  }
-                  supported_groups.push(body.read_u16_be())
-                }
-              }
-            0x000BU =>
-              // ec_point_formats
-              if body.remaining() >= 1 {
-                let f_len = body.read_u8_int()
-                for _i = 0; _i < f_len; _i = _i + 1 {
-                  if body.remaining() < 1 {
-                    break
-                  }
-                  ec_point_formats.push(body.read_u8_int())
-                }
-              }
-            0x0010U =>
-              // ALPN
-              if body.remaining() >= 2 {
-                let _alpn_len = body.read_u16_be()
-                while body.remaining() >= 1 {
-                  let plen = body.read_u8_int()
-                  if body.remaining() < plen {
-                    break
-                  }
-                  let off = body.offset()
-                  alpn.push(@bin.bytes_to_ascii_lossy(data, off, plen))
-                  body.skip(plen)
-                }
-              }
-            0x002BU =>
-              // supported_versions (TLS 1.3 detection)
-              if body.remaining() >= 1 {
-                let v_len = body.read_u8_int()
-                let v_cnt = v_len / 2
-                for _i = 0; _i < v_cnt; _i = _i + 1 {
-                  if body.remaining() < 2 {
-                    break
-                  }
-                  let v = body.read_u16_be()
-                  if v == 0x0304U {
-                    effective_version = "TLS 1.3"
-                  }
-                }
-              }
-            _ => ()
+              cipher_suites.push(hs.read_u16_be())
+            }
           }
-        }
-      }
-      // Compute JA3 string & MD5 hash: SSLVersion,Ciphers,Extensions,EllipticCurves,EllipticCurvePointFormats
-      let j_str = "\{client_ver},\{join_u16_filtered(cipher_suites)},\{join_u16_filtered(extensions)},\{join_u16_filtered(supported_groups)},\{join_ints(ec_point_formats)}"
-      ja3_string = Some(j_str)
-      ja3_hash = Some(@bin.md5_ascii_hex(j_str))
-      ja4_fingerprint = Some(
-        compute_ja4(effective_version, sni, cipher_suites, extensions, alpn),
-      )
-    } else if hs_type == 2 && hs.remaining() >= 38 {
-      // ServerHello
-      let srv_ver = hs.read_u16_be()
-      handshake_version = Some(srv_ver)
-      effective_version = tls_version_name(srv_ver)
-      hs.skip(32)
-      let sid_len = hs.read_u8_int()
-      if hs.remaining() >= sid_len {
-        hs.skip(sid_len)
-      }
-      if hs.remaining() >= 2 {
-        selected_cipher = Some(hs.read_u16_be())
-      }
-      if hs.remaining() >= 1 {
-        hs.skip(1) // compression method
-      }
-      if hs.remaining() >= 2 {
-        let ext_total = hs.read_u16_be().reinterpret_as_int()
-        let ext_avail = if ext_total < hs.remaining() {
-          ext_total
-        } else {
-          hs.remaining()
-        }
-        let exts = hs.sub_reader(ext_avail)
-        while exts.remaining() >= 4 {
-          let ext_type = exts.read_u16_be()
-          let ext_len = exts.read_u16_be().reinterpret_as_int()
-          extensions.push(ext_type)
-          if exts.remaining() < ext_len {
-            break
+          if hs.remaining() >= 1 {
+            let comp_len = hs.read_u8_int()
+            if hs.remaining() >= comp_len {
+              hs.skip(comp_len)
+            }
           }
-          let body = exts.sub_reader(ext_len)
-          if ext_type == 0x002BU && body.remaining() >= 2 {
-            let v = body.read_u16_be()
-            if v == 0x0304U {
-              effective_version = "TLS 1.3"
+          if hs.remaining() >= 2 {
+            let ext_total = hs.read_u16_be().reinterpret_as_int()
+            let ext_avail = if ext_total < hs.remaining() {
+              ext_total
+            } else {
+              hs.remaining()
+            }
+            let exts = hs.sub_reader(ext_avail)
+            while exts.remaining() >= 4 {
+              let ext_type = exts.read_u16_be()
+              let ext_len = exts.read_u16_be().reinterpret_as_int()
+              extensions.push(ext_type)
+              if exts.remaining() < ext_len {
+                break
+              }
+              let body = exts.sub_reader(ext_len)
+              match ext_type {
+                0x0000U =>
+                  // SNI extension
+                  if body.remaining() >= 5 {
+                    let _list_len = body.read_u16_be()
+                    let name_type = body.read_u8_int()
+                    let name_len = body.read_u16_be().reinterpret_as_int()
+                    if name_type == 0 && body.remaining() >= name_len {
+                      let off = body.offset()
+                      sni = Some(@bin.bytes_to_ascii_lossy(data, off, name_len))
+                    }
+                  }
+                0x000AU =>
+                  // supported_groups (elliptic curves)
+                  if body.remaining() >= 2 {
+                    let g_len = body.read_u16_be().reinterpret_as_int()
+                    let g_cnt = g_len / 2
+                    for _i = 0; _i < g_cnt; _i = _i + 1 {
+                      if body.remaining() < 2 {
+                        break
+                      }
+                      supported_groups.push(body.read_u16_be())
+                    }
+                  }
+                0x000BU =>
+                  // ec_point_formats
+                  if body.remaining() >= 1 {
+                    let f_len = body.read_u8_int()
+                    for _i = 0; _i < f_len; _i = _i + 1 {
+                      if body.remaining() < 1 {
+                        break
+                      }
+                      ec_point_formats.push(body.read_u8_int())
+                    }
+                  }
+                0x0010U =>
+                  // ALPN
+                  if body.remaining() >= 2 {
+                    let _alpn_len = body.read_u16_be()
+                    while body.remaining() >= 1 {
+                      let plen = body.read_u8_int()
+                      if body.remaining() < plen {
+                        break
+                      }
+                      let off = body.offset()
+                      alpn.push(@bin.bytes_to_ascii_lossy(data, off, plen))
+                      body.skip(plen)
+                    }
+                  }
+                0x002BU =>
+                  // supported_versions (TLS 1.3 detection)
+                  if body.remaining() >= 1 {
+                    let v_len = body.read_u8_int()
+                    let v_cnt = v_len / 2
+                    for _i = 0; _i < v_cnt; _i = _i + 1 {
+                      if body.remaining() < 2 {
+                        break
+                      }
+                      let v = body.read_u16_be()
+                      if v == 0x0304U {
+                        effective_version = "TLS 1.3"
+                      }
+                    }
+                  }
+                _ => ()
+              }
+            }
+          }
+          // Compute JA3 string & MD5 hash + JA4 fingerprint
+          let j_str = "\{client_ver},\{join_u16_filtered(cipher_suites)},\{join_u16_filtered(extensions)},\{join_u16_filtered(supported_groups)},\{join_ints(ec_point_formats)}"
+          ja3_string = Some(j_str)
+          ja3_hash = Some(@bin.md5_ascii_hex(j_str))
+          ja4_fingerprint = Some(
+            compute_ja4(effective_version, sni, cipher_suites, extensions, alpn),
+          )
+        } else if hs_type == 2 && hs.remaining() >= 38 {
+          // ServerHello
+          let srv_ver = hs.read_u16_be()
+          handshake_version = Some(srv_ver)
+          effective_version = tls_version_name(srv_ver)
+          hs.skip(32)
+          let sid_len = hs.read_u8_int()
+          if hs.remaining() >= sid_len {
+            hs.skip(sid_len)
+          }
+          if hs.remaining() >= 2 {
+            selected_cipher = Some(hs.read_u16_be())
+          }
+          if hs.remaining() >= 1 {
+            hs.skip(1) // compression method
+          }
+          if hs.remaining() >= 2 {
+            let ext_total = hs.read_u16_be().reinterpret_as_int()
+            let ext_avail = if ext_total < hs.remaining() {
+              ext_total
+            } else {
+              hs.remaining()
+            }
+            let exts = hs.sub_reader(ext_avail)
+            while exts.remaining() >= 4 {
+              let ext_type = exts.read_u16_be()
+              let ext_len = exts.read_u16_be().reinterpret_as_int()
+              extensions.push(ext_type)
+              if exts.remaining() < ext_len {
+                break
+              }
+              let body = exts.sub_reader(ext_len)
+              if ext_type == 0x002BU && body.remaining() >= 2 {
+                let v = body.read_u16_be()
+                if v == 0x0304U {
+                  effective_version = "TLS 1.3"
+                }
+              }
+            }
+          }
+        } else if hs_type == 11 && hs.remaining() >= 3 {
+          // TLS Certificate handshake message (RFC 5246 §7.4.2)
+          let total_len = hs.read_u24_be().reinterpret_as_int()
+          let list_avail = if total_len < hs.remaining() {
+            total_len
+          } else {
+            hs.remaining()
+          }
+          let list_r = hs.sub_reader(list_avail)
+          while list_r.remaining() >= 3 && certs.length() < 8 {
+            let clen = list_r.read_u24_be().reinterpret_as_int()
+            if clen <= 0 || clen > list_r.remaining() {
+              break
+            }
+            let coff = list_r.offset()
+            list_r.skip(clen)
+            let cert_res : Result[@x509.X509Certificate, @bin.ParseError] = Ok(
+              @x509.parse_x509_der(data, coff, clen),
+            ) catch {
+              e => Err(e)
+            }
+            match cert_res {
+              Ok(c) => certs.push(c)
+              Err(_) => ()
             }
           }
         }
       }
-    } else if hs_type == 11 && hs.remaining() >= 3 {
-      // TLS Certificate handshake message (RFC 5246 §7.4.2):
-      // 3-byte total certificates_length followed by sequence of (3-byte cert_len + DER X.509 cert)
-      let total_len = hs.read_u24_be().reinterpret_as_int()
-      let list_avail = if total_len < hs.remaining() {
-        total_len
-      } else {
-        hs.remaining()
-      }
-      let list_r = hs.sub_reader(list_avail)
-      while list_r.remaining() >= 3 && certs.length() < 8 {
-        let clen = list_r.read_u24_be().reinterpret_as_int()
-        if clen <= 0 || clen > list_r.remaining() {
-          break
-        }
-        let coff = list_r.offset()
-        list_r.skip(clen)
-        let cert_res : Result[@x509.X509Certificate, @bin.ParseError] = Ok(
-          @x509.parse_x509_der(data, coff, clen),
-        ) catch {
-          e => Err(e)
-        }
-        match cert_res {
-          Ok(c) => certs.push(c)
-          Err(_) => ()
-        }
-      }
+    }
+
+    // Check if another valid TLS record immediately follows in the same TCP segment
+    if r.remaining() >= 5 && looks_like_tls(data, r.offset(), r.remaining()) {
+      cur_ct = r.read_u8_int()
+      let _next_ver = r.read_u16_be()
+      cur_rec_len = r.read_u16_be().reinterpret_as_int()
+    } else {
+      break
     }
   }
+
+  // Flag deprecated protocol versions (SSL 3.0 / TLS 1.0 / TLS 1.1) or broken selected ciphers
+  let weak_ver = effective_version == "SSL 3.0" ||
+    effective_version == "TLS 1.0" ||
+    effective_version == "TLS 1.1"
+  let weak_cipher = match selected_cipher {
+    Some(c) => is_weak_cipher(c)
+    None => false
+  }
+  let is_weak_tls = weak_ver || weak_cipher
 
   {
     content_type,
@@ -567,6 +639,8 @@ pub fn parse_tls_record(
     alert_level,
     alert_description,
     certs,
+    record_count,
+    is_weak_tls,
     offset,
     length: len,
   }

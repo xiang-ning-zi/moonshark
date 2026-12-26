@@ -629,6 +629,18 @@ fn dissect_l4(
                     ("Certificate Chain", "\{tl.certs.length()} X.509 cert(s)"),
                   )
                 }
+                if tl.record_count > 1 {
+                  tfields.push(
+                    ("Coalesced Records", tl.record_count.to_string()),
+                  )
+                }
+                if tl.is_weak_tls {
+                  tfields.push(
+                    (
+                      "Security Warning", "Deprecated TLS Version or Weak Cipher",
+                    ),
+                  )
+                }
                 layers.push({
                   name: "TLS",
                   summary: tl.summary(),
@@ -638,10 +650,17 @@ fn dissect_l4(
                 })
                 for ci = 0; ci < tl.certs.length(); ci = ci + 1 {
                   let cert = tl.certs[ci]
+                  let key_desc = if cert.public_key_bits > 0 {
+                    "\{cert.public_key_algorithm} (\{cert.public_key_bits} bits)"
+                  } else {
+                    cert.public_key_algorithm
+                  }
                   let cfields : Array[(String, String)] = [
                     ("Version", "v\{cert.version}"),
                     ("Serial Number", cert.serial_hex),
                     ("Signature Algorithm", cert.signature_algorithm),
+                    ("Public Key", key_desc),
+                    ("Is CA", cert.is_ca.to_string()),
                     ("Subject DN", cert.subject_dn),
                     ("Issuer DN", cert.issuer_dn),
                     ("Not Before", cert.not_before),

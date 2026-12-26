@@ -819,6 +819,46 @@ fn extract_field(pkt : @packet.DissectedPacket, field : String) -> FieldValue {
         Some(tl) => VInt(tl.certs.length())
         None => VNone
       }
+    "tls.cert.is_ca" =>
+      match pkt.tls {
+        Some(tl) =>
+          if tl.certs.length() > 0 {
+            VBool(tl.certs[0].is_ca)
+          } else {
+            VNone
+          }
+        None => VNone
+      }
+    "tls.cert.key_bits" =>
+      match pkt.tls {
+        Some(tl) =>
+          if tl.certs.length() > 0 {
+            VInt(tl.certs[0].public_key_bits)
+          } else {
+            VNone
+          }
+        None => VNone
+      }
+    "tls.cert.key_alg" =>
+      match pkt.tls {
+        Some(tl) =>
+          if tl.certs.length() > 0 {
+            VStr(tl.certs[0].public_key_algorithm)
+          } else {
+            VNone
+          }
+        None => VNone
+      }
+    "tls.weak" =>
+      match pkt.tls {
+        Some(tl) => VBool(tl.is_weak_tls)
+        None => VNone
+      }
+    "tls.records" =>
+      match pkt.tls {
+        Some(tl) => VInt(tl.record_count)
+        None => VNone
+      }
     // DHCP fields
     "dhcp.type" =>
       match pkt.dhcp {
