@@ -129,3 +129,56 @@ pub fn export_markdown_report(
     e => "{\"ok\":false,\"error\":\{escape_json_str(e.to_string())}}"
   }
 }
+
+///|
+/// Export matched packets as RFC 4180 CSV JSON `{ "ok": true, "csv": "..." }`.
+#export_name("export_csv_report")
+pub fn export_csv_report(
+  sample_id : String,
+  hex_capture : String,
+  filter_query : String,
+) -> String {
+  try {
+    let report = if hex_capture.length() > 0 {
+      @moonshark.analyze_capture(@bin.from_hex(hex_capture), filter_query~)
+    } else {
+      @moonshark.analyze_sample(sample_id, filter_query~)
+    }
+    "{\"ok\":true,\"csv\":\{escape_json_str(@moonshark.format_csv_report(report))}}"
+  } catch {
+    e => "{\"ok\":false,\"error\":\{escape_json_str(e.to_string())}}"
+  }
+}
+
+///|
+/// Export matched packets as Mermaid `sequenceDiagram` JSON `{ "ok": true, "mermaid": "..." }`.
+#export_name("export_mermaid_sequence")
+pub fn export_mermaid_sequence(
+  sample_id : String,
+  hex_capture : String,
+  filter_query : String,
+) -> String {
+  try {
+    let report = if hex_capture.length() > 0 {
+      @moonshark.analyze_capture(@bin.from_hex(hex_capture), filter_query~)
+    } else {
+      @moonshark.analyze_sample(sample_id, filter_query~)
+    }
+    "{\"ok\":true,\"mermaid\":\{escape_json_str(@moonshark.format_mermaid_sequence(report))}}"
+  } catch {
+    e => "{\"ok\":false,\"error\":\{escape_json_str(e.to_string())}}"
+  }
+}
+
+///|
+/// Generate and analyze a single multi-thousand-packet synthetic PCAPNG capture for authentic benchmarking.
+#export_name("run_synthetic_bench_json")
+pub fn run_synthetic_bench_json(packet_count : Int32) -> String {
+  try {
+    let raw = @samples.generate_synthetic_capture(packet_count)
+    let report = @moonshark.analyze_capture(raw)
+    "{\"ok\":true,\"file_bytes\":\{raw.length()},\"packets\":\{report.total_packets},\"flows\":\{report.flows.length()},\"diagnostics\":\{report.diagnostics.length()},\"health_grade\":\{escape_json_str(report.health_grade)}}"
+  } catch {
+    e => "{\"ok\":false,\"error\":\{escape_json_str(e.to_string())}}"
+  }
+}

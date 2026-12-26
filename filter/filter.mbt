@@ -509,6 +509,9 @@ fn extract_field(pkt : @packet.DissectedPacket, field : String) -> FieldValue {
     "redis" => VBool(pkt.redis is Some(_))
     "pg" | "postgres" | "postgresql" => VBool(pkt.postgres is Some(_))
     "ssh" => VBool(pkt.ssh is Some(_))
+    "mysql" => VBool(pkt.mysql is Some(_))
+    "mqtt" => VBool(pkt.mqtt is Some(_))
+    "grpc" | "protobuf" => VBool(pkt.grpc is Some(_))
 
     // Frame fields
     "frame.number" => VInt(pkt.index)
@@ -841,6 +844,108 @@ fn extract_field(pkt : @packet.DissectedPacket, field : String) -> FieldValue {
         Some(s) => VBool(s.is_legacy_v1)
         None => VNone
       }
+    // MySQL fields
+    "mysql.type" =>
+      match pkt.mysql {
+        Some(m) => VStr(m.packet_type)
+        None => VNone
+      }
+    "mysql.query" =>
+      match pkt.mysql {
+        Some(m) =>
+          match m.query {
+            Some(q) => VStr(q)
+            None => VNone
+          }
+        None => VNone
+      }
+    "mysql.is_error" =>
+      match pkt.mysql {
+        Some(m) => VBool(m.is_error)
+        None => VNone
+      }
+    "mysql.error" =>
+      match pkt.mysql {
+        Some(m) =>
+          match m.error_message {
+            Some(em) => VStr(em)
+            None => VNone
+          }
+        None => VNone
+      }
+    "mysql.sqlstate" =>
+      match pkt.mysql {
+        Some(m) =>
+          match m.sqlstate {
+            Some(st) => VStr(st)
+            None => VNone
+          }
+        None => VNone
+      }
+    // MQTT fields
+    "mqtt.type" =>
+      match pkt.mqtt {
+        Some(m) => VStr(m.packet_type_name)
+        None => VNone
+      }
+    "mqtt.topic" =>
+      match pkt.mqtt {
+        Some(m) =>
+          match m.topic {
+            Some(t) => VStr(t)
+            None => VNone
+          }
+        None => VNone
+      }
+    "mqtt.client_id" =>
+      match pkt.mqtt {
+        Some(m) =>
+          match m.client_id {
+            Some(c) => VStr(c)
+            None => VNone
+          }
+        None => VNone
+      }
+    "mqtt.cleartext_pwd" =>
+      match pkt.mqtt {
+        Some(m) => VBool(m.has_cleartext_password)
+        None => VNone
+      }
+    // gRPC / Protobuf fields
+    "grpc.fields" =>
+      match pkt.grpc {
+        Some(g) => VInt(g.fields.length())
+        None => VNone
+      }
+    "grpc.len" =>
+      match pkt.grpc {
+        Some(g) => VInt(g.message_length)
+        None => VNone
+      }
+    // DNS high-entropy tunneling predicate & frame anomaly shorthand
+    "dns.high_entropy" =>
+      match pkt.dns {
+        Some(d) => {
+          let mut hit = false
+          for q in d.questions {
+            let sb = StringBuilder()
+            for c in q.name {
+              if c == '.' {
+                break
+              }
+              sb.write_char(c)
+            }
+            let lbl = sb.to_string()
+            if lbl.length() >= 24 && @bin.shannon_entropy_string(lbl) >= 3.5 {
+              hit = true
+            }
+          }
+          VBool(hit)
+        }
+        None => VNone
+      }
+    "frame.anomaly" =>
+      VBool(pkt.is_retransmission || pkt.is_out_of_order || pkt.is_zero_window)
     // Checksum flags
     "ip.checksum_valid" =>
       match pkt.ipv4 {

@@ -13,6 +13,8 @@ pub(all) struct AnalysisReport {
   flows : Array[@flow.TcpFlow]
   diagnostics : Array[@flow.Diagnostic]
   protocol_counts : Array[(String, Int32)]
+  health_score : Int32
+  health_grade : String
 }
 
 ///|
@@ -74,6 +76,8 @@ pub fn analyze_capture(
     flows: flow_res.flows,
     diagnostics: flow_res.diagnostics,
     protocol_counts: flow_res.protocol_counts,
+    health_score: flow_res.health_score,
+    health_grade: flow_res.health_grade,
   }
 }
 
@@ -160,6 +164,10 @@ pub fn report_to_json(report : AnalysisReport) -> String {
   write_json_str(sb, report.filter_query)
   sb.write_string(",\"filter_ast\":")
   write_json_str(sb, report.filter_ast)
+  sb.write_string(",\"health_score\":")
+  sb.write_string(report.health_score.to_string())
+  sb.write_string(",\"health_grade\":")
+  write_json_str(sb, report.health_grade)
 
   // protocol_counts
   sb.write_string(",\"protocol_counts\":[")
@@ -348,7 +356,7 @@ pub fn format_cli_report(report : AnalysisReport) -> String {
   let sb = StringBuilder()
   sb.write_string("=== MoonShark Capture Analysis (\{report.format}) ===\n")
   sb.write_string(
-    "Packets: \{report.matched_packets}/\{report.total_packets} | Bytes: \{report.total_bytes} | Duration: \{report.duration_ms} ms | TCP Flows: \{report.flows.length()}\n",
+    "Packets: \{report.matched_packets}/\{report.total_packets} | Bytes: \{report.total_bytes} | Duration: \{report.duration_ms} ms | TCP Flows: \{report.flows.length()} | Health: \{report.health_grade} (\{report.health_score}/100)\n",
   )
   if report.filter_query.length() > 0 {
     sb.write_string("Display Filter: \{report.filter_query}\n")
@@ -466,6 +474,9 @@ pub fn format_markdown_report(report : AnalysisReport) -> String {
   sb.write_string(
     "| **Automated Diagnostics** | `\{report.diagnostics.length()}` |\n",
   )
+  sb.write_string(
+    "| **Capture Health Grade** | **\{report.health_grade}** (`\{report.health_score}/100`) |\n",
+  )
   if report.filter_query.length() > 0 {
     sb.write_string(
       "| **Display Filter** | `\{md_escape_cell(report.filter_query)}` |\n",
@@ -519,6 +530,97 @@ pub fn format_markdown_report(report : AnalysisReport) -> String {
   for p in report.packets {
     sb.write_string(
       "| \{p.index} | \{p.relative_ms} | `\{p.src}` | `\{p.dst}` | **\{p.protocol}** | \{p.captured_len} | \{md_escape_cell(p.info)} |\n",
+    )
+  }
+  sb.to_string()
+}
+
+///|
+fn csv_escape(s : String) -> String {
+  let sb = StringBuilder()
+  sb.write_char('"')
+  for c in s {
+    match c {
+      '"' => sb.write_string("\"\"")
+      '\r' | '\n' => sb.write_char(' ')
+      _ => sb.write_char(c)
+    }
+  }
+  sb.write_char('"')
+  sb.to_string()
+}
+
+///|
+/// Export matched packets as RFC 4180 CSV ready for Excel, Pandas, DuckDB, or SIEM ingestion.
+pub fn format_csv_report(report : AnalysisReport) -> String {
+  let sb = StringBuilder()
+  sb.write_string(
+    "No,TimeMs,Source,Destination,Protocol,Length,FlowId,Retransmission,OutOfOrder,ZeroWindow,Info\n",
+  )
+  for p in report.packets {
+    let fid = match p.flow_id {
+      Some(id) => id.to_string()
+      None => ""
+    }
+    sb.write_string(
+      "\{p.index},\{p.relative_ms},\{csv_escape(p.src)},\{csv_escape(p.dst)},\{csv_escape(p.protocol)},\{p.captured_len},\{fid},\{p.is_retransmission},\{p.is_out_of_order},\{p.is_zero_window},\{csv_escape(p.info)}\n",
+    )
+  }
+  sb.to_string()
+}
+
+///|
+fn mermaid_sanitize(s : String) -> String {
+  let sb = StringBuilder()
+  let mut n = 0
+  for c in s {
+    if n >= 64 {
+      sb.write_string("...")
+      break
+    }
+    match c {
+      ';' | ':' | '#' | '\r' | '\n' => sb.write_char(' ')
+      _ => sb.write_char(c)
+    }
+    n += 1
+  }
+  sb.to_string()
+}
+
+///|
+/// Export matched packets (up to 50 frames) as a Mermaid `sequenceDiagram` for GitHub / Notion / Feishu Docs.
+pub fn format_mermaid_sequence(report : AnalysisReport) -> String {
+  let sb = StringBuilder()
+  sb.write_string("sequenceDiagram\n")
+  let hosts : Array[String] = []
+  let host_ids : Map[String, String] = Map([])
+  let limit = if report.packets.length() > 50 {
+    50
+  } else {
+    report.packets.length()
+  }
+  for i = 0; i < limit; i = i + 1 {
+    let p = report.packets[i]
+    for h in [p.src, p.dst] {
+      if !host_ids.contains(h) {
+        let id = "H\{hosts.length()}"
+        host_ids[h] = id
+        hosts.push(h)
+        sb.write_string("    participant \{id} as \{h}\n")
+      }
+    }
+  }
+  for i = 0; i < limit; i = i + 1 {
+    let p = report.packets[i]
+    let s_id = host_ids.get(p.src).unwrap_or("H0")
+    let d_id = host_ids.get(p.dst).unwrap_or("H0")
+    let arrow = if p.is_retransmission || p.is_out_of_order || p.is_zero_window {
+      "--x"
+    } else {
+      "->>"
+    }
+    sb.write_string(
+      "    \{s_id}\{arrow}\{d_id}: #\{p.index} [\{p.protocol}] \{mermaid_sanitize(p.info)}\n",
     )
   }
   sb.to_string()

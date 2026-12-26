@@ -17,7 +17,11 @@ pub fn export_filtered_pcapng(Bytes, String) -> (Bytes, Int32) raise
 
 pub fn format_cli_report(AnalysisReport) -> String
 
+pub fn format_csv_report(AnalysisReport) -> String
+
 pub fn format_markdown_report(AnalysisReport) -> String
+
+pub fn format_mermaid_sequence(AnalysisReport) -> String
 
 pub fn list_builtin_samples() -> Array[@samples.SampleInfo]
 
@@ -39,6 +43,8 @@ pub(all) struct AnalysisReport {
   flows : Array[@flow.TcpFlow]
   diagnostics : Array[@flow.Diagnostic]
   protocol_counts : Array[(String, Int32)]
+  health_score : Int32
+  health_grade : String
 }
 
 // Type aliases
