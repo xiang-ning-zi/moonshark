@@ -1,16 +1,16 @@
-# 🦈 MoonShark v0.5
+# 🦈 MoonShark v0.6
 
 [![MoonShark CI](https://github.com/xiang-ning-zi/moonshark/actions/workflows/stable_check.yml/badge.svg)](https://github.com/xiang-ning-zi/moonshark/actions/workflows/stable_check.yml)
-[![mooncakes.io](https://img.shields.io/badge/mooncakes.io-xiang--ning--zi%2Fmoonshark%20v0.5.0-f59e0b.svg)](https://mooncakes.io/docs/xiang-ning-zi/moonshark)
+[![mooncakes.io](https://img.shields.io/badge/mooncakes.io-xiang--ning--zi%2Fmoonshark%20v0.6.0-f59e0b.svg)](https://mooncakes.io/docs/xiang-ning-zi/moonshark)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Pure MoonBit](https://img.shields.io/badge/MoonBit-100%25%20Pure%20Core-38bdf8.svg)](https://www.moonbitlang.com/)
 
-**Pure MoonBit Packet Capture (PCAP / PCAPNG) Dissector, `tshark`-Compatible Disk-I/O CLI (`-r`/`-Y`/`-w`/`-o`), and Zero-Upload Browser Studio — Verified on 18 Unmodified Real-World `rusticata` & `tcpdump` Conformance Captures, featuring ASN.1 DER / X.509 v3 Certificate Chain Decoding, RFC 7541 HPACK Huffman HTTP/2 Decompression, RFC 791 IPv4 Fragment & HTTP Chunked Reassembly, Follow-TCP Stream Reconstruction, 22 Automated Threat & PKI Diagnostics, and an 85+ Field CIDR/Set Display Filter DSL Compiler.**
+**Pure MoonBit Packet Capture (PCAP / PCAPNG) Dissector, A/B Capture Regression Diff Engine, `tshark`-Compatible Disk-I/O CLI (`-r`/`-Y`/`-w`/`-o`/`--diff`/`--stats`), and Zero-Upload Browser Studio — Verified on 31 Unmodified Real-World `rusticata` & `tcpdump` Upstream Fixtures, featuring Coalesced TLS + X.509 v3 SPKI/CA Auditing, Flow-Level Stateful RFC 7541 HPACK HTTP/2 Decompression, VXLAN Tunnel Inspection, RFC 791 IPv4 Fragment & HTTP Chunked Reassembly, Top Talkers & RTT Percentiles, 23 Automated Threat & PKI Diagnostics, and a 90+ Field CIDR/Set Display Filter DSL Compiler.**
 
-> **Live Zero-Upload Studio v0.5**: [https://xiang-ning-zi.github.io/moonshark/](https://xiang-ning-zi.github.io/moonshark/)
+> **Live Zero-Upload Studio v0.6**: [https://xiang-ning-zi.github.io/moonshark/](https://xiang-ning-zi.github.io/moonshark/)
 > **Official Package (`mooncakes.io`)**: [https://mooncakes.io/docs/xiang-ning-zi/moonshark](https://mooncakes.io/docs/xiang-ning-zi/moonshark) (`moon add xiang-ning-zi/moonshark`)
 > **2-Minute Live Demo & Judge Q&A**: [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) | **Architecture Spec**: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | **Changelog**: [CHANGELOG.md](CHANGELOG.md)
-> **MoonBit Hackathon 2026–2027** | **20 Packages** | **232/232 Tests** (`wasm-gc` / `wasm` / `js`) | **18 Real Third-Party PCAPs** | **92.7% Library Coverage** | **33,857 pkts/sec** | **0 Warnings**
+> **MoonBit Hackathon 2026–2027** | **20 Packages** | **245/245 Tests** (`wasm-gc` / `wasm` / `js`) | **31 Real Upstream Fixtures** | **92.6% Library Coverage** | **0 Warnings**
 
 ---
 
@@ -77,11 +77,11 @@ moon test --target js
 
 | Metric | Measured Result |
 | :--- | :--- |
-| **Wasm-GC Release Binary (`cmd/main` with real disk I/O)** | **246.5 KiB** (`252,393 bytes`) — complete 20-package engine + 13 embedded captures |
+| **Wasm-GC Release Binary (`cmd/main` with real disk I/O + A/B Diff)** | **275.6 KiB** (`282,237 bytes`) — complete 20-package engine + 13 embedded captures |
 | **Browser ESM Bundle (`docs/moonshark_engine.js`)** | **Zero `node:fs` imports** — 100% client-side zero-upload execution |
 | **Single-File 2,000-Packet Stress Throughput** | **33,857 packets/sec** (`236.9 KiB` PCAPNG dissected L2–L7 & 22-detector diagnosed in **`59.1 ms`**) |
-| **Automated Test Suite** | **232 / 232 tests passing** across `wasm-gc`, `wasm`, `js`, and `wasm-gc --release` |
-| **Code Coverage (`moon coverage analyze`)** | **92.7% library & engine coverage** (`6,218 / 6,710`) |
+| **Automated Test Suite** | **245 / 245 tests passing** across `wasm-gc`, `wasm`, `js`, and `wasm-gc --release` (incl. **31 unmodified `rusticata`/`tcpdump` upstream fixtures** & **270-iter fuzzers**) |
+| **Code Coverage (`moon coverage analyze`)** | **92.6% library & engine coverage** (`6,770 / 7,312`) |
 | **Compiler Diagnostics** | **0 warnings, 0 errors** (`moon check --deny-warn`) |
 
 ---

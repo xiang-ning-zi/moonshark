@@ -2,6 +2,30 @@
 
 All notable changes to **MoonShark** are documented in this file.
 
+## [0.6.0] - 2026-12-26 (Stateful Flow, A/B Diff & 31-Fixture Conformance Edition)
+
+### Added
+- **31 Independent Real-World Upstream Conformance Fixtures (`conformance/third_party/`)**:
+  - Expanded from 18 to **27 unmodified upstream `.pcap`/`.pcapng` captures** (adding real stacked `802.1ad QinQ` VLAN, real HTTP/1.1 XML, real TCP RST, Raw IPv4 LinkType 101, VXLAN, and 4 additional `tcpdump` CVE/ASAN/heap-overflow security regression captures) **plus 3 real production X.509 DER certificates** (`IGC_A.der` French Government Root CA v3 RSA-2048 CA, `v1.der`, `ed25519.der` from `rusticata/x509-parser`) and **1 real wire TLS ClientHello** (`client_hello_dhe.bin` from `rusticata/tls-parser`).
+- **Coalesced Multi-Record TLS & Production X.509 SPKI / CA / Weak-Crypto Audit (`x509/`, `tls/`, `flow/`)**:
+  - Walks back-to-back coalesced TLS records and multi-handshake records in a single TCP segment (e.g. `ServerHello + Certificate + ServerHelloDone`).
+  - Decodes X.509 SubjectPublicKeyInfo (`RSA` exact modulus bit length, `ECDSA P-256/P-384/P-521`, `Ed25519`/`Ed448`) and `BasicConstraints` (`is_ca`).
+  - Added **Detector #23 (Deprecated TLS 1.0/1.1/SSL 3.0 or Weak RC4/3DES/NULL Cipher)** and weak RSA (<2048-bit) audit, plus `tls.cert.is_ca`, `tls.cert.key_bits`, `tls.cert.key_alg`, `tls.weak`, `tls.records` filter fields.
+- **Coalesced Multi-Frame HTTP/2 & Cross-Packet Stateful HPACK Dynamic Table Engine (`http/http2.mbt`, `flow/`)**:
+  - Parses all back-to-back coalesced HTTP/2 frames in one TCP segment (`Magic Preface + SETTINGS + HEADERS`).
+  - Runs a persistent per-direction `HpackDecoder` across packets on each TCP flow, resolving dynamic-table references (index 62+) inserted by earlier packets on the same connection (verified on RFC 7541 §C.4 multi-packet flows).
+- **Full DNS RR Decoding (SOA / URI / CAA) + RFC 7348 VXLAN Tunnel Decapsulation (`dns/`, `packet/`)**:
+  - Decodes DNS `SOA` (`mname`/`rname`/`serial`), `URI` (RFC 7553), and `CAA` (RFC 8659) answers cleanly.
+  - Decapsulates RFC 7348 VXLAN UDP/4789 tunnels (24-bit VNI + inner Ethernet/IPv4 endpoints, verified on real `tcpdump_vxlan.pcap`).
+- **A/B Capture Regression Diff Engine, Streaming Iterator & Statistical Analytics (`diff.mbt`, `flow/stats.mbt`, `cmd/main`)**:
+  - `diff_captures` / `diff_reports` computes `REGRESSION` / `IMPROVED` / `UNCHANGED` verdicts, health-score delta, newly introduced & resolved anomalies, and protocol traffic shifts.
+  - `CaptureStats` computes Top Talkers by bytes, Top L4 Service Ports, average frame size, and TCP handshake RTT percentiles (`min` / `p50` / `p95` / `max`).
+  - `for_each_packet` provides early-stop streaming packet dissection.
+  - Added CLI flags `--diff <a.pcap> <b.pcap>`, `--stats`, and `-c` / `--limit <N>`.
+- **Studio v0.6 (`docs/index.html`) & Adversarial Fuzz Hardening**:
+  - Added **5th Tab `⚖️ A/B 抓包回归对比 Diff`** and **Top Talkers + RTT Percentiles Card** in Studio v0.6.
+  - Added **170 new deterministic adversarial fuzz iterations** (ASN.1/X.509, HPACK/Huffman bitstream, IPv4 fragment offset/boundary) bringing the suite to **245 / 245 cross-target tests** (`wasm-gc`, `wasm`, `js`, `--release`) with **92.6% library coverage** (`6,770 / 7,312`) and **0 warnings**.
+
 ## [0.5.0] - 2026-12-26 (Systems Conformance & Deep Protocol Edition)
 
 ### Added
