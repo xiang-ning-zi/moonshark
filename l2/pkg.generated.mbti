@@ -1,0 +1,61 @@
+// Generated file, DON'T EDIT IT
+package "dianamichaelcruz-star/moonshark/l2"
+
+import {
+  "dianamichaelcruz-star/moonshark/bytes",
+  "dianamichaelcruz-star/moonshark/pcap",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn build_ethernet_frame(Bytes, Bytes, UInt32, Bytes) -> Bytes
+
+pub fn ethertype_name(UInt32) -> String
+
+pub fn parse_arp(Bytes, Int32, Int32) -> ArpPacket raise @bytes.ParseError
+
+pub fn parse_link_frame(Bytes, @pcap.LinkType) -> LinkFrame raise @bytes.ParseError
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct ArpPacket {
+  hw_type : UInt32
+  proto_type : UInt32
+  hw_len : Int32
+  proto_len : Int32
+  opcode : UInt32
+  sender_mac : String
+  sender_ip : String
+  target_mac : String
+  target_ip : String
+  offset : Int32
+  length : Int32
+}
+pub fn ArpPacket::opcode_name(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LinkFrame {
+  link_type : @pcap.LinkType
+  src_mac : String
+  dst_mac : String
+  vlans : Array[VlanTag]
+  ethertype : UInt32
+  header_offset : Int32
+  header_len : Int32
+  payload_offset : Int32
+  payload_len : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VlanTag {
+  tpid : UInt32
+  pcp : Int32
+  dei : Bool
+  vid : Int32
+}
+
+// Type aliases
+
+// Traits
