@@ -7,6 +7,12 @@ import {
 }
 
 // Values
+pub fn aes128_encrypt_block(Bytes, Bytes) -> Bytes
+
+pub fn aes128_gcm_decrypt(Bytes, Bytes, Bytes, Bytes, Bytes) -> Bytes?
+
+pub fn aes128_gcm_encrypt(Bytes, Bytes, Bytes, Bytes) -> (Bytes, Bytes)
+
 pub fn bytes_to_ascii_lossy(Bytes, Int32, Int32) -> String
 
 pub fn bytes_to_raw_ascii(Bytes, Int32, Int32) -> String
@@ -22,6 +28,14 @@ pub fn format_mac(Bytes, Int32) -> String
 pub fn from_hex(String) -> Bytes raise ParseError
 
 pub fn hex_byte(Byte) -> String
+
+pub fn hkdf_expand_label(Bytes, String, Bytes, Int32) -> Bytes
+
+pub fn hkdf_expand_sha256(Bytes, Bytes, Int32) -> Bytes
+
+pub fn hkdf_extract_sha256(Bytes, Bytes) -> Bytes
+
+pub fn hmac_sha256(Bytes, Bytes) -> Bytes
 
 pub fn internet_checksum(Bytes, Int32, Int32) -> UInt32
 
