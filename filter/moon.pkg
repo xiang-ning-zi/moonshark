@@ -1,9 +1,9 @@
 import {
+  "xiang-ning-zi/moonshark/bytes" @bin,
   "xiang-ning-zi/moonshark/packet",
 }
 
 import {
-  "xiang-ning-zi/moonshark/bytes" @bin,
   "xiang-ning-zi/moonshark/pcap",
   "xiang-ning-zi/moonshark/l2",
   "xiang-ning-zi/moonshark/l3",

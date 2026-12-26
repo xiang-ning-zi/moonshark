@@ -30,6 +30,7 @@ pub(all) struct AnalysisReport {
   total_bytes : Int32
   duration_ms : Double
   filter_query : String
+  filter_ast : String
   packets : Array[@packet.DissectedPacket]
   flows : Array[@flow.TcpFlow]
   diagnostics : Array[@flow.Diagnostic]

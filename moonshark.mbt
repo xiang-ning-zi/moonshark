@@ -8,6 +8,7 @@ pub(all) struct AnalysisReport {
   total_bytes : Int32
   duration_ms : Double
   filter_query : String
+  filter_ast : String
   packets : Array[@packet.DissectedPacket]
   flows : Array[@flow.TcpFlow]
   diagnostics : Array[@flow.Diagnostic]
@@ -38,7 +39,25 @@ pub fn analyze_capture(
     all_pkts.push(dp)
   }
   let flow_res = @flow.analyze_flows(all_pkts)
-  let matched = @filter.filter_packets(all_pkts, filter_query)
+  let mut has_non_ws = false
+  for c in filter_query {
+    if c != ' ' && c != '\t' && c != '\r' && c != '\n' {
+      has_non_ws = true
+      break
+    }
+  }
+  let (matched, filter_ast) = if !has_non_ws {
+    (all_pkts.copy(), "")
+  } else {
+    let ast = @filter.parse_filter(filter_query)
+    let out : Array[@packet.DissectedPacket] = []
+    for pkt in all_pkts {
+      if @filter.eval_filter(ast, pkt) {
+        out.push(pkt)
+      }
+    }
+    (out, ast.to_canonical())
+  }
   let fmt_str = match unified.format {
     ClassicPcap => "PCAP"
     PcapNg => "PCAPNG"
@@ -50,6 +69,7 @@ pub fn analyze_capture(
     total_bytes,
     duration_ms: max_rel_ms,
     filter_query,
+    filter_ast,
     packets: matched,
     flows: flow_res.flows,
     diagnostics: flow_res.diagnostics,
@@ -138,6 +158,8 @@ pub fn report_to_json(report : AnalysisReport) -> String {
   sb.write_string(report.duration_ms.to_string())
   sb.write_string(",\"filter_query\":")
   write_json_str(sb, report.filter_query)
+  sb.write_string(",\"filter_ast\":")
+  write_json_str(sb, report.filter_ast)
 
   // protocol_counts
   sb.write_string(",\"protocol_counts\":[")

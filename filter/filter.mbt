@@ -46,6 +46,55 @@ pub(all) enum Expr {
   Not(Expr)
   HasField(String)
   Compare(field~ : String, op~ : CmpOp, value~ : Literal)
+  InSet(field~ : String, values~ : Array[Literal])
+}
+
+///|
+fn CmpOp::symbol(self : CmpOp) -> String {
+  match self {
+    Eq => "=="
+    Ne => "!="
+    Gt => ">"
+    Ge => ">="
+    Lt => "<"
+    Le => "<="
+    Contains => "contains"
+    StartsWith => "startswith"
+  }
+}
+
+///|
+fn Literal::to_display(self : Literal) -> String {
+  match self {
+    Str(s) => "\"\{s}\""
+    Num(n) => n.to_string()
+    Bool(b) => b.to_string()
+  }
+}
+
+///|
+/// Render the compiled filter AST in canonical parenthesized form.
+pub fn Expr::to_canonical(self : Expr) -> String {
+  match self {
+    Or(a, b) => "(\{a.to_canonical()} || \{b.to_canonical()})"
+    And(a, b) => "(\{a.to_canonical()} && \{b.to_canonical()})"
+    Not(x) => "(!\{x.to_canonical()})"
+    HasField(f) => f
+    Compare(field~, op~, value~) =>
+      "\{field} \{op.symbol()} \{value.to_display()}"
+    InSet(field~, values~) => {
+      let sb = StringBuilder()
+      sb.write_string("\{field} in {")
+      for i = 0; i < values.length(); i = i + 1 {
+        if i > 0 {
+          sb.write_string(", ")
+        }
+        sb.write_string(values[i].to_display())
+      }
+      sb.write_char('}')
+      sb.to_string()
+    }
+  }
 }
 
 ///|
@@ -64,8 +113,12 @@ priv enum TokenKind {
   Le
   Contains
   StartsWith
+  In
   LParen
   RParen
+  LBrace
+  RBrace
+  Comma
   Eof
 }
 
@@ -121,6 +174,15 @@ fn tokenize(input : String) -> Array[Token] raise FilterError {
     } else if c == ')' {
       tokens.push({ kind: RParen, pos: start, })
       i += 1
+    } else if c == '{' {
+      tokens.push({ kind: LBrace, pos: start, })
+      i += 1
+    } else if c == '}' {
+      tokens.push({ kind: RBrace, pos: start, })
+      i += 1
+    } else if c == ',' {
+      tokens.push({ kind: Comma, pos: start, })
+      i += 1
     } else if c == '&' && i + 1 < n && chars[i + 1] == '&' {
       tokens.push({ kind: And, pos: start, })
       i += 2
@@ -171,23 +233,24 @@ fn tokenize(input : String) -> Array[Token] raise FilterError {
       }
       tokens.push({ kind: StringLit(sb.to_string()), pos: start, })
     } else if c >= '0' && c <= '9' {
-      // Could be an integer OR an IPv4 address like 192.168.1.1
+      // Could be an integer, IPv4/IPv6 address, or CIDR block like 10.12.0.0/16
       let sb = StringBuilder()
-      let mut has_dot_or_colon = false
+      let mut has_addr_char = false
       while i < n &&
             (
               (chars[i] >= '0' && chars[i] <= '9') ||
               chars[i] == '.' ||
-              chars[i] == ':'
+              chars[i] == ':' ||
+              chars[i] == '/'
             ) {
-        if chars[i] == '.' || chars[i] == ':' {
-          has_dot_or_colon = true
+        if chars[i] == '.' || chars[i] == ':' || chars[i] == '/' {
+          has_addr_char = true
         }
         sb.write_char(chars[i])
         i += 1
       }
       let raw = sb.to_string()
-      if has_dot_or_colon {
+      if has_addr_char {
         tokens.push({ kind: StringLit(raw), pos: start, })
       } else {
         let mut val = 0
@@ -210,6 +273,7 @@ fn tokenize(input : String) -> Array[Token] raise FilterError {
         "not" => Not
         "contains" => Contains
         "startswith" => StartsWith
+        "in" => In
         "eq" => Eq
         "ne" => Ne
         "gt" => Gt
@@ -308,6 +372,57 @@ fn Parser::parse_primary(self : Parser) -> Expr raise FilterError {
     }
     Ident(field) => {
       let _ = self.advance()
+      match self.peek().kind {
+        In => {
+          let _ = self.advance()
+          match self.peek().kind {
+            LBrace => {
+              let _ = self.advance()
+              let values : Array[Literal] = []
+              while true {
+                match self.peek().kind {
+                  RBrace => {
+                    let _ = self.advance()
+                    break
+                  }
+                  Comma => {
+                    let _ = self.advance()
+                    continue
+                  }
+                  Eof =>
+                    raise ParseError(
+                      pos=self.peek().pos,
+                      message="unterminated set literal; expected '}'",
+                    )
+                  _ => {
+                    let item = self.advance()
+                    let lit : Literal = match item.kind {
+                      StringLit(s) => Str(s)
+                      NumberLit(n) => Num(n)
+                      Ident("true") => Bool(true)
+                      Ident("false") => Bool(false)
+                      Ident(s) => Str(s)
+                      _ =>
+                        raise ParseError(
+                          pos=item.pos,
+                          message="expected literal inside '{...}' set",
+                        )
+                    }
+                    values.push(lit)
+                  }
+                }
+              }
+              return InSet(field~, values~)
+            }
+            _ =>
+              raise ParseError(
+                pos=self.peek().pos,
+                message="expected '{' after 'in' operator",
+              )
+          }
+        }
+        _ => ()
+      }
       let op_opt : CmpOp? = match self.peek().kind {
         Eq => Some(Eq)
         Ne => Some(Ne)
@@ -385,7 +500,9 @@ fn extract_field(pkt : @packet.DissectedPacket, field : String) -> FieldValue {
     "tcp" => VBool(pkt.tcp is Some(_))
     "udp" => VBool(pkt.udp is Some(_))
     "dns" => VBool(pkt.dns is Some(_))
+    "dhcp" => VBool(pkt.dhcp is Some(_))
     "http" => VBool(pkt.http is Some(_))
+    "http2" => VBool(pkt.http2 is Some(_))
     "ws" | "websocket" => VBool(pkt.ws is Some(_))
     "tls" => VBool(pkt.tls is Some(_))
     "quic" => VBool(pkt.quic is Some(_))
@@ -567,9 +684,86 @@ fn extract_field(pkt : @packet.DissectedPacket, field : String) -> FieldValue {
           }
         None => VNone
       }
+    "tls.ja4" =>
+      match pkt.tls {
+        Some(tl) =>
+          match tl.ja4_fingerprint {
+            Some(h) => VStr(h)
+            None => VNone
+          }
+        None => VNone
+      }
+    "tls.alert" =>
+      match pkt.tls {
+        Some(tl) =>
+          match tl.alert_description {
+            Some(d) => VStr(d)
+            None => VNone
+          }
+        None => VNone
+      }
+    "tls.alert.level" =>
+      match pkt.tls {
+        Some(tl) =>
+          match tl.alert_level {
+            Some(l) => VStr(l)
+            None => VNone
+          }
+        None => VNone
+      }
     "tls.version" =>
       match pkt.tls {
         Some(tl) => VStr(tl.effective_version)
+        None => VNone
+      }
+    // DHCP fields
+    "dhcp.type" =>
+      match pkt.dhcp {
+        Some(d) => VStr(d.message_type_name)
+        None => VNone
+      }
+    "dhcp.hostname" =>
+      match pkt.dhcp {
+        Some(d) =>
+          match d.hostname {
+            Some(h) => VStr(h)
+            None => VNone
+          }
+        None => VNone
+      }
+    // HTTP/2 fields
+    "http2.type" =>
+      match pkt.http2 {
+        Some(h2) => VStr(h2.frame_type_name)
+        None => VNone
+      }
+    "http2.stream" =>
+      match pkt.http2 {
+        Some(h2) => VInt(h2.stream_id.reinterpret_as_int())
+        None => VNone
+      }
+    "http2.error" =>
+      match pkt.http2 {
+        Some(h2) =>
+          match h2.error_name {
+            Some(e) => VStr(e)
+            None => VNone
+          }
+        None => VNone
+      }
+    // Checksum flags
+    "ip.checksum_valid" =>
+      match pkt.ipv4 {
+        Some(ip) => VBool(ip.checksum_valid)
+        None => VNone
+      }
+    "tcp.checksum_valid" =>
+      match pkt.tcp {
+        Some(t) =>
+          match t.checksum_valid {
+            Some(v) => VBool(v)
+            None => VNone
+          }
         None => VNone
       }
     _ => VNone
@@ -591,6 +785,15 @@ fn eval_int_cmp(a : Int32, op : CmpOp, b : Int32) -> Bool {
 
 ///|
 fn eval_str_cmp(a : String, op : CmpOp, b : String) -> Bool {
+  // Support IPv4 CIDR subnet matching when comparing against a "x.x.x.x/prefix" literal
+  if b.contains("/") && @bin.parse_ipv4_cidr(b) is Some(_) {
+    let in_net = @bin.ipv4_in_cidr(a, b)
+    match op {
+      Eq => return in_net
+      Ne => return !in_net
+      _ => ()
+    }
+  }
   let la = to_lower(a)
   let lb = to_lower(b)
   match op {
@@ -648,7 +851,7 @@ pub fn eval_filter(expr : Expr, pkt : @packet.DissectedPacket) -> Bool {
             Ne => {
               let mut all_ne = true
               for s in arr {
-                if to_lower(s) == to_lower(b) {
+                if eval_str_cmp(s, Eq, b) {
                   all_ne = false
                 }
               }
@@ -678,6 +881,14 @@ pub fn eval_filter(expr : Expr, pkt : @packet.DissectedPacket) -> Bool {
           }
         _ => false
       }
+    InSet(field~, values~) => {
+      for v in values {
+        if eval_filter(Compare(field~, op=Eq, value=v), pkt) {
+          return true
+        }
+      }
+      false
+    }
   }
 }
 

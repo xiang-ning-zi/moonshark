@@ -41,7 +41,9 @@ pub(all) enum Expr {
   Not(Expr)
   HasField(String)
   Compare(field~ : String, op~ : CmpOp, value~ : Literal)
+  InSet(field~ : String, values~ : Array[Literal])
 }
+pub fn Expr::to_canonical(Self) -> String
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Literal {
