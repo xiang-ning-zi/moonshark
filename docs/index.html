@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MoonShark Studio v3 — Pure MoonBit Zero-Upload PCAP/PCAPNG Analyzer</title>
+  <title>MoonShark Studio v1.0 — Pure MoonBit Zero-Upload PCAP/PCAPNG Analyzer</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -17,7 +17,26 @@
       --ok: #34d399;
       --warn: #fbbf24;
       --crit: #f87171;
+      --input-bg: #080d1a;
+      --hdr-bg: linear-gradient(135deg, #0f172a 0%, #172554 100%);
+      --svg-bg: #090e1c;
       --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    }
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --panel-2: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-2: #4f46e5;
+      --ok: #059669;
+      --warn: #d97706;
+      --crit: #dc2626;
+      --input-bg: #ffffff;
+      --hdr-bg: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      --svg-bg: #0b1224;
     }
     * { box-sizing: border-box; }
     body {
@@ -30,36 +49,51 @@
       flex-direction: column;
     }
     header {
-      background: linear-gradient(135deg, #0f172a 0%, #172554 100%);
+      background: var(--hdr-bg);
+      color: #f8fafc;
       border-bottom: 1px solid var(--border);
       padding: 12px 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 12px;
       flex-wrap: wrap;
     }
     .brand { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
-    .brand h1 { margin: 0; font-size: 19px; letter-spacing: 0.4px; }
+    .brand h1 { margin: 0; font-size: 19px; letter-spacing: 0.4px; color: #fff; }
     .pill {
       font-size: 11px;
       padding: 3px 8px;
       border-radius: 999px;
-      background: rgba(56, 189, 248, 0.16);
-      color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.4);
       font-weight: 600;
     }
     .pill-green {
-      background: rgba(52, 211, 153, 0.14);
-      color: var(--ok);
-      border-color: rgba(52, 211, 153, 0.35);
+      background: rgba(52, 211, 153, 0.16);
+      color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.4);
     }
     .pill-purple {
-      background: rgba(129, 140, 248, 0.16);
+      background: rgba(129, 140, 248, 0.2);
       color: #c7d2fe;
-      border-color: rgba(129, 140, 248, 0.38);
+      border-color: rgba(129, 140, 248, 0.45);
     }
+    .grade-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .grade-A { background: rgba(52, 211, 153, 0.2); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.5); }
+    .grade-B { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.5); }
+    .grade-C { background: rgba(251, 191, 36, 0.2); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.5); }
+    .grade-F { background: rgba(248, 113, 113, 0.22); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.55); }
     .toolbar {
       background: var(--panel);
       border-bottom: 1px solid var(--border);
@@ -68,25 +102,26 @@
       flex-direction: column;
       gap: 9px;
     }
-    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .row { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
     .sample-btn, .action-btn {
       background: var(--panel-2);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 6px 11px;
+      padding: 5px 10px;
       font-size: 12px;
       cursor: pointer;
       transition: all 0.15s;
     }
-    .sample-btn:hover, .action-btn:hover { border-color: var(--accent); color: #fff; }
+    header .action-btn { background: rgba(255, 255, 255, 0.08); color: #f1f5f9; border-color: rgba(148, 163, 184, 0.35); }
+    .sample-btn:hover, .action-btn:hover { border-color: var(--accent); }
     .sample-btn.active {
       background: rgba(56, 189, 248, 0.18);
       border-color: var(--accent);
-      color: #fff;
+      font-weight: 600;
     }
-    .btn-ok { border-color: rgba(52, 211, 153, 0.45); color: #6ee7b7; }
-    .btn-purple { border-color: rgba(129, 140, 248, 0.5); color: #c7d2fe; }
+    .btn-ok { border-color: rgba(52, 211, 153, 0.55) !important; color: #6ee7b7 !important; }
+    .btn-purple { border-color: rgba(129, 140, 248, 0.55) !important; color: #c7d2fe !important; }
     .drop-zone {
       border: 1px dashed var(--accent);
       background: rgba(56, 189, 248, 0.06);
@@ -100,11 +135,11 @@
     .filter-wrap { display: flex; gap: 8px; flex: 1; min-width: 280px; }
     .filter-input {
       flex: 1;
-      background: #080d1a;
+      background: var(--input-bg);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 8px 12px;
+      padding: 7px 12px;
       font-family: var(--mono);
       font-size: 13px;
       outline: none;
@@ -115,9 +150,9 @@
     .ast-bar {
       font-family: var(--mono);
       font-size: 11.5px;
-      color: #93c5fd;
+      color: var(--accent);
       background: rgba(56, 189, 248, 0.08);
-      border: 1px solid rgba(56, 189, 248, 0.25);
+      border: 1px solid rgba(56, 189, 248, 0.28);
       border-radius: 6px;
       padding: 4px 10px;
       display: inline-flex;
@@ -131,7 +166,7 @@
       font-size: 12px;
       color: var(--muted);
       padding: 8px 20px;
-      background: #0d1426;
+      background: var(--panel-2);
       border-bottom: 1px solid var(--border);
       align-items: center;
     }
@@ -143,7 +178,10 @@
       background: var(--bg);
       border-bottom: 1px solid var(--border);
       flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
     }
+    .tab-group { display: flex; gap: 4px; flex-wrap: wrap; }
     .tab {
       padding: 8px 14px;
       font-size: 13px;
@@ -161,6 +199,7 @@
       border-color: var(--border);
       font-weight: 600;
     }
+    .kbd-hint { font-size: 11px; color: var(--muted); font-family: var(--mono); padding-bottom: 6px; }
     main { flex: 1; padding: 14px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
     .grid-packets {
       display: grid;
@@ -193,14 +232,14 @@
     th {
       position: sticky;
       top: 0;
-      background: #141e36;
+      background: var(--panel-2);
       color: var(--muted);
       text-align: left;
       padding: 7px 10px;
       border-bottom: 1px solid var(--border);
       font-weight: 600;
     }
-    td { padding: 6px 10px; border-bottom: 1px solid rgba(37, 52, 89, 0.55); white-space: nowrap; }
+    td { padding: 6px 10px; border-bottom: 1px solid rgba(100, 116, 139, 0.2); white-space: nowrap; }
     tr.pkt-row { cursor: pointer; }
     tr.pkt-row:hover { background: rgba(56, 189, 248, 0.08); }
     tr.pkt-row.selected { background: rgba(56, 189, 248, 0.22); }
@@ -211,26 +250,29 @@
       font-size: 11px;
       font-weight: 700;
     }
-    .p-TLS { background: rgba(129, 140, 248, 0.22); color: #a5b4fc; }
-    .p-HTTP { background: rgba(52, 211, 153, 0.2); color: #6ee7b7; }
-    .p-HTTP2 { background: rgba(16, 185, 129, 0.25); color: #34d399; }
-    .p-DNS { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
-    .p-DHCP { background: rgba(232, 121, 249, 0.22); color: #f0abfc; }
-    .p-Redis { background: rgba(248, 113, 113, 0.22); color: #fca5a5; }
-    .p-PostgreSQL { background: rgba(96, 165, 250, 0.22); color: #93c5fd; }
-    .p-SSH { background: rgba(250, 204, 21, 0.22); color: #fde047; }
-    .p-TCP { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
-    .p-UDP { background: rgba(251, 191, 36, 0.18); color: #fde68a; }
-    .p-QUIC { background: rgba(244, 114, 182, 0.2); color: #f9a8d4; }
-    .p-WebSocket { background: rgba(45, 212, 191, 0.2); color: #5eead4; }
-    .p-ARP, .p-ICMP, .p-ICMPv6 { background: rgba(251, 146, 60, 0.2); color: #fdba74; }
+    .p-TLS { background: rgba(129, 140, 248, 0.22); color: #818cf8; }
+    .p-HTTP { background: rgba(52, 211, 153, 0.2); color: #10b981; }
+    .p-HTTP2 { background: rgba(16, 185, 129, 0.25); color: #059669; }
+    .p-gRPC { background: rgba(6, 182, 212, 0.22); color: #22d3ee; }
+    .p-DNS { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
+    .p-DHCP { background: rgba(232, 121, 249, 0.22); color: #d946ef; }
+    .p-Redis { background: rgba(248, 113, 113, 0.22); color: #f87171; }
+    .p-PostgreSQL { background: rgba(96, 165, 250, 0.22); color: #60a5fa; }
+    .p-MySQL { background: rgba(245, 158, 11, 0.22); color: #f59e0b; }
+    .p-MQTT { background: rgba(168, 85, 247, 0.22); color: #c084fc; }
+    .p-SSH { background: rgba(250, 204, 21, 0.22); color: #eab308; }
+    .p-TCP { background: rgba(148, 163, 184, 0.2); color: #94a3b8; }
+    .p-UDP { background: rgba(251, 191, 36, 0.18); color: #f59e0b; }
+    .p-QUIC { background: rgba(244, 114, 182, 0.2); color: #ec4899; }
+    .p-WebSocket { background: rgba(45, 212, 191, 0.2); color: #14b8a6; }
+    .p-ARP, .p-ICMP, .p-ICMPv6 { background: rgba(251, 146, 60, 0.2); color: #f97316; }
     .tag-anom {
       font-size: 10px;
       padding: 1px 5px;
       border-radius: 4px;
       margin-left: 4px;
       background: rgba(248, 113, 113, 0.22);
-      color: #fca5a5;
+      color: var(--crit);
       font-weight: 700;
     }
     .detail-split {
@@ -249,16 +291,16 @@
       .detail-split, .visual-grid { grid-template-columns: 1fr; }
     }
     .layer-box {
-      border-bottom: 1px solid rgba(37, 52, 89, 0.7);
+      border-bottom: 1px solid rgba(100, 116, 139, 0.22);
       padding: 8px 12px;
       cursor: pointer;
     }
     .layer-box:hover { background: rgba(56, 189, 248, 0.06); }
     .layer-box.active-layer { background: rgba(56, 189, 248, 0.14); border-left: 3px solid var(--accent); }
-    .layer-title { font-weight: 600; font-size: 13px; color: #f8fafc; display: flex; justify-content: space-between; }
+    .layer-title { font-weight: 600; font-size: 13px; display: flex; justify-content: space-between; }
     .layer-fields { margin-top: 6px; padding-left: 12px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
     .layer-fields div { margin: 2px 0; }
-    .layer-fields span.k { color: #93c5fd; }
+    .layer-fields span.k { color: var(--accent); }
     .hex-pane {
       padding: 10px 12px;
       font-family: var(--mono);
@@ -280,7 +322,7 @@
       display: inline-block;
       background: rgba(56, 189, 248, 0.14);
       color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.32);
+      border: 1px solid rgba(56, 189, 248, 0.35);
       border-radius: 5px;
       padding: 1px 6px;
       margin-right: 4px;
@@ -288,7 +330,7 @@
       font-family: var(--mono);
       font-size: 11px;
     }
-    .frame-chip:hover { background: rgba(56, 189, 248, 0.3); color: #fff; }
+    .frame-chip:hover { background: rgba(56, 189, 248, 0.3); }
     .sev-CRITICAL { color: var(--crit); font-weight: 700; }
     .sev-WARNING { color: var(--warn); font-weight: 700; }
     .sev-INFO { color: var(--accent); font-weight: 700; }
@@ -300,7 +342,7 @@
       gap: 8px;
     }
     .follow-box {
-      background: #080d1a;
+      background: var(--svg-bg);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 8px;
@@ -319,31 +361,31 @@
       word-break: break-all;
     }
     .turn-cli {
-      background: rgba(248, 113, 113, 0.10);
+      background: rgba(248, 113, 113, 0.12);
       border-left: 3px solid #f87171;
       color: #fecaca;
     }
     .turn-srv {
-      background: rgba(56, 189, 248, 0.10);
+      background: rgba(56, 189, 248, 0.12);
       border-left: 3px solid #38bdf8;
       color: #bae6fd;
     }
     .turn-meta {
       font-size: 10.5px;
-      color: var(--muted);
+      color: #94a3b8;
       margin-bottom: 3px;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
-    .svg-wrap { padding: 12px; overflow: auto; background: #090e1c; }
+    .svg-wrap { padding: 12px; overflow: auto; background: var(--svg-bg); }
     .ladder-row { cursor: pointer; }
-    .ladder-row:hover rect.row-bg { fill: rgba(56, 189, 248, 0.10); }
+    .ladder-row:hover rect.row-bg { fill: rgba(56, 189, 248, 0.12); }
     .topo-node { cursor: pointer; }
     .topo-node:hover circle { stroke-width: 3; filter: brightness(1.2); }
     .bar-row { margin-bottom: 10px; }
     .bar-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; font-family: var(--mono); }
-    .bar-track { height: 10px; background: #0b1224; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .bar-track { height: 10px; background: var(--input-bg); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
     .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s; }
     .bench-box {
       padding: 12px;
@@ -355,11 +397,11 @@
     }
     .bench-result {
       font-family: var(--mono);
-      background: #080d1a;
+      background: var(--svg-bg);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 10px;
-      color: var(--ok);
+      color: #34d399;
       font-size: 12px;
       line-height: 1.6;
       white-space: pre-wrap;
@@ -370,7 +412,7 @@
       bottom: 20px;
       background: #172554;
       color: #e0f2fe;
-      border: 1px solid var(--accent);
+      border: 1px solid #38bdf8;
       border-radius: 8px;
       padding: 10px 14px;
       font-size: 12.5px;
@@ -383,15 +425,18 @@
 <body>
   <header>
     <div class="brand">
-      <h1>🦈 MoonShark Studio v3</h1>
+      <h1>🦈 MoonShark Studio v1.0</h1>
       <span class="pill">100% Pure MoonBit · Zero FFI</span>
-      <span class="pill pill-green">Zero-Upload Client-Side</span>
-      <span class="pill pill-purple">L2–L7 · Redis/PG/SSH · JA3/JA4 · CIDR DSL</span>
+      <span class="pill pill-green">20 Threat-Intel Detectors · 214 Tests</span>
+      <span class="pill pill-purple">L2–L7 · DB · IoT · gRPC · JA4</span>
     </div>
     <div class="row">
-      <button class="action-btn btn-ok" id="exportFilteredBtn" title="tshark -Y 过滤切包导出为新 .pcapng">✂ 导出过滤后 .pcapng</button>
-      <button class="action-btn btn-purple" id="exportMdBtn" title="导出并复制 Markdown 排障报告">📝 导出 Markdown 报告</button>
-      <button class="action-btn" id="downloadPcapBtn">⬇ 原始抓包</button>
+      <button class="action-btn btn-ok" id="exportFilteredBtn" title="tshark -Y 过滤切包导出为新 .pcapng">✂ 切包 .pcapng</button>
+      <button class="action-btn btn-purple" id="exportMdBtn" title="导出并复制 Markdown 故障报告">📝 Markdown</button>
+      <button class="action-btn" id="exportCsvBtn" title="导出 RFC 4180 CSV 表格">📊 CSV</button>
+      <button class="action-btn" id="exportMermaidBtn" title="复制 Mermaid 时序图">🧜 Mermaid</button>
+      <button class="action-btn" id="downloadPcapBtn">⬇ 原包</button>
+      <button class="action-btn" id="themeToggleBtn" title="切换暗色/亮色主题">🌓</button>
       <a class="action-btn" style="text-decoration:none" href="https://mooncakes.io/docs/xiang-ning-zi/moonshark" target="_blank">mooncakes.io ↗</a>
       <a class="action-btn" style="text-decoration:none" href="https://github.com/xiang-ning-zi/moonshark" target="_blank">GitHub ↗</a>
     </div>
@@ -399,7 +444,7 @@
 
   <section class="toolbar">
     <div class="row" id="sampleButtons">
-      <span style="font-size:12px;color:var(--muted)">内置真实故障样例（9套）：</span>
+      <span style="font-size:12px;color:var(--muted)">内置 12 套实战故障与攻防抓包：</span>
     </div>
     <div class="row">
       <label class="drop-zone" id="dropZone">
@@ -410,7 +455,7 @@
         <input
           id="filterInput"
           class="filter-input"
-          placeholder='Wireshark 过滤表达式：如 ip.addr == 10.40.0.0/16 && (redis.is_error || pg.sqlstate == "40P01")'
+          placeholder='按 / 快速聚焦 · 70+ 字段：如 dns.high_entropy || mysql.is_error || mqtt.cleartext_pwd || grpc'
         />
         <button class="action-btn" id="applyFilterBtn">应用过滤</button>
         <button class="action-btn" id="clearFilterBtn">清除</button>
@@ -418,31 +463,34 @@
     </div>
     <div class="row" style="font-size:11.5px;color:var(--muted)">
       <span>快捷过滤：</span>
-      <button class="sample-btn quick-f" data-q='redis.is_error || pg.is_error'>Redis / PG 故障</button>
-      <button class="sample-btn quick-f" data-q="ssh || ipv6">SSH / IPv6 审计</button>
+      <button class="sample-btn quick-f" data-q="dns.high_entropy || mqtt.cleartext_pwd || ssh.legacy">安全威胁</button>
+      <button class="sample-btn quick-f" data-q="redis.is_error || pg.is_error || mysql.is_error">三大数据库报错</button>
+      <button class="sample-btn quick-f" data-q="grpc || http2">gRPC / HTTP/2</button>
       <button class="sample-btn quick-f" data-q="ip.addr == 10.12.0.0/16 && tcp.port in {80, 443}">CIDR + 集合 in</button>
-      <button class="sample-btn quick-f" data-q="tcp.retrans || tcp.zero_window || tcp.flags.rst">TCP 异常</button>
+      <button class="sample-btn quick-f" data-q="frame.anomaly == true || tcp.flags.rst">TCP 异常</button>
       <button class="sample-btn quick-f" data-q='tls.ja4 startswith "t13d" || tls.alert'>TLS JA4 / 告警</button>
-      <button class="sample-btn quick-f" data-q='dhcp || http2.type in {"SETTINGS", "GOAWAY"}'>DHCP / HTTP/2</button>
       <span id="filterErr" class="filter-err"></span>
       <span id="filterAstBadge" class="ast-bar hidden"></span>
     </div>
   </section>
 
-  <div class="stats-bar" id="statsBar">正在加载纯 MoonBit v0.3.0 解析引擎...</div>
+  <div class="stats-bar" id="statsBar">正在加载纯 MoonBit v1.0.0 解析引擎...</div>
 
   <div class="tabs">
-    <div class="tab active" data-tab="packets">📦 分包与字节级解析</div>
-    <div class="tab" data-tab="visual">📊 时序图 · 网络拓扑 · 基准压测</div>
-    <div class="tab" data-tab="diagnostics">🚨 自动故障诊断 (<span id="diagBadge">0</span>)</div>
-    <div class="tab" data-tab="flows">🔀 Follow TCP Stream 红蓝流重组 (<span id="flowBadge">0</span>)</div>
+    <div class="tab-group">
+      <div class="tab active" data-tab="packets">📦 分包与字节级解析</div>
+      <div class="tab" data-tab="visual">📊 时序图 · 拓扑图 · 流量曲线 · 压测</div>
+      <div class="tab" data-tab="diagnostics">🚨 20类威胁与故障诊断 (<span id="diagBadge">0</span>)</div>
+      <div class="tab" data-tab="flows">🔀 Follow TCP Stream 红蓝流重组 (<span id="flowBadge">0</span>)</div>
+    </div>
+    <div class="kbd-hint">快捷键：↑/↓ 切包 · / 过滤 · Esc 清空</div>
   </div>
 
   <main>
     <section id="tab-packets" class="grid-packets">
       <div class="card">
         <div class="card-hdr">
-          <span>Packet List（点击任意数据包查看协议树与高亮 Hex）</span>
+          <span>Packet List（点击或按 ↑/↓ 浏览，查看协议树与高亮 Hex）</span>
           <span id="parseTimeMs"></span>
         </div>
         <div class="table-scroll">
@@ -486,7 +534,7 @@
         <div class="card">
           <div class="card-hdr">
             <span>Interactive Packet Sequence Ladder Diagram（点击箭头直达帧字节详情）</span>
-            <span style="font-size:11px;color:var(--accent)">红虚线 = 异常帧</span>
+            <span style="font-size:11px;color:var(--accent)">红虚线 = 异常/威胁帧</span>
           </div>
           <div class="svg-wrap" id="sequenceSvgWrap"></div>
         </div>
@@ -500,14 +548,18 @@
       </div>
       <div style="display:flex;flex-direction:column;gap:14px">
         <div class="card">
+          <div class="card-hdr"><span>📈 Packet Byte-Volume Timeline Sparkline</span></div>
+          <div class="svg-wrap" id="timelineSvgWrap"></div>
+        </div>
+        <div class="card">
           <div class="card-hdr"><span>Protocol Distribution Breakdown</span></div>
           <div style="padding:14px" id="protoBars"></div>
         </div>
         <div class="card">
-          <div class="card-hdr"><span>⚡ Live In-Browser MoonBit Benchmark</span></div>
+          <div class="card-hdr"><span>⚡ Live Single-Capture Multi-Thousand-Packet Benchmark</span></div>
           <div class="bench-box">
-            <div>直接在当前浏览器中反复调用纯 MoonBit v0.3.0 解析引擎，对 5,000 个真实封装数据包执行完整 L2–L7 解码、TCP 流重组与 15 类异常诊断：</div>
-            <button class="action-btn btn-ok" id="runBenchBtn" style="align-self:flex-start">▶ 运行 5,000 包吞吐量实测</button>
+            <div>直接在浏览器端用纯 MoonBit 引擎动态生成**单个包含 2,000 个真实混合协议数据包（DNS/HTTP/Redis/PostgreSQL/gRPC）的 PCAPNG 文件**，执行一次完整全栈解码 + 流重组 + 20 类安全诊断：</div>
+            <button class="action-btn btn-ok" id="runBenchBtn" style="align-self:flex-start;color:var(--ok) !important">▶ 运行单文件 2,000 包全栈压测</button>
             <div id="benchResult" class="bench-result hidden"></div>
           </div>
         </div>
@@ -515,7 +567,7 @@
     </section>
 
     <section id="tab-diagnostics" class="card hidden">
-      <div class="card-hdr"><span>Automated Network, Database & Security Diagnostics（15 Detectors · 点击帧号直达）</span></div>
+      <div class="card-hdr"><span>Automated Network, Database, IoT & Threat-Intel Diagnostics（20 Detectors · 点击帧号直达）</span></div>
       <div class="table-scroll" id="diagList"></div>
     </section>
 
@@ -537,13 +589,16 @@
       get_sample_hex,
       export_filtered_pcapng_hex,
       export_markdown_report,
+      export_csv_report,
+      export_mermaid_sequence,
+      run_synthetic_bench_json,
     } from "./moonshark_engine.js";
 
-    let currentSource = { kind: "sample", id: "incident_http_502", hex: "" };
+    let currentSource = { kind: "sample", id: "security_pentest_exfil", hex: "" };
     let currentReport = null;
     let selectedPktIndex = 0;
     let selectedLayerIdx = 1;
-    const flowDisplayMode = new Map(); // flow_id -> "ascii" | "hex"
+    const flowDisplayMode = new Map();
 
     const sampleButtonsEl = document.getElementById("sampleButtons");
     const filterInput = document.getElementById("filterInput");
@@ -557,6 +612,7 @@
     const flowList = document.getElementById("flowList");
     const sequenceSvgWrap = document.getElementById("sequenceSvgWrap");
     const topologySvgWrap = document.getElementById("topologySvgWrap");
+    const timelineSvgWrap = document.getElementById("timelineSvgWrap");
     const protoBars = document.getElementById("protoBars");
     const toastEl = document.getElementById("toast");
 
@@ -564,10 +620,13 @@
       TLS: "#818cf8",
       HTTP: "#34d399",
       HTTP2: "#10b981",
+      gRPC: "#22d3ee",
       DNS: "#38bdf8",
       DHCP: "#e879f9",
       Redis: "#f87171",
       PostgreSQL: "#60a5fa",
+      MySQL: "#f59e0b",
+      MQTT: "#c084fc",
       SSH: "#facc15",
       TCP: "#94a3b8",
       UDP: "#fbbf24",
@@ -673,18 +732,27 @@
       return set;
     }
 
+    function gradeClass(g) {
+      if (g === "A+" || g === "A") return "grade-A";
+      if (g === "B") return "grade-B";
+      if (g === "C") return "grade-C";
+      return "grade-F";
+    }
+
     function renderAll() {
       const r = currentReport;
       if (!r) return;
       const protos = r.protocol_counts.map((x) => `${x.protocol}:${x.count}`).join(" · ");
+      const gCls = gradeClass(r.health_grade || "A+");
       statsBar.innerHTML = `
+        <span class="grade-badge ${gCls}">健康评级 ${esc(r.health_grade)} (${r.health_score}/100)</span>
         <span>格式：<strong>${esc(r.format)}</strong></span>
         <span>匹配包：<strong>${r.matched_packets} / ${r.total_packets}</strong></span>
         <span>总字节：<strong>${r.total_bytes} B</strong></span>
         <span>跨度：<strong>${r.duration_ms.toFixed(2)} ms</strong></span>
         <span>TCP 流：<strong>${r.flows.length}</strong></span>
-        <span>诊断告警：<strong>${r.diagnostics.length}</strong></span>
-        <span>协议分布：<strong>${esc(protos)}</strong></span>
+        <span>告警：<strong>${r.diagnostics.length}</strong></span>
+        <span>协议：<strong>${esc(protos)}</strong></span>
       `;
       document.getElementById("diagBadge").textContent = r.diagnostics.length;
       document.getElementById("flowBadge").textContent = r.flows.length;
@@ -720,6 +788,7 @@
       renderPacketDetail();
       renderSequenceDiagram();
       renderTopologyGraph();
+      renderTimelineSparkline();
       renderProtoBars();
       renderDiagnostics();
       renderFlows();
@@ -787,7 +856,7 @@
     function renderSequenceDiagram() {
       const pkts = currentReport.packets.slice(0, 60);
       if (pkts.length === 0) {
-        sequenceSvgWrap.innerHTML = '<div style="padding:16px;color:var(--muted)">当前过滤条件下无数据包可绘制时序图。</div>';
+        sequenceSvgWrap.innerHTML = '<div style="padding:16px;color:#94a3b8">当前过滤条件下无数据包可绘制时序图。</div>';
         return;
       }
       const anomFrames = getAnomalousFrameSet();
@@ -802,9 +871,7 @@
         }
       }
       const colW = Math.max(175, Math.min(235, 760 / Math.max(hosts.length, 2)));
-      const leftPad = 88;
-      const topPad = 48;
-      const rowH = 38;
+      const leftPad = 88, topPad = 48, rowH = 38;
       const width = leftPad + hosts.length * colW + 40;
       const height = topPad + pkts.length * rowH + 28;
       const hostX = (h) => leftPad + hostIdx.get(h) * colW + colW * 0.5;
@@ -828,8 +895,7 @@
 
       pkts.forEach((p, i) => {
         const y = topPad + i * rowH + 18;
-        const x1 = hostX(p.src);
-        const x2 = hostX(p.dst);
+        const x1 = hostX(p.src), x2 = hostX(p.dst);
         const isAnom = p.is_retransmission || p.is_out_of_order || p.is_zero_window || anomFrames.has(p.index);
         const color = isAnom ? "#f87171" : (PROTO_COLORS[p.protocol] || "#38bdf8");
         const shortInfo = p.info.length > 44 ? p.info.slice(0, 43) + "…" : p.info;
@@ -843,12 +909,10 @@
         } else {
           const dash = isAnom ? 'stroke-dasharray="5 3"' : "";
           svg += `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${color}" stroke-width="2" ${dash} marker-end="url(#${isAnom ? "arr-anom" : "arr-ok"})" />`;
-          const midX = (x1 + x2) / 2;
-          svg += `<text x="${midX}" y="${y - 5}" text-anchor="middle" fill="${color}" font-size="11" font-weight="600">${esc(`[${p.protocol}] ${shortInfo}`)}</text>`;
+          svg += `<text x="${(x1 + x2) / 2}" y="${y - 5}" text-anchor="middle" fill="${color}" font-size="11" font-weight="600">${esc(`[${p.protocol}] ${shortInfo}`)}</text>`;
         }
         svg += `</g>`;
       });
-
       svg += `</svg>`;
       sequenceSvgWrap.innerHTML = svg;
       sequenceSvgWrap.querySelectorAll(".ladder-row").forEach((g) => {
@@ -859,7 +923,7 @@
     function renderTopologyGraph() {
       const pkts = currentReport.packets;
       if (pkts.length === 0) {
-        topologySvgWrap.innerHTML = '<div style="padding:16px;color:var(--muted)">无主机通信拓扑数据。</div>';
+        topologySvgWrap.innerHTML = '<div style="padding:16px;color:#94a3b8">无主机通信拓扑数据。</div>';
         return;
       }
       const anomFrames = getAnomalousFrameSet();
@@ -880,25 +944,21 @@
         e.protos.add(p.protocol);
         if (isAnom) e.anom = true;
       }
-
       const nodes = [...nodeStats.keys()];
-      const W = 720, H = 310, cx = W / 2, cy = H / 2;
+      const W = 720, H = 300, cx = W / 2, cy = H / 2;
       const rx = Math.min(250, 90 + nodes.length * 26);
-      const ry = Math.min(108, 65 + nodes.length * 9);
+      const ry = Math.min(104, 62 + nodes.length * 9);
       const pos = new Map();
       nodes.forEach((h, i) => {
-        if (nodes.length === 1) {
-          pos.set(h, { x: cx, y: cy });
-        } else if (nodes.length === 2) {
-          pos.set(h, { x: i === 0 ? cx - 180 : cx + 180, y: cy });
-        } else {
+        if (nodes.length === 1) pos.set(h, { x: cx, y: cy });
+        else if (nodes.length === 2) pos.set(h, { x: i === 0 ? cx - 180 : cx + 180, y: cy });
+        else {
           const angle = (i / nodes.length) * Math.PI * 2 - Math.PI / 2;
           pos.set(h, { x: cx + Math.cos(angle) * rx, y: cy + Math.sin(angle) * ry });
         }
       });
 
       let svg = `<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="font-family:var(--mono)">`;
-      // Edges
       for (const e of edgeMap.values()) {
         const p1 = pos.get(e.a), p2 = pos.get(e.b);
         const color = e.anom ? "#f87171" : "#38bdf8";
@@ -907,13 +967,11 @@
         svg += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${color}" stroke-opacity="0.72" stroke-width="${sw}" ${dash} />`;
         const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
         const lbl = `${[...e.protos].slice(0, 3).join("/")} (${e.count})`;
-        svg += `<rect x="${mx - 52}" y="${my - 10}" width="104" height="17" rx="4" fill="#0d1426" stroke="${color}" stroke-opacity="0.4" />`;
+        svg += `<rect x="${mx - 54}" y="${my - 10}" width="108" height="17" rx="4" fill="#0d1426" stroke="${color}" stroke-opacity="0.4" />`;
         svg += `<text x="${mx}" y="${my + 2}" text-anchor="middle" fill="${color}" font-size="10">${esc(lbl)}</text>`;
       }
-      // Nodes
       for (const h of nodes) {
-        const p = pos.get(h);
-        const st = nodeStats.get(h);
+        const p = pos.get(h), st = nodeStats.get(h);
         const stroke = st.anom ? "#f87171" : "#34d399";
         const fill = st.anom ? "#2a121b" : "#11223a";
         const shortH = h.length > 18 ? h.slice(0, 17) + "…" : h;
@@ -934,6 +992,38 @@
           runAnalysis();
           showToast(`已按主机过滤：ip.addr == ${host}`);
         };
+      });
+    }
+
+    function renderTimelineSparkline() {
+      const pkts = currentReport.packets;
+      if (pkts.length === 0) {
+        timelineSvgWrap.innerHTML = '<div style="padding:10px;color:#94a3b8">无数据包</div>';
+        return;
+      }
+      const anomFrames = getAnomalousFrameSet();
+      const W = 420, H = 128, padL = 34, padR = 12, padT = 14, padB = 22;
+      const maxBytes = Math.max(64, ...pkts.map((p) => p.captured_len));
+      const bw = Math.max(4, Math.min(22, (W - padL - padR) / pkts.length - 2));
+      const step = (W - padL - padR) / pkts.length;
+      let svg = `<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="font-family:var(--mono)">`;
+      svg += `<line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#334155" />`;
+      svg += `<text x="4" y="${padT + 6}" fill="#94a3b8" font-size="9.5">${maxBytes}B</text>`;
+      svg += `<text x="4" y="${H - padB}" fill="#94a3b8" font-size="9.5">0B</text>`;
+      pkts.forEach((p, i) => {
+        const bh = Math.max(4, ((p.captured_len / maxBytes) * (H - padT - padB)));
+        const x = padL + i * step + (step - bw) / 2;
+        const y = H - padB - bh;
+        const isAnom = p.is_retransmission || p.is_out_of_order || p.is_zero_window || anomFrames.has(p.index);
+        const col = isAnom ? "#f87171" : (PROTO_COLORS[p.protocol] || "#38bdf8");
+        svg += `<rect class="ladder-row" data-fno="${p.index}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${col}"><title>#${p.index} ${p.protocol} ${p.captured_len}B (+${p.relative_ms.toFixed(1)}ms)</title></rect>`;
+      });
+      svg += `<text x="${padL}" y="${H - 5}" fill="#94a3b8" font-size="9.5">Frame #${pkts[0].index}</text>`;
+      svg += `<text x="${W - padR}" y="${H - 5}" text-anchor="end" fill="#94a3b8" font-size="9.5">Frame #${pkts[pkts.length - 1].index} (${currentReport.duration_ms.toFixed(1)}ms)</text>`;
+      svg += `</svg>`;
+      timelineSvgWrap.innerHTML = svg;
+      timelineSvgWrap.querySelectorAll(".ladder-row").forEach((r) => {
+        r.onclick = () => jumpToFrameNumber(Number(r.dataset.fno));
       });
     }
 
@@ -958,7 +1048,7 @@
     function renderDiagnostics() {
       const diags = currentReport.diagnostics;
       if (diags.length === 0) {
-        diagList.innerHTML = '<div style="padding:16px;color:var(--ok)">✅ 未检测到网络或数据库异常，当前抓包健康！</div>';
+        diagList.innerHTML = '<div style="padding:16px;color:var(--ok)">✅ 健康评级 A+ (100/100) — 未检测到任何网络、数据库或安全威胁！</div>';
         return;
       }
       diagList.innerHTML = diags
@@ -987,7 +1077,7 @@
           const mode = flowDisplayMode.get(f.id) || "ascii";
           const turns = f.stream_turns || [];
           const turnsHtml = turns.length === 0
-            ? '<div style="color:var(--muted);font-size:12px;padding:6px">该连接仅含握手/控制包，无应用层载荷数据。</div>'
+            ? '<div style="color:#94a3b8;font-size:12px;padding:6px">该连接仅含握手/控制包，无应用层载荷数据。</div>'
             : turns.map((t) => `
                 <div class="turn-row ${t.is_client ? "turn-cli" : "turn-srv"}">
                   <div class="turn-meta">
@@ -1009,8 +1099,8 @@
             </div>
             <div style="font-size:12px;color:var(--muted)">
               C→S: ${f.client_bytes}B · S→C: ${f.server_bytes}B · Retrans: ${f.retransmissions} · OOO: ${f.out_of_order} · ZeroWin: ${f.zero_windows} · RST: ${f.rst_count}
-              ${f.sni ? ` · SNI: <strong style="color:#a5b4fc">${esc(f.sni)}</strong>` : ""}
-              ${f.http_host ? ` · Host: <strong style="color:#6ee7b7">${esc(f.http_host)}</strong>` : ""}
+              ${f.sni ? ` · SNI: <strong style="color:#818cf8">${esc(f.sni)}</strong>` : ""}
+              ${f.http_host ? ` · Host: <strong style="color:#10b981">${esc(f.http_host)}</strong>` : ""}
             </div>
             <div class="follow-box">${turnsHtml}</div>
           </div>`;
@@ -1033,83 +1123,108 @@
           const transcript = (f.stream_turns || [])
             .map((t) => `[${t.is_client ? "C->S" : "S->C"} Frame #${t.packet_index}]\n${t.text}`)
             .join("\n\n");
-          try {
-            await navigator.clipboard.writeText(transcript);
-            showToast(`已复制 Flow #${f.id} 完整对话流！`);
-          } catch (_) {
-            showToast("复制失败，请手动选中复制");
-          }
+          try { await navigator.clipboard.writeText(transcript); showToast(`已复制 Flow #${f.id} 完整对话流！`); }
+          catch (_) { showToast("复制失败，请手动复制"); }
         };
       });
     }
 
-    // Export filtered PCAPNG (tshark -Y ... -w out.pcapng in browser)
+    // Export buttons
+    function srcArgs() {
+      return [
+        currentSource.kind === "sample" ? currentSource.id : "",
+        currentSource.kind === "file" ? currentSource.hex : "",
+        filterInput.value.trim(),
+      ];
+    }
+
     document.getElementById("exportFilteredBtn").onclick = () => {
-      const q = filterInput.value.trim();
-      const sid = currentSource.kind === "sample" ? currentSource.id : "";
-      const hex = currentSource.kind === "file" ? currentSource.hex : "";
+      const [sid, hex, q] = srcArgs();
       const res = JSON.parse(export_filtered_pcapng_hex(sid, hex, q));
-      if (!res.ok) {
-        showToast("切包导出失败：" + res.error);
-        return;
-      }
+      if (!res.ok) return showToast("切包导出失败：" + res.error);
       const blob = new Blob([hexToBytes(res.hex)], { type: "application/octet-stream" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = `${currentSource.id}_filtered_${res.matched}pkts.pcapng`;
       a.click();
-      showToast(`✅ 已导出过滤后的 .pcapng（共 ${res.matched} 个匹配数据包）`);
+      showToast(`✅ 已切包导出 .pcapng（共 ${res.matched} 个匹配数据包）`);
     };
 
-    // Export Markdown incident report
     document.getElementById("exportMdBtn").onclick = async () => {
-      const q = filterInput.value.trim();
-      const sid = currentSource.kind === "sample" ? currentSource.id : "";
-      const hex = currentSource.kind === "file" ? currentSource.hex : "";
+      const [sid, hex, q] = srcArgs();
       const res = JSON.parse(export_markdown_report(sid, hex, q));
-      if (!res.ok) {
-        showToast("报告导出失败：" + res.error);
-        return;
-      }
+      if (!res.ok) return showToast("报告导出失败：" + res.error);
       const blob = new Blob([res.markdown], { type: "text/markdown;charset=utf-8" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = `${currentSource.id}_incident_report.md`;
       a.click();
       try { await navigator.clipboard.writeText(res.markdown); } catch (_) {}
-      showToast("✅ 已下载 Markdown 排障报告并同步复制到剪贴板！");
+      showToast("✅ 已下载 Markdown 排障报告并复制到剪贴板！");
     };
 
-    // Live 5,000-packet browser benchmark
+    document.getElementById("exportCsvBtn").onclick = () => {
+      const [sid, hex, q] = srcArgs();
+      const res = JSON.parse(export_csv_report(sid, hex, q));
+      if (!res.ok) return showToast("CSV 导出失败：" + res.error);
+      const blob = new Blob([res.csv], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${currentSource.id}_packets.csv`;
+      a.click();
+      showToast("✅ 已导出 RFC 4180 CSV 数据包表！");
+    };
+
+    document.getElementById("exportMermaidBtn").onclick = async () => {
+      const [sid, hex, q] = srcArgs();
+      const res = JSON.parse(export_mermaid_sequence(sid, hex, q));
+      if (!res.ok) return showToast("Mermaid 导出失败：" + res.error);
+      try { await navigator.clipboard.writeText(res.mermaid); showToast("✅ 已复制 Mermaid 时序图，可直接粘贴到 GitHub / 飞书文档！"); }
+      catch (_) {
+        const blob = new Blob([res.mermaid], { type: "text/plain;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `${currentSource.id}_sequence.mmd`;
+        a.click();
+        showToast("✅ 已下载 Mermaid 时序图文件 (.mmd)");
+      }
+    };
+
+    // Theme toggle
+    document.getElementById("themeToggleBtn").onclick = () => {
+      const html = document.documentElement;
+      const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      html.setAttribute("data-theme", next);
+      showToast(next === "light" ? "已切换亮色主题" : "已切换暗色主题");
+    };
+
+    // Single-file 2,000-packet stress benchmark
     document.getElementById("runBenchBtn").onclick = () => {
       const box = document.getElementById("benchResult");
       box.classList.remove("hidden");
-      box.textContent = "正在运行 5,000 包基准测试...";
+      box.textContent = "正在生成并全栈解析单个 2,000 包混合协议 PCAPNG 文件...";
       setTimeout(() => {
-        const hex = get_sample_hex("incident_http_502");
-        const runs = 500;
         const t0 = performance.now();
-        let totalPkts = 0;
-        let totalDiags = 0;
-        for (let i = 0; i < runs; i++) {
-          const r = JSON.parse(analyze_hex_json(hex, "")).report;
-          totalPkts += r.total_packets;
-          totalDiags += r.diagnostics.length;
-        }
+        const res = JSON.parse(run_synthetic_bench_json(2000));
         const ms = performance.now() - t0;
-        const pps = Math.round((totalPkts / ms) * 1000);
+        if (!res.ok) {
+          box.textContent = "基准失败：" + res.error;
+          return;
+        }
+        const pps = Math.round((res.packets / ms) * 1000);
+        const mbps = ((res.file_bytes / (1024 * 1024)) / (ms / 1000)).toFixed(2);
         box.textContent =
-          `✅ 完成！共全栈解析 + 重组 + 15 类诊断 ${totalPkts.toLocaleString()} 个数据包（检出 ${totalDiags.toLocaleString()} 条异常）\n` +
-          `⏱ 总耗时：${ms.toFixed(1)} ms  |  单次 10-pkt PCAPNG：${(ms / runs).toFixed(3)} ms\n` +
-          `🚀 纯 MoonBit 浏览器端实测吞吐：${pps.toLocaleString()} packets/sec（含完整 JSON 序列化）`;
+          `✅ 完成！单文件 PCAPNG (${(res.file_bytes / 1024).toFixed(1)} KiB) 含 ${res.packets.toLocaleString()} 个混合协议数据包\n` +
+          `⏱ 生成 + 全栈 L2–L7 解码 + TCP 重组 + 20 类安全诊断总耗时：${ms.toFixed(1)} ms\n` +
+          `🚀 实测端到端吞吐：${pps.toLocaleString()} packets/sec  (${mbps} MiB/s) | 健康评级：${res.health_grade}`;
       }, 20);
     };
 
-    // Populate built-in samples
+    // Populate built-in 12 samples
     const samples = JSON.parse(list_samples_json());
-    samples.forEach((s, idx) => {
+    samples.forEach((s) => {
       const btn = document.createElement("button");
-      btn.className = "sample-btn" + (idx === 0 ? " active" : "");
+      btn.className = "sample-btn" + (s.id === currentSource.id ? " active" : "");
       btn.textContent = `${s.format} · ${s.id}`;
       btn.title = s.description;
       btn.onclick = () => {
@@ -1138,6 +1253,32 @@
       if (e.key === "Enter") runAnalysis();
     });
 
+    // Keyboard shortcuts (Wireshark muscle memory)
+    document.addEventListener("keydown", (e) => {
+      if (document.activeElement === filterInput) {
+        if (e.key === "Escape") {
+          filterInput.value = "";
+          filterInput.blur();
+          runAnalysis();
+        }
+        return;
+      }
+      if (e.key === "/") {
+        e.preventDefault();
+        filterInput.focus();
+      } else if (e.key === "ArrowDown" && currentReport && currentReport.packets.length > 0) {
+        e.preventDefault();
+        selectedPktIndex = Math.min(currentReport.packets.length - 1, selectedPktIndex + 1);
+        selectedLayerIdx = Math.max(0, currentReport.packets[selectedPktIndex].layers.length - 1);
+        renderAll();
+      } else if (e.key === "ArrowUp" && currentReport && currentReport.packets.length > 0) {
+        e.preventDefault();
+        selectedPktIndex = Math.max(0, selectedPktIndex - 1);
+        selectedLayerIdx = Math.max(0, currentReport.packets[selectedPktIndex].layers.length - 1);
+        renderAll();
+      }
+    });
+
     // Tabs
     document.querySelectorAll(".tab").forEach((t) => {
       t.onclick = () => switchTab(t.dataset.tab);
@@ -1153,13 +1294,8 @@
       filterInput.value = "";
       runAnalysis();
     }
-    fileInput.onchange = (e) => {
-      if (e.target.files[0]) loadLocalFile(e.target.files[0]);
-    };
-    dropZone.ondragover = (e) => {
-      e.preventDefault();
-      dropZone.classList.add("drag");
-    };
+    fileInput.onchange = (e) => { if (e.target.files[0]) loadLocalFile(e.target.files[0]); };
+    dropZone.ondragover = (e) => { e.preventDefault(); dropZone.classList.add("drag"); };
     dropZone.ondragleave = () => dropZone.classList.remove("drag");
     dropZone.ondrop = (e) => {
       e.preventDefault();
@@ -1167,7 +1303,6 @@
       if (e.dataTransfer.files[0]) loadLocalFile(e.dataTransfer.files[0]);
     };
 
-    // Download original capture
     document.getElementById("downloadPcapBtn").onclick = () => {
       const hex = currentSource.kind === "sample" ? get_sample_hex(currentSource.id) : currentSource.hex;
       if (!hex) return;
