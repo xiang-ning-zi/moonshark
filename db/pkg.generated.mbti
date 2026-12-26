@@ -1,0 +1,80 @@
+// Generated file, DON'T EDIT IT
+package "xiang-ning-zi/moonshark/db"
+
+import {
+  "moonbitlang/core/debug",
+  "xiang-ning-zi/moonshark/bytes",
+}
+
+// Values
+pub fn build_pg_command_complete(String) -> Bytes
+
+pub fn build_pg_error(String, String, String) -> Bytes
+
+pub fn build_pg_query(String) -> Bytes
+
+pub fn build_redis_command(Array[String]) -> Bytes
+
+pub fn build_redis_reply(Char, String) -> Bytes
+
+pub fn build_ssh_banner(String, String) -> Bytes
+
+pub fn looks_like_postgres(Bytes, Int32, Int32) -> Bool
+
+pub fn looks_like_redis(Bytes, Int32, Int32) -> Bool
+
+pub fn looks_like_ssh(Bytes, Int32, Int32) -> Bool
+
+pub fn parse_postgres(Bytes, Int32, Int32, is_server_port? : Bool) -> PostgresMessage raise @bytes.ParseError
+
+pub fn parse_redis(Bytes, Int32, Int32) -> RedisMessage raise @bytes.ParseError
+
+pub fn parse_ssh_banner(Bytes, Int32, Int32) -> SshBanner raise @bytes.ParseError
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct PostgresMessage {
+  direction : String
+  msg_type : String
+  query : String?
+  tag : String?
+  is_error : Bool
+  severity : String?
+  sqlstate : String?
+  error_message : String?
+  offset : Int32
+  length : Int32
+}
+pub fn PostgresMessage::summary(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RedisMessage {
+  is_command : Bool
+  resp_type : String
+  command : String?
+  key : String?
+  args_count : Int32
+  is_error : Bool
+  error_message : String?
+  summary_text : String
+  offset : Int32
+  length : Int32
+}
+pub fn RedisMessage::summary(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SshBanner {
+  raw_banner : String
+  protocol_version : String
+  software : String
+  is_legacy_v1 : Bool
+  offset : Int32
+  length : Int32
+}
+pub fn SshBanner::summary(Self) -> String
+
+// Type aliases
+
+// Traits
