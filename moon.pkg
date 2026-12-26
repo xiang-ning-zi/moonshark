@@ -1,5 +1,6 @@
 import {
   "xiang-ning-zi/moonshark/bytes" @bin,
+  "xiang-ning-zi/moonshark/pcap",
   "xiang-ning-zi/moonshark/pcapng",
   "xiang-ning-zi/moonshark/packet",
   "xiang-ning-zi/moonshark/flow",
@@ -9,5 +10,4 @@ import {
 
 import {
   "moonbitlang/core/json",
-  "xiang-ning-zi/moonshark/pcap",
 } for "test"

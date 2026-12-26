@@ -250,6 +250,27 @@ pub fn report_to_json(report : AnalysisReport) -> String {
     write_json_str(sb, f.client_stream_preview)
     sb.write_string(",\"server_stream_preview\":")
     write_json_str(sb, f.server_stream_preview)
+    sb.write_string(",\"stream_turns\":[")
+    for t = 0; t < f.stream_turns.length(); t = t + 1 {
+      if t > 0 {
+        sb.write_char(',')
+      }
+      let turn = f.stream_turns[t]
+      sb.write_string("{\"packet_index\":")
+      sb.write_string(turn.packet_index.to_string())
+      sb.write_string(",\"is_client\":")
+      sb.write_string(turn.is_client.to_string())
+      sb.write_string(",\"seq\":")
+      sb.write_string(turn.seq.to_string())
+      sb.write_string(",\"byte_len\":")
+      sb.write_string(turn.byte_len.to_string())
+      sb.write_string(",\"text\":")
+      write_json_str(sb, turn.text)
+      sb.write_string(",\"hex\":")
+      write_json_str(sb, turn.hex)
+      sb.write_char('}')
+    }
+    sb.write_char(']')
     sb.write_char('}')
   }
   sb.write_char(']')
@@ -356,6 +377,149 @@ pub fn format_cli_report(report : AnalysisReport) -> String {
       sb.write_string("[\{d.severity.label()}][\{d.category}] \{d.title}\n")
       sb.write_string("  -> \{d.detail}\n")
     }
+  }
+  sb.to_string()
+}
+
+///|
+/// Slice any PCAP or PCAPNG capture by a Wireshark display filter expression and export
+/// only the matched packets into a fresh RFC-valid PCAPNG file (like `tshark -Y <expr> -w out.pcapng`).
+/// Returns `(pcapng_bytes, matched_count)`.
+pub fn export_filtered_pcapng(
+  data : Bytes,
+  filter_query : String,
+) -> (Bytes, Int32) raise {
+  let unified = @pcapng.parse_any_capture(data)
+  let base_ts_us = if unified.packets.length() > 0 {
+    unified.packets[0].timestamp_us()
+  } else {
+    0UL
+  }
+  let all_pkts : Array[@packet.DissectedPacket] = []
+  for raw in unified.packets {
+    all_pkts.push(@packet.dissect_packet(raw, base_ts_us~))
+  }
+  // Annotate flow IDs, retransmissions, out-of-order, and zero-window flags before filtering
+  let _ = @flow.analyze_flows(all_pkts)
+  let mut has_non_ws = false
+  for c in filter_query {
+    if c != ' ' && c != '\t' && c != '\r' && c != '\n' {
+      has_non_ws = true
+      break
+    }
+  }
+  let selected_raw : Array[@pcap.RawPacket] = []
+  if !has_non_ws {
+    for raw in unified.packets {
+      selected_raw.push(raw)
+    }
+  } else {
+    let ast = @filter.parse_filter(filter_query)
+    for i = 0; i < all_pkts.length(); i = i + 1 {
+      if @filter.eval_filter(ast, all_pkts[i]) {
+        selected_raw.push(unified.packets[i])
+      }
+    }
+  }
+  let link_type = if selected_raw.length() > 0 {
+    selected_raw[0].link_type
+  } else if unified.interfaces.length() > 0 {
+    unified.interfaces[0].link_type
+  } else {
+    @pcap.LinkType::Ethernet
+  }
+  let out = @pcapng.write_pcapng(
+    selected_raw,
+    link_type~,
+    if_name="moonshark-filtered",
+    user_appl="MoonShark/0.3",
+  )
+  (out, selected_raw.length())
+}
+
+///|
+fn md_escape_cell(s : String) -> String {
+  let sb = StringBuilder()
+  for c in s {
+    match c {
+      '|' => sb.write_string("\\|")
+      '\r' | '\n' => sb.write_char(' ')
+      _ => sb.write_char(c)
+    }
+  }
+  sb.to_string()
+}
+
+///|
+/// Generate a structured Markdown incident postmortem report ready for GitHub, Feishu, or Slack.
+pub fn format_markdown_report(report : AnalysisReport) -> String {
+  let sb = StringBuilder()
+  sb.write_string("# MoonShark Packet Capture Incident Report\n\n")
+  sb.write_string("| Metric | Value |\n| :--- | :--- |\n")
+  sb.write_string("| **Capture Format** | `\{report.format}` |\n")
+  sb.write_string(
+    "| **Matched / Total Packets** | `\{report.matched_packets} / \{report.total_packets}` |\n",
+  )
+  sb.write_string("| **Total Captured Bytes** | `\{report.total_bytes} B` |\n")
+  sb.write_string("| **Capture Duration** | `\{report.duration_ms} ms` |\n")
+  sb.write_string("| **Tracked TCP Flows** | `\{report.flows.length()}` |\n")
+  sb.write_string(
+    "| **Automated Diagnostics** | `\{report.diagnostics.length()}` |\n",
+  )
+  if report.filter_query.length() > 0 {
+    sb.write_string(
+      "| **Display Filter** | `\{md_escape_cell(report.filter_query)}` |\n",
+    )
+    sb.write_string(
+      "| **Compiled Filter AST** | `\{md_escape_cell(report.filter_ast)}` |\n",
+    )
+  }
+
+  sb.write_string("\n## Automated Diagnostics\n\n")
+  if report.diagnostics.length() == 0 {
+    sb.write_string("No network or protocol anomalies detected.\n")
+  } else {
+    sb.write_string(
+      "| Severity | Category | Finding | Affected Frames |\n| :--- | :--- | :--- | :--- |\n",
+    )
+    for d in report.diagnostics {
+      let f_sb = StringBuilder()
+      for j = 0; j < d.packet_indices.length(); j = j + 1 {
+        if j > 0 {
+          f_sb.write_string(", ")
+        }
+        f_sb.write_string("#\{d.packet_indices[j]}")
+      }
+      sb.write_string(
+        "| **\{d.severity.label()}** | \{md_escape_cell(d.category)} | **\{md_escape_cell(d.title)}** — \{md_escape_cell(d.detail)} | `\{f_sb.to_string()}` |\n",
+      )
+    }
+  }
+
+  if report.flows.length() > 0 {
+    sb.write_string("\n## Stateful TCP Flows\n\n")
+    sb.write_string(
+      "| Flow | Endpoints | State | Pkts | C->S / S->C | RTT | Anomalies |\n| :--- | :--- | :--- | :---: | :---: | :---: | :--- |\n",
+    )
+    for f in report.flows {
+      let rtt_str = match f.handshake_rtt_ms {
+        Some(v) => "\{v} ms"
+        None => "-"
+      }
+      sb.write_string(
+        "| #\{f.id} | `\{f.client_ip}:\{f.client_port}` <-> `\{f.server_ip}:\{f.server_port}` | `\{f.state}` | \{f.total_packets} | \{f.client_bytes}B / \{f.server_bytes}B | \{rtt_str} | Retrans=\{f.retransmissions}, OOO=\{f.out_of_order}, ZeroWin=\{f.zero_windows}, RST=\{f.rst_count} |\n",
+      )
+    }
+  }
+
+  sb.write_string("\n## Packet Summary\n\n")
+  sb.write_string(
+    "| No. | Time (ms) | Source | Destination | Protocol | Len | Info |\n| :---: | :---: | :--- | :--- | :---: | :---: | :--- |\n",
+  )
+  for p in report.packets {
+    sb.write_string(
+      "| \{p.index} | \{p.relative_ms} | `\{p.src}` | `\{p.dst}` | **\{p.protocol}** | \{p.captured_len} | \{md_escape_cell(p.info)} |\n",
+    )
   }
   sb.to_string()
 }

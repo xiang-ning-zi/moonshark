@@ -10,6 +10,7 @@ fn main {
   let mut sample_id = "incident_http_502"
   let mut filter_query = ""
   let mut json_mode = false
+  let mut markdown_mode = false
   let mut list_mode = false
   let mut i = 1
   while i < args.length() {
@@ -20,6 +21,10 @@ fn main {
       }
       "--json" | "-j" => {
         json_mode = true
+        i += 1
+      }
+      "--markdown" | "-m" => {
+        markdown_mode = true
         i += 1
       }
       "--sample" | "-s" =>
@@ -37,11 +42,11 @@ fn main {
           i += 1
         }
       "--help" | "-h" => {
-        println("MoonShark v0.1.0 — Pure MoonBit Network Capture Analyzer")
+        println("MoonShark v0.3.0 — Pure MoonBit Network Capture Analyzer")
         println("Usage:")
         println("  moon run cmd/main -- --list")
         println(
-          "  moon run cmd/main -- --sample <id> [--filter <expr>] [--json]",
+          "  moon run cmd/main -- --sample <id> [--filter <expr>] [--json | --markdown]",
         )
         return
       }
@@ -62,6 +67,8 @@ fn main {
     let report = @moonshark.analyze_sample(sample_id, filter_query~)
     if json_mode {
       println(@moonshark.report_to_json(report))
+    } else if markdown_mode {
+      println(@moonshark.format_markdown_report(report))
     } else {
       println(@moonshark.format_cli_report(report))
     }

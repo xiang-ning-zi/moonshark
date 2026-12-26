@@ -6,6 +6,10 @@ pub fn analyze_hex_json(String, String) -> String
 
 pub fn analyze_sample_json(String, String) -> String
 
+pub fn export_filtered_pcapng_hex(String, String, String) -> String
+
+pub fn export_markdown_report(String, String, String) -> String
+
 pub fn get_sample_hex(String) -> String
 
 pub fn list_samples_json() -> String

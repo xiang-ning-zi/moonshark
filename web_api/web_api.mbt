@@ -77,3 +77,55 @@ pub fn get_sample_hex(sample_id : String) -> String {
     None => ""
   }
 }
+
+///|
+/// Export only packets matching `filter_query` into a new RFC-valid PCAPNG file (returned as hex JSON).
+/// Pass either a non-empty `sample_id` or raw `hex_capture`.
+#export_name("export_filtered_pcapng_hex")
+pub fn export_filtered_pcapng_hex(
+  sample_id : String,
+  hex_capture : String,
+  filter_query : String,
+) -> String {
+  try {
+    let raw = if hex_capture.length() > 0 {
+      @bin.from_hex(hex_capture)
+    } else {
+      match @samples.generate_sample_by_id(sample_id) {
+        Some(b) => b
+        None =>
+          raise @bin.ParseError::UnsupportedFormat(
+            reason="unknown sample id: \{sample_id}",
+          )
+      }
+    }
+    let (out_bytes, matched) = @moonshark.export_filtered_pcapng(
+      raw, filter_query,
+    )
+    "{\"ok\":true,\"matched\":\{matched},\"hex\":\{escape_json_str(@bin.to_hex(out_bytes))}}"
+  } catch {
+    e => "{\"ok\":false,\"error\":\{escape_json_str(e.to_string())}}"
+  }
+}
+
+///|
+/// Generate a structured Markdown incident report from either a built-in sample or local capture hex.
+#export_name("export_markdown_report")
+pub fn export_markdown_report(
+  sample_id : String,
+  hex_capture : String,
+  filter_query : String,
+) -> String {
+  try {
+    let report = if hex_capture.length() > 0 {
+      let raw = @bin.from_hex(hex_capture)
+      @moonshark.analyze_capture(raw, filter_query~)
+    } else {
+      @moonshark.analyze_sample(sample_id, filter_query~)
+    }
+    let md = @moonshark.format_markdown_report(report)
+    "{\"ok\":true,\"markdown\":\{escape_json_str(md)}}"
+  } catch {
+    e => "{\"ok\":false,\"error\":\{escape_json_str(e.to_string())}}"
+  }
+}
