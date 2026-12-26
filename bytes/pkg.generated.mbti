@@ -1,0 +1,105 @@
+// Generated file, DON'T EDIT IT
+package "dianamichaelcruz-star/moonshark/bytes"
+
+import {
+  "moonbitlang/core/buffer",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn bytes_to_ascii_lossy(Bytes, Int32, Int32) -> String
+
+pub fn bytes_to_raw_ascii(Bytes, Int32, Int32) -> String
+
+pub fn format_hex_dump(Bytes, base_offset? : Int32) -> String
+
+pub fn format_ipv4(UInt32) -> String
+
+pub fn format_ipv6(Bytes, Int32) -> String
+
+pub fn format_mac(Bytes, Int32) -> String
+
+pub fn from_hex(String) -> Bytes raise ParseError
+
+pub fn hex_byte(Byte) -> String
+
+pub fn internet_checksum(Bytes, Int32, Int32) -> UInt32
+
+pub fn ipv4_pseudo_checksum(UInt32, UInt32, UInt32, Bytes, Int32, Int32) -> UInt32
+
+pub fn ipv6_pseudo_checksum(Bytes, Bytes, UInt32, Bytes, Int32, Int32) -> UInt32
+
+pub fn md5_ascii_hex(String) -> String
+
+pub fn md5_bytes(Bytes) -> Bytes
+
+pub fn md5_hex(Bytes) -> String
+
+pub fn parse_ipv4(String) -> UInt32?
+
+pub fn to_hex(Bytes) -> String
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror ParseError {
+  UnexpectedEof(offset~ : Int32, needed~ : Int32, remaining~ : Int32)
+  InvalidHeader(offset~ : Int32, reason~ : String)
+  UnsupportedFormat(reason~ : String)
+  LimitExceeded(reason~ : String)
+}
+pub impl Show for ParseError
+
+// Types and methods
+pub struct ByteReader {
+  data : Bytes
+  base : Int32
+  mut pos : Int32
+  end : Int32
+}
+pub fn ByteReader::ensure(Self, Int32) -> Unit raise ParseError
+pub fn ByteReader::from_range(Bytes, Int32, Int32) -> Self raise ParseError
+pub fn ByteReader::is_eof(Self) -> Bool
+pub fn ByteReader::new(Bytes) -> Self
+pub fn ByteReader::offset(Self) -> Int32
+pub fn ByteReader::peek_u8(Self) -> Byte raise ParseError
+pub fn ByteReader::read_bytes(Self, Int32) -> Bytes raise ParseError
+pub fn ByteReader::read_remaining(Self) -> Bytes
+pub fn ByteReader::read_u16(Self, Bool) -> UInt32 raise ParseError
+pub fn ByteReader::read_u16_be(Self) -> UInt32 raise ParseError
+pub fn ByteReader::read_u16_le(Self) -> UInt32 raise ParseError
+pub fn ByteReader::read_u24_be(Self) -> UInt32 raise ParseError
+pub fn ByteReader::read_u32(Self, Bool) -> UInt32 raise ParseError
+pub fn ByteReader::read_u32_be(Self) -> UInt32 raise ParseError
+pub fn ByteReader::read_u32_le(Self) -> UInt32 raise ParseError
+pub fn ByteReader::read_u64_be(Self) -> UInt64 raise ParseError
+pub fn ByteReader::read_u64_le(Self) -> UInt64 raise ParseError
+pub fn ByteReader::read_u8(Self) -> Byte raise ParseError
+pub fn ByteReader::read_u8_int(Self) -> Int32 raise ParseError
+pub fn ByteReader::relative_offset(Self) -> Int32
+pub fn ByteReader::remaining(Self) -> Int32
+pub fn ByteReader::seek_abs(Self, Int32) -> Unit raise ParseError
+pub fn ByteReader::skip(Self, Int32) -> Unit raise ParseError
+pub fn ByteReader::sub_reader(Self, Int32) -> Self raise ParseError
+
+pub struct ByteWriter {
+  buf : @buffer.Buffer
+}
+pub fn ByteWriter::len(Self) -> Int32
+pub fn ByteWriter::new(capacity? : Int32) -> Self
+pub fn ByteWriter::to_bytes(Self) -> Bytes
+pub fn ByteWriter::write_ascii(Self, String) -> Unit
+pub fn ByteWriter::write_byte(Self, Byte) -> Unit
+pub fn ByteWriter::write_bytes(Self, Bytes) -> Unit
+pub fn ByteWriter::write_u16_be(Self, UInt32) -> Unit
+pub fn ByteWriter::write_u16_le(Self, UInt32) -> Unit
+pub fn ByteWriter::write_u24_be(Self, UInt32) -> Unit
+pub fn ByteWriter::write_u32_be(Self, UInt32) -> Unit
+pub fn ByteWriter::write_u32_le(Self, UInt32) -> Unit
+pub fn ByteWriter::write_u64_be(Self, UInt64) -> Unit
+pub fn ByteWriter::write_u64_le(Self, UInt64) -> Unit
+pub fn ByteWriter::write_u8(Self, Int32) -> Unit
+pub fn ByteWriter::write_zeros(Self, Int32) -> Unit
+
+// Type aliases
+
+// Traits
