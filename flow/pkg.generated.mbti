@@ -3,6 +3,7 @@ package "xiang-ning-zi/moonshark/flow"
 
 import {
   "moonbitlang/core/debug",
+  "xiang-ning-zi/moonshark/l3",
   "xiang-ning-zi/moonshark/packet",
 }
 
@@ -27,6 +28,7 @@ pub(all) struct FlowAnalysis {
   flows : Array[TcpFlow]
   diagnostics : Array[Diagnostic]
   protocol_counts : Array[(String, Int32)]
+  reassembled_datagrams : Array[@l3.ReassembledDatagram]
   health_score : Int32
   health_grade : String
 }

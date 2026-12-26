@@ -210,81 +210,99 @@ pub fn dissect_packet(
               dst = ip.dst_ip
               protocol = @l3.ip_protocol_name(ip.protocol)
               info = "IPv4 \{ip.src_ip} -> \{ip.dst_ip} proto=\{protocol}"
+              let ip4_fields : Array[(String, String)] = [
+                ("Source Address", ip.src_ip),
+                ("Destination Address", ip.dst_ip),
+                ("Header Length", "\{ip.header_len} bytes (IHL=\{ip.ihl})"),
+                ("Total Length", "\{ip.total_length} bytes"),
+                ("Identification", "0x\{ip.identification}"),
+                ("TTL", ip.ttl.to_string()),
+                (
+                  "Protocol",
+                  "\{@l3.ip_protocol_name(ip.protocol)} (\{ip.protocol})",
+                ),
+                (
+                  "Header Checksum",
+                  if ip.checksum_valid {
+                    "0x\{ip.header_checksum} [valid]"
+                  } else {
+                    "0x\{ip.header_checksum} [INVALID]"
+                  },
+                ),
+              ]
+              let is_fragment = ip.more_fragments || ip.fragment_offset > 0
+              if is_fragment {
+                ip4_fields.push(
+                  (
+                    "Fragmentation",
+                    "Offset=\{ip.fragment_offset}B, MF=\{ip.more_fragments}",
+                  ),
+                )
+              }
               layers.push({
                 name: "IPv4",
                 summary: "Src: \{ip.src_ip}, Dst: \{ip.dst_ip}, TTL: \{ip.ttl}",
                 offset: ip.header_offset,
                 length: ip.header_len,
-                fields: [
-                  ("Source Address", ip.src_ip),
-                  ("Destination Address", ip.dst_ip),
-                  ("Header Length", "\{ip.header_len} bytes (IHL=\{ip.ihl})"),
-                  ("Total Length", "\{ip.total_length} bytes"),
-                  ("TTL", ip.ttl.to_string()),
-                  (
-                    "Protocol",
-                    "\{@l3.ip_protocol_name(ip.protocol)} (\{ip.protocol})",
-                  ),
-                  (
-                    "Header Checksum",
-                    if ip.checksum_valid {
-                      "0x\{ip.header_checksum} [valid]"
-                    } else {
-                      "0x\{ip.header_checksum} [INVALID]"
-                    },
-                  ),
-                ],
+                fields: ip4_fields,
               })
-              dissect_l4(
-                data,
-                ip.protocol,
-                ip.payload_offset,
-                ip.payload_len,
-                Some(ip.src_ip_raw),
-                Some(ip.dst_ip_raw),
-                None,
-                None,
-                layers,
-                fn(
-                  p,
-                  i,
-                  ic,
-                  t,
-                  u,
-                  d,
-                  dh,
-                  h,
-                  h2,
-                  w,
-                  tl,
-                  q,
-                  rd,
-                  pg,
-                  sh,
-                  my,
-                  mq,
-                  gr,
-                ) {
-                  protocol = p
-                  info = i
-                  icmp_opt = ic
-                  tcp_opt = t
-                  udp_opt = u
-                  dns_opt = d
-                  dhcp_opt = dh
-                  http_opt = h
-                  http2_opt = h2
-                  ws_opt = w
-                  tls_opt = tl
-                  quic_opt = q
-                  redis_opt = rd
-                  postgres_opt = pg
-                  ssh_opt = sh
-                  mysql_opt = my
-                  mqtt_opt = mq
-                  grpc_opt = gr
-                },
-              )
+              if ip.fragment_offset > 0 {
+                // Non-initial IPv4 fragment carries continuation payload rather than an L4 header
+                protocol = "IPv4-Frag"
+                let mf_s = if ip.more_fragments { " [MF]" } else { " [LAST]" }
+                info = "IPv4 Fragment id=0x\{ip.identification} proto=\{@l3.ip_protocol_name(ip.protocol)} off=\{ip.fragment_offset}B len=\{ip.payload_len}B\{mf_s}"
+              } else {
+                dissect_l4(
+                  data,
+                  ip.protocol,
+                  ip.payload_offset,
+                  ip.payload_len,
+                  Some(ip.src_ip_raw),
+                  Some(ip.dst_ip_raw),
+                  None,
+                  None,
+                  layers,
+                  fn(
+                    p,
+                    i,
+                    ic,
+                    t,
+                    u,
+                    d,
+                    dh,
+                    h,
+                    h2,
+                    w,
+                    tl,
+                    q,
+                    rd,
+                    pg,
+                    sh,
+                    my,
+                    mq,
+                    gr,
+                  ) {
+                    protocol = p
+                    info = i
+                    icmp_opt = ic
+                    tcp_opt = t
+                    udp_opt = u
+                    dns_opt = d
+                    dhcp_opt = dh
+                    http_opt = h
+                    http2_opt = h2
+                    ws_opt = w
+                    tls_opt = tl
+                    quic_opt = q
+                    redis_opt = rd
+                    postgres_opt = pg
+                    ssh_opt = sh
+                    mysql_opt = my
+                    mqtt_opt = mq
+                    grpc_opt = gr
+                  },
+                )
+              }
             }
             Err(e) => info = "Malformed IPv4: \{e}"
           }

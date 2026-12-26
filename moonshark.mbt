@@ -13,6 +13,7 @@ pub(all) struct AnalysisReport {
   flows : Array[@flow.TcpFlow]
   diagnostics : Array[@flow.Diagnostic]
   protocol_counts : Array[(String, Int32)]
+  reassembled_datagrams : Array[@l3.ReassembledDatagram]
   health_score : Int32
   health_grade : String
 }
@@ -76,6 +77,7 @@ pub fn analyze_capture(
     flows: flow_res.flows,
     diagnostics: flow_res.diagnostics,
     protocol_counts: flow_res.protocol_counts,
+    reassembled_datagrams: flow_res.reassembled_datagrams,
     health_score: flow_res.health_score,
     health_grade: flow_res.health_grade,
   }
@@ -168,6 +170,8 @@ pub fn report_to_json(report : AnalysisReport) -> String {
   sb.write_string(report.health_score.to_string())
   sb.write_string(",\"health_grade\":")
   write_json_str(sb, report.health_grade)
+  sb.write_string(",\"reassembled_datagrams\":")
+  sb.write_string(report.reassembled_datagrams.length().to_string())
 
   // protocol_counts
   sb.write_string(",\"protocol_counts\":[")

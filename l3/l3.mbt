@@ -360,3 +360,46 @@ pub fn build_ipv4_packet(
   out.write_bytes(payload)
   out.to_bytes()
 }
+
+///|
+/// Construct a valid RFC 791 IPv4 fragment packet (`fragment_offset_bytes` must be a multiple of 8).
+pub fn build_ipv4_fragment(
+  src_ip : UInt32,
+  dst_ip : UInt32,
+  protocol : Int32,
+  payload : Bytes,
+  ttl~ : Int32 = 64,
+  identification~ : UInt32 = 0x1234U,
+  fragment_offset_bytes~ : Int32 = 0,
+  more_fragments~ : Bool = false,
+) -> Bytes {
+  let total_len = (20 + payload.length()).reinterpret_as_uint()
+  let off_units = (fragment_offset_bytes / 8).reinterpret_as_uint() & 0x1FFFU
+  let flags_frag = (if more_fragments { 0x2000U } else { 0U }) | off_units
+  let w0 = @bin.ByteWriter::new(capacity=20)
+  w0.write_u8(0x45)
+  w0.write_u8(0x00)
+  w0.write_u16_be(total_len)
+  w0.write_u16_be(identification)
+  w0.write_u16_be(flags_frag)
+  w0.write_u8(ttl)
+  w0.write_u8(protocol)
+  w0.write_u16_be(0U)
+  w0.write_u32_be(src_ip)
+  w0.write_u32_be(dst_ip)
+  let hdr_zero = w0.to_bytes()
+  let csum = @bin.internet_checksum(hdr_zero, 0, 20)
+  let out = @bin.ByteWriter::new(capacity=20 + payload.length())
+  out.write_u8(0x45)
+  out.write_u8(0x00)
+  out.write_u16_be(total_len)
+  out.write_u16_be(identification)
+  out.write_u16_be(flags_frag)
+  out.write_u8(ttl)
+  out.write_u8(protocol)
+  out.write_u16_be(csum)
+  out.write_u32_be(src_ip)
+  out.write_u32_be(dst_ip)
+  out.write_bytes(payload)
+  out.to_bytes()
+}

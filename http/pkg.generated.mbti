@@ -9,6 +9,8 @@ import {
 // Values
 pub fn build_http2_frame(Int32, Int32, UInt32, Bytes, with_preface? : Bool) -> Bytes
 
+pub fn decode_chunked_body(Bytes, Int32, Int32) -> String
+
 pub fn decode_hpack_block(Bytes, Int32, Int32) -> Array[(String, String)] raise @bytes.ParseError
 
 pub fn encode_hpack_headers(Array[(String, String)], use_huffman? : Bool) -> Bytes

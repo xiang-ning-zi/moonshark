@@ -82,3 +82,69 @@ test "end-to-end WebSocket unmasking, out-of-order detection, and JSON report ex
   assert_true(json_str.contains("\"out_of_order\":1"))
   assert_true(json_str.contains("\"Hello\""))
 }
+
+///|
+test "end-to-end Scenario #13: X.509 cert audit + RFC 7541 HPACK HTTP/2 + Chunked HTTP + IPv4 fragment reassembly" {
+  let report = @moonshark.analyze_sample("tls_x509_hpack_ipfrag")
+  assert_eq(report.format, "PCAPNG")
+  assert_eq(report.total_packets, 11)
+  assert_eq(report.reassembled_datagrams.length(), 1)
+  assert_eq(report.reassembled_datagrams[0].complete, true)
+  assert_eq(report.reassembled_datagrams[0].total_bytes, 24)
+
+  // Filter X.509 expired & self-signed certificate
+  let x509_res = @moonshark.analyze_sample(
+    "tls_x509_hpack_ipfrag",
+    filter_query="x509 && tls.cert.expired == true && tls.cert.self_signed == true && tls.cert.san contains \"api.moonshark.io\"",
+  )
+  assert_eq(x509_res.matched_packets, 1)
+
+  // Filter HPACK HTTP/2 POST request & 503 response
+  let h2_req = @moonshark.analyze_sample(
+    "tls_x509_hpack_ipfrag",
+    filter_query="http2.method == \"POST\" && http2.path contains \"billing\"",
+  )
+  assert_eq(h2_req.matched_packets, 1)
+  let h2_503 = @moonshark.analyze_sample(
+    "tls_x509_hpack_ipfrag",
+    filter_query="http2.status == 503",
+  )
+  assert_eq(h2_503.matched_packets, 1)
+
+  // Filter HTTP/1.1 chunked response & verify clean reassembled body
+  let chunked = @moonshark.analyze_sample(
+    "tls_x509_hpack_ipfrag",
+    filter_query="http.chunked == true",
+  )
+  assert_eq(chunked.matched_packets, 1)
+  assert_eq(
+    chunked.packets[0].http.unwrap().body_preview,
+    "{\"status\":\"ok\", \"mode\":\"reassembled\"}",
+  )
+
+  // Filter IPv4 fragments
+  let frags = @moonshark.analyze_sample(
+    "tls_x509_hpack_ipfrag",
+    filter_query="ip.frag == true",
+  )
+  assert_eq(frags.matched_packets, 2)
+
+  // Verify PKI / X.509 and IP Fragmentation diagnostics fired
+  let mut has_pki = false
+  let mut has_ipfrag = false
+  let mut has_h2_5xx = false
+  for d in report.diagnostics {
+    if d.category == "PKI / X.509" {
+      has_pki = true
+    } else if d.category == "IP Fragmentation" {
+      has_ipfrag = true
+    } else if d.category == "Application Error" {
+      has_h2_5xx = true
+    }
+  }
+  assert_true(has_pki)
+  assert_true(has_ipfrag)
+  assert_true(has_h2_5xx)
+  let json_txt = @moonshark.report_to_json(report)
+  let _ = @json.parse(json_txt)
+}

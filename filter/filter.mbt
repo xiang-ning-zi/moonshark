@@ -542,6 +542,21 @@ fn extract_field(pkt : @packet.DissectedPacket, field : String) -> FieldValue {
         Some(ip) => VInt(ip.protocol)
         None => VNone
       }
+    "ip.frag" =>
+      match pkt.ipv4 {
+        Some(ip) => VBool(ip.more_fragments || ip.fragment_offset > 0)
+        None => VNone
+      }
+    "ip.mf" =>
+      match pkt.ipv4 {
+        Some(ip) => VBool(ip.more_fragments)
+        None => VNone
+      }
+    "ip.frag_offset" =>
+      match pkt.ipv4 {
+        Some(ip) => VInt(ip.fragment_offset)
+        None => VNone
+      }
 
     // TCP fields
     "tcp.srcport" =>
@@ -673,6 +688,11 @@ fn extract_field(pkt : @packet.DissectedPacket, field : String) -> FieldValue {
     "http.status" | "http.response.code" =>
       match pkt.http {
         Some(h) => if !h.is_request { VInt(h.status_code) } else { VNone }
+        None => VNone
+      }
+    "http.chunked" =>
+      match pkt.http {
+        Some(h) => VBool(h.is_chunked)
         None => VNone
       }
 

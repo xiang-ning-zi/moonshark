@@ -34,6 +34,8 @@ pub fn sample_tls_fatal_cert_expired() -> Bytes
 
 pub fn sample_tls_ja3_handshake() -> Bytes
 
+pub fn sample_tls_x509_hpack_ipfrag() -> Bytes
+
 pub fn sample_websocket_realtime() -> Bytes
 
 // Errors

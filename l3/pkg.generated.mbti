@@ -7,6 +7,8 @@ import {
 }
 
 // Values
+pub fn build_ipv4_fragment(UInt32, UInt32, Int32, Bytes, ttl? : Int32, identification? : UInt32, fragment_offset_bytes? : Int32, more_fragments? : Bool) -> Bytes
+
 pub fn build_ipv4_packet(UInt32, UInt32, Int32, Bytes, ttl? : Int32, identification? : UInt32, dont_fragment? : Bool) -> Bytes
 
 pub fn ip_protocol_name(Int32) -> String
@@ -16,6 +18,8 @@ pub fn parse_icmp(Bytes, Int32, Int32, is_v6? : Bool, v6_src? : Bytes?, v6_dst? 
 pub fn parse_ipv4(Bytes, Int32, Int32) -> Ipv4Packet raise @bytes.ParseError
 
 pub fn parse_ipv6(Bytes, Int32, Int32) -> Ipv6Packet raise @bytes.ParseError
+
+pub fn reassemble_ipv4_fragments(Array[IpFragmentInput]) -> Array[ReassembledDatagram]
 
 // Errors
 
@@ -33,6 +37,20 @@ pub(all) struct IcmpPacket {
   length : Int32
 }
 pub fn IcmpPacket::summary(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct IpFragmentInput {
+  packet_index : Int32
+  src_ip : String
+  dst_ip : String
+  src_ip_raw : UInt32
+  dst_ip_raw : UInt32
+  identification : UInt32
+  protocol : Int32
+  fragment_offset : Int32
+  more_fragments : Bool
+  payload : Bytes
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Ipv4Packet {
@@ -83,6 +101,20 @@ pub(all) enum NetworkPacket {
   Ipv4(Ipv4Packet)
   Ipv6(Ipv6Packet)
 }
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ReassembledDatagram {
+  src_ip : String
+  dst_ip : String
+  identification : UInt32
+  protocol : Int32
+  fragment_indices : Array[Int32]
+  total_bytes : Int32
+  complete : Bool
+  has_overlap : Bool
+  payload : Bytes
+}
+pub fn ReassembledDatagram::summary(Self) -> String
 
 // Type aliases
 

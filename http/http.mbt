@@ -270,9 +270,19 @@ pub fn parse_http(
   }
 
   let body_len = if body_start < end { end - body_start } else { 0 }
-  let preview_len = if body_len > 256 { 256 } else { body_len }
-  let body_preview = if preview_len > 0 {
-    @bin.bytes_to_ascii_lossy(data, body_start, preview_len)
+  let body_preview = if body_len > 0 {
+    if is_chunked {
+      let decoded = decode_chunked_body(data, body_start, body_len)
+      if decoded.length() > 0 {
+        decoded
+      } else {
+        let preview_len = if body_len > 256 { 256 } else { body_len }
+        @bin.bytes_to_ascii_lossy(data, body_start, preview_len)
+      }
+    } else {
+      let preview_len = if body_len > 256 { 256 } else { body_len }
+      @bin.bytes_to_ascii_lossy(data, body_start, preview_len)
+    }
   } else {
     ""
   }
@@ -294,6 +304,73 @@ pub fn parse_http(
     offset,
     length: len,
   }
+}
+
+///|
+fn parse_hex_size(s : String) -> Int32? {
+  let mut val = 0
+  let mut count = 0
+  for c in s {
+    if c == ';' || c == ' ' || c == '\t' {
+      break
+    }
+    let code = c.to_int()
+    let d = if code >= 48 && code <= 57 {
+      code - 48
+    } else if code >= 65 && code <= 70 {
+      code - 55
+    } else if code >= 97 && code <= 102 {
+      code - 87
+    } else {
+      return None
+    }
+    val = (val << 4) | d
+    count += 1
+    if count > 7 {
+      return None
+    }
+  }
+  if count == 0 {
+    None
+  } else {
+    Some(val)
+  }
+}
+
+///|
+/// Reassemble an RFC 9112 HTTP/1.1 `Transfer-Encoding: chunked` message body.
+pub fn decode_chunked_body(data : Bytes, offset : Int32, len : Int32) -> String {
+  let end = offset + len
+  let mut pos = offset
+  let out = @bin.ByteWriter::new(capacity=if len > 512 { 512 } else { len })
+  let mut total = 0
+  while pos < end && total < 4096 {
+    let crlf = find_crlf(data, pos, end)
+    if crlf < 0 {
+      break
+    }
+    let size_line = @bin.bytes_to_ascii_lossy(data, pos, crlf - pos)
+    let chunk_size = match parse_hex_size(trim_ascii(size_line)) {
+      Some(n) => n
+      None => break
+    }
+    pos = crlf + 2
+    if chunk_size == 0 {
+      break
+    }
+    let avail = end - pos
+    let take = if chunk_size < avail { chunk_size } else { avail }
+    for i = 0; i < take && total < 4096; i = i + 1 {
+      out.write_byte(data[pos + i])
+      total += 1
+    }
+    pos += take
+    if pos + 1 < end && data[pos] == b'\r' && data[pos + 1] == b'\n' {
+      pos += 2
+    }
+  }
+  let res = out.to_bytes()
+  @bin.bytes_to_ascii_lossy(res, 0, res.length())
 }
 
 ///|

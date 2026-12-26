@@ -83,6 +83,12 @@ pub fn list_samples() -> Array[SampleInfo] {
       description: "Service mesh capture decoding HTTP/2 preface, SETTINGS, schemaless gRPC length-prefixed Protobuf request/response fields, and WINDOW_UPDATE flow control.",
       format: "PCAPNG",
     },
+    {
+      id: "tls_x509_hpack_ipfrag",
+      title: "X.509v3 Cert Audit + RFC 7541 HPACK HTTP/2 + Chunked HTTP + IPv4 Fragments",
+      description: "Deep protocol suite exercising pure-MoonBit ASN.1 DER X.509 certificate chain inspection (expired/self-signed alert), Huffman HPACK HTTP/2 HEADERS, chunked HTTP/1.1 body reassembly, and 2-packet IPv4 fragment reassembly.",
+      format: "PCAPNG",
+    },
   ]
 }
 
@@ -1752,6 +1758,211 @@ pub fn generate_synthetic_capture(packet_count : Int32) -> Bytes {
 }
 
 ///|
+/// Generate a Deep Protocol Suite capture combining TLS X.509 v3 Certificate Chain,
+/// RFC 7541 HPACK Huffman HTTP/2 HEADERS, HTTP/1.1 Chunked Transfer-Encoding,
+/// and RFC 791 IPv4 Fragment Reassembly.
+pub fn sample_tls_x509_hpack_ipfrag() -> Bytes {
+  let t0 = 1735155000UL
+  let ch = @tls.build_tls_client_hello(
+    "pay.moonshark.io",
+    ["h2", "http/1.1"],
+    [0x1301U, 0xC02FU],
+    [29U, 23U],
+    include_grease=true,
+  )
+  // Self-signed & expired leaf certificate to trigger X.509 PKI audit + SAN inspection
+  let leaf_cert = @x509.build_test_x509_cert(
+    "pay.moonshark.io",
+    "pay.moonshark.io",
+    "220101000000Z",
+    "241231235959Z",
+    ["pay.moonshark.io", "api.moonshark.io"],
+    org="MoonShark Edge Security",
+  )
+  let tls_cert_rec = @tls.build_tls_certificate([leaf_cert])
+
+  // RFC 7541 HPACK Huffman-encoded HTTP/2 HEADERS request & 503 response
+  let h2_req_block = @http.encode_hpack_headers(
+    [
+      (":method", "POST"),
+      (":scheme", "https"),
+      (":path", "/v2/billing/settle"),
+      (":authority", "pay.moonshark.io"),
+      ("content-type", "application/grpc"),
+    ],
+    use_huffman=true,
+  )
+  let h2_req_frame = @http.build_http2_frame(1, 0x04, 1U, h2_req_block)
+  let h2_resp_block = @http.encode_hpack_headers(
+    [(":status", "503"), ("server", "moonshark-edge/0.5")],
+    use_huffman=true,
+  )
+  let h2_resp_frame = @http.build_http2_frame(1, 0x05, 1U, h2_resp_block)
+
+  // HTTP/1.1 Transfer-Encoding: chunked response
+  let chunked_resp = ascii_bytes(
+    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\n\r\n9\r\n{\"status\"\r\n7\r\n:\"ok\", \r\n15\r\n\"mode\":\"reassembled\"}\r\n0\r\n\r\n",
+  )
+
+  // 2-packet RFC 791 IPv4 fragmented ICMP Echo datagram (id=0xCAFE)
+  let icmp_w0 = @bin.ByteWriter::new(capacity=24)
+  icmp_w0.write_u8(8)
+  icmp_w0.write_u8(0)
+  icmp_w0.write_u16_be(0U)
+  icmp_w0.write_u16_be(0x0500U)
+  icmp_w0.write_u16_be(1U)
+  icmp_w0.write_ascii("MOONSHARK-FRAG!!")
+  let icmp_z = icmp_w0.to_bytes()
+  let icmp_cs = @bin.internet_checksum(icmp_z, 0, icmp_z.length())
+  let icmp_w1 = @bin.ByteWriter::new(capacity=24)
+  icmp_w1.write_u8(8)
+  icmp_w1.write_u8(0)
+  icmp_w1.write_u16_be(icmp_cs)
+  icmp_w1.write_u16_be(0x0500U)
+  icmp_w1.write_u16_be(1U)
+  icmp_w1.write_ascii("MOONSHARK-FRAG!!")
+  let icmp_full = icmp_w1.to_bytes()
+  let f0_w = @bin.ByteWriter::new(capacity=16)
+  for k = 0; k < 16; k = k + 1 {
+    f0_w.write_byte(icmp_full[k])
+  }
+  let f1_w = @bin.ByteWriter::new(capacity=8)
+  for k = 16; k < 24; k = k + 1 {
+    f1_w.write_byte(icmp_full[k])
+  }
+  let ip_f0 = @l3.build_ipv4_fragment(
+    ip4("10.90.1.10"),
+    ip4("10.90.4.44"),
+    1,
+    f0_w.to_bytes(),
+    identification=0xCAFEU,
+    fragment_offset_bytes=0,
+    more_fragments=true,
+  )
+  let ip_f1 = @l3.build_ipv4_fragment(
+    ip4("10.90.1.10"),
+    ip4("10.90.4.44"),
+    1,
+    f1_w.to_bytes(),
+    identification=0xCAFEU,
+    fragment_offset_bytes=16,
+    more_fragments=false,
+  )
+  let eth_f0 = @l2.build_ethernet_frame(
+    mac("aabbccddeeff"),
+    mac("001122334455"),
+    0x0800U,
+    ip_f0,
+  )
+  let eth_f1 = @l2.build_ethernet_frame(
+    mac("aabbccddeeff"),
+    mac("001122334455"),
+    0x0800U,
+    ip_f1,
+  )
+
+  let c0 = 10001U
+  let s0 = 20001U
+  let c1 = c0 + ch.length().reinterpret_as_uint()
+  let s1 = s0 + tls_cert_rec.length().reinterpret_as_uint()
+
+  let pkts = [
+    @pcap.make_raw_packet(
+      1,
+      t0,
+      0U,
+      tcp_eth(
+        "10.90.1.10", "10.90.4.44", 58100U, 443U, 10000U, 0U, 0x0002U, 65535U, b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      2,
+      t0,
+      2_000_000U,
+      tcp_eth(
+        "10.90.4.44", "10.90.1.10", 443U, 58100U, 20000U, c0, 0x0012U, 65535U, b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      3,
+      t0,
+      2_500_000U,
+      tcp_eth(
+        "10.90.1.10", "10.90.4.44", 58100U, 443U, c0, s0, 0x0010U, 65535U, b"",
+      ),
+    ),
+    @pcap.make_raw_packet(
+      4,
+      t0,
+      4_000_000U,
+      tcp_eth(
+        "10.90.1.10", "10.90.4.44", 58100U, 443U, c0, s0, 0x0018U, 65535U, ch,
+      ),
+    ),
+    @pcap.make_raw_packet(
+      5,
+      t0,
+      7_000_000U,
+      tcp_eth(
+        "10.90.4.44", "10.90.1.10", 443U, 58100U, s0, c1, 0x0018U, 65535U, tls_cert_rec,
+      ),
+      comment=Some("Expired self-signed X.509 v3 certificate"),
+    ),
+    @pcap.make_raw_packet(
+      6,
+      t0,
+      12_000_000U,
+      tcp_eth(
+        "10.90.1.10", "10.90.4.44", 58101U, 8080U, 30001U, 40001U, 0x0018U, 65535U,
+        h2_req_frame,
+      ),
+    ),
+    @pcap.make_raw_packet(
+      7,
+      t0,
+      16_000_000U,
+      tcp_eth(
+        "10.90.4.44",
+        "10.90.1.10",
+        8080U,
+        58101U,
+        40001U,
+        30001U + h2_req_frame.length().reinterpret_as_uint(),
+        0x0018U,
+        65535U,
+        h2_resp_frame,
+      ),
+    ),
+    @pcap.make_raw_packet(
+      8,
+      t0,
+      20_000_000U,
+      tcp_eth(
+        "10.90.4.44", "10.90.1.10", 80U, 58102U, 50001U, 60001U, 0x0018U, 65535U,
+        chunked_resp,
+      ),
+    ),
+    @pcap.make_raw_packet(9, t0, 25_000_000U, eth_f0),
+    @pcap.make_raw_packet(
+      10,
+      t0,
+      26_000_000U,
+      eth_f1,
+      comment=Some("Final IPv4 fragment completes id=0xCAFE"),
+    ),
+    @pcap.make_raw_packet(
+      11,
+      t0,
+      30_000_000U,
+      tcp_eth(
+        "10.90.4.44", "10.90.1.10", 443U, 58100U, s1, c1, 0x0011U, 65535U, b"",
+      ),
+    ),
+  ]
+  @pcapng.write_pcapng(pkts, if_name="edge0", user_appl="MoonShark/0.5")
+}
+
+///|
 /// Look up and generate a built-in diagnostic capture by its scenario ID.
 pub fn generate_sample_by_id(id : String) -> Bytes? {
   match id {
@@ -1767,6 +1978,7 @@ pub fn generate_sample_by_id(id : String) -> Bytes? {
     "mysql_mqtt_iot_breach" => Some(sample_mysql_mqtt_iot_breach())
     "security_pentest_exfil" => Some(sample_security_pentest_exfil())
     "grpc_protobuf_microservices" => Some(sample_grpc_protobuf_microservices())
+    "tls_x509_hpack_ipfrag" => Some(sample_tls_x509_hpack_ipfrag())
     _ => None
   }
 }

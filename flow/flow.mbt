@@ -74,6 +74,7 @@ pub(all) struct FlowAnalysis {
   flows : Array[TcpFlow]
   diagnostics : Array[Diagnostic]
   protocol_counts : Array[(String, Int32)]
+  reassembled_datagrams : Array[@l3.ReassembledDatagram]
   health_score : Int32
   health_grade : String
 }
@@ -239,15 +240,40 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
   let dns_nx_pkts : Array[Int32] = []
   let syn_targets : Map[String, Array[Int32]] = Map([])
   let scan_ports : Map[String, Map[UInt32, Int32]] = Map([])
+  let ip_frags : Array[@l3.IpFragmentInput] = []
 
   for pkt in packets {
     // Protocol histogram
     let cur_cnt = proto_map.get(pkt.protocol).unwrap_or(0)
     proto_map[pkt.protocol] = cur_cnt + 1
 
-    // Checksum anomaly check
+    // Checksum anomaly & IPv4 fragmentation collection
     match pkt.ipv4 {
-      Some(ip) => if !ip.checksum_valid { bad_csum_pkts.push(pkt.index) }
+      Some(ip) => {
+        if !ip.checksum_valid {
+          bad_csum_pkts.push(pkt.index)
+        }
+        if ip.more_fragments || ip.fragment_offset > 0 {
+          let fw = @bin.ByteWriter::new(capacity=ip.payload_len)
+          for k = 0; k < ip.payload_len; k = k + 1 {
+            if ip.payload_offset + k < pkt.raw_data.length() {
+              fw.write_byte(pkt.raw_data[ip.payload_offset + k])
+            }
+          }
+          ip_frags.push({
+            packet_index: pkt.index,
+            src_ip: ip.src_ip,
+            dst_ip: ip.dst_ip,
+            src_ip_raw: ip.src_ip_raw,
+            dst_ip_raw: ip.dst_ip_raw,
+            identification: ip.identification,
+            protocol: ip.protocol,
+            fragment_offset: ip.fragment_offset,
+            more_fragments: ip.more_fragments,
+            payload: fw.to_bytes(),
+          })
+        }
+      }
       None => ()
     }
     match pkt.tcp {
@@ -859,6 +885,51 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
     }
   })
 
+  // IPv4 fragment reassembly & anomaly diagnostics (Teardrop overlap / incomplete)
+  let reassembled_datagrams = @l3.reassemble_ipv4_fragments(ip_frags)
+  let frag_overlap_pkts : Array[Int32] = []
+  let frag_incomplete_pkts : Array[Int32] = []
+  let frag_complete_pkts : Array[Int32] = []
+  for dg in reassembled_datagrams {
+    for idx in dg.fragment_indices {
+      if dg.has_overlap {
+        frag_overlap_pkts.push(idx)
+      } else if !dg.complete {
+        frag_incomplete_pkts.push(idx)
+      } else {
+        frag_complete_pkts.push(idx)
+      }
+    }
+  }
+  if frag_overlap_pkts.length() > 0 {
+    diagnostics.push({
+      severity: Critical,
+      category: "IP Fragmentation",
+      title: "Overlapping IPv4 Fragments Detected (\{frag_overlap_pkts.length()} frames)",
+      detail: "Conflicting byte ranges in fragmented IPv4 datagram (potential Teardrop DoS or IDS evasion attempt).",
+      packet_indices: frag_overlap_pkts,
+      flow_id: None,
+    })
+  } else if frag_incomplete_pkts.length() > 0 {
+    diagnostics.push({
+      severity: Warning,
+      category: "IP Fragmentation",
+      title: "Incomplete IPv4 Fragmented Datagram (\{frag_incomplete_pkts.length()} frames)",
+      detail: "Missing IPv4 fragment(s) prevented full datagram reassembly (possible Path MTU blackhole or packet loss).",
+      packet_indices: frag_incomplete_pkts,
+      flow_id: None,
+    })
+  } else if frag_complete_pkts.length() > 0 {
+    diagnostics.push({
+      severity: Info,
+      category: "IP Fragmentation",
+      title: "IPv4 Fragmented Datagrams Reassembled (\{reassembled_datagrams.length()} datagrams, \{frag_complete_pkts.length()} frags)",
+      detail: "Multi-fragment IPv4 datagrams were cleanly reassembled; inspect link MTU configuration if fragmentation is unexpected.",
+      packet_indices: frag_complete_pkts,
+      flow_id: None,
+    })
+  }
+
   let protocol_counts : Array[(String, Int32)] = []
   proto_map.each(fn(k, v) { protocol_counts.push((k, v)) })
 
@@ -887,5 +958,12 @@ pub fn analyze_flows(packets : Array[@packet.DissectedPacket]) -> FlowAnalysis {
   } else {
     "F"
   }
-  { flows, diagnostics, protocol_counts, health_score: score, health_grade, }
+  {
+    flows,
+    diagnostics,
+    protocol_counts,
+    reassembled_datagrams,
+    health_score: score,
+    health_grade,
+  }
 }
