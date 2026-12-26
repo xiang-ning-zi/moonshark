@@ -859,6 +859,21 @@ fn extract_field(pkt : @packet.DissectedPacket, field : String) -> FieldValue {
         Some(tl) => VInt(tl.record_count)
         None => VNone
       }
+    // QUIC fields
+    "quic.decrypted" =>
+      match pkt.quic {
+        Some(q) => VBool(q.decrypted is Some(_))
+        None => VNone
+      }
+    "quic.pn" =>
+      match pkt.quic {
+        Some(q) =>
+          match q.decrypted {
+            Some(dec) => VInt(dec.packet_number.to_int())
+            None => VNone
+          }
+        None => VNone
+      }
     // DHCP fields
     "dhcp.type" =>
       match pkt.dhcp {

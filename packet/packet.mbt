@@ -1153,6 +1153,7 @@ fn dissect_l4(
         let mut dns_opt : @dns.DnsMessage? = None
         let mut dhcp_opt : @dhcp.DhcpPacket? = None
         let mut quic_opt : @tls.QuicLongHeader? = None
+        let mut quic_tls_opt : @tls.TlsRecord? = None
 
         if udp.payload_len > 0 {
           if udp.src_port == 53U ||
@@ -1314,20 +1315,83 @@ fn dissect_l4(
               Ok(q) => {
                 quic_opt = Some(q)
                 top_proto = "QUIC"
-                top_info = "\{q.version_name} \{q.packet_type} DCID=\{q.dcid_hex}"
+                top_info = q.summary()
+                let qfields : Array[(String, String)] = [
+                  ("Version", q.version_name),
+                  ("Packet Type", q.packet_type),
+                  ("DCID", q.dcid_hex),
+                  ("SCID", q.scid_hex),
+                  ("Token Length", q.token_len.to_string()),
+                ]
+                match q.decrypted {
+                  Some(dec) => {
+                    qfields.push(
+                      (
+                        "RFC 9001 Decryption",
+                        "AES-128-GCM Verified (\{dec.direction})",
+                      ),
+                    )
+                    qfields.push(
+                      ("Decrypted Packet Number", dec.packet_number.to_string()),
+                    )
+                    qfields.push(
+                      ("CRYPTO Frame Length", "\{dec.crypto_len} bytes"),
+                    )
+                  }
+                  None => ()
+                }
                 layers.push({
                   name: "QUIC",
                   summary: top_info,
                   offset: q.offset,
                   length: q.length,
-                  fields: [
-                    ("Version", q.version_name),
-                    ("Packet Type", q.packet_type),
-                    ("DCID", q.dcid_hex),
-                    ("SCID", q.scid_hex),
-                    ("Token Length", q.token_len.to_string()),
-                  ],
+                  fields: qfields,
                 })
+                match q.decrypted {
+                  Some(dec) =>
+                    match dec.inner_tls {
+                      Some(tl) => {
+                        quic_tls_opt = Some(tl)
+                        let tfields : Array[(String, String)] = [
+                          ("Version", tl.effective_version),
+                          (
+                            "Transport", "QUIC CRYPTO Frame (RFC 9001 Decrypted)",
+                          ),
+                        ]
+                        match tl.sni {
+                          Some(s) => tfields.push(("SNI", s))
+                          None => ()
+                        }
+                        if tl.alpn.length() > 0 {
+                          let sb = StringBuilder()
+                          for i = 0; i < tl.alpn.length(); i = i + 1 {
+                            if i > 0 {
+                              sb.write_string(", ")
+                            }
+                            sb.write_string(tl.alpn[i])
+                          }
+                          tfields.push(("ALPN", sb.to_string()))
+                        }
+                        match tl.ja3_hash {
+                          Some(h) => tfields.push(("JA3 Fingerprint", h))
+                          None => ()
+                        }
+                        match tl.ja4_fingerprint {
+                          Some(j4) => tfields.push(("JA4 Fingerprint", j4))
+                          None => ()
+                        }
+                        layers.push({
+                          name: "TLS 1.3 (QUIC CRYPTO)",
+                          summary: tl.summary(),
+                          offset: q.offset,
+                          length: q.length,
+                          fields: tfields,
+                        })
+                      }
+                      None => ()
+                    }
+                  None => ()
+                }
               }
               Err(_) => ()
             }
@@ -1344,7 +1408,7 @@ fn dissect_l4(
           None,
           None,
           None,
-          None,
+          quic_tls_opt,
           quic_opt,
           None,
           None,

@@ -8,6 +8,8 @@ import {
 }
 
 // Values
+pub fn build_encrypted_quic_initial(Bytes, Bytes, UInt64, Bytes, min_udp_bytes? : Int32) -> Bytes
+
 pub fn build_tls_alert(Int32, Int32) -> Bytes
 
 pub fn build_tls_certificate(Array[Bytes]) -> Bytes
@@ -15,6 +17,8 @@ pub fn build_tls_certificate(Array[Bytes]) -> Bytes
 pub fn build_tls_client_hello(String, Array[String], Array[UInt32], Array[UInt32], include_grease? : Bool) -> Bytes
 
 pub fn cipher_suite_name(UInt32) -> String
+
+pub fn decrypt_quic_initial(Bytes, Int32, Int32) -> QuicInitialDecrypted?
 
 pub fn is_grease(UInt32) -> Bool
 
@@ -36,6 +40,15 @@ pub fn tls_version_name(UInt32) -> String
 
 // Types and methods
 #derive(Eq, @debug.Debug)
+pub(all) struct QuicInitialDecrypted {
+  direction : String
+  packet_number : UInt64
+  payload_len : Int32
+  crypto_len : Int32
+  inner_tls : TlsRecord?
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) struct QuicLongHeader {
   packet_type : String
   version : UInt32
@@ -43,9 +56,11 @@ pub(all) struct QuicLongHeader {
   dcid_hex : String
   scid_hex : String
   token_len : Int32
+  decrypted : QuicInitialDecrypted?
   offset : Int32
   length : Int32
 }
+pub fn QuicLongHeader::summary(Self) -> String
 
 #derive(Eq, @debug.Debug)
 pub(all) struct TlsRecord {

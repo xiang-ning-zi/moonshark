@@ -37,8 +37,33 @@ pub(all) struct QuicLongHeader {
   dcid_hex : String
   scid_hex : String
   token_len : Int32
+  decrypted : QuicInitialDecrypted?
   offset : Int32
   length : Int32
+}
+
+///|
+pub fn QuicLongHeader::summary(self : QuicLongHeader) -> String {
+  match self.decrypted {
+    Some(dec) =>
+      match dec.inner_tls {
+        Some(tl) => {
+          let sni_s = match tl.sni {
+            Some(s) => " SNI=\{s}"
+            None => ""
+          }
+          let alpn_s = if tl.alpn.length() > 0 {
+            " ALPN=\{tl.alpn[0]}"
+          } else {
+            ""
+          }
+          "\{self.version_name} \{self.packet_type} [DECRYPTED pn=\{dec.packet_number}]\{sni_s}\{alpn_s}"
+        }
+        None =>
+          "\{self.version_name} \{self.packet_type} [DECRYPTED pn=\{dec.packet_number}] DCID=\{self.dcid_hex}"
+      }
+    None => "\{self.version_name} \{self.packet_type} DCID=\{self.dcid_hex}"
+  }
 }
 
 ///|
@@ -744,6 +769,7 @@ pub fn parse_quic_long_header(
       _ => 0
     }
   }
+  let decrypted = decrypt_quic_initial(data, offset, len)
   {
     packet_type,
     version,
@@ -751,6 +777,7 @@ pub fn parse_quic_long_header(
     dcid_hex: @bin.to_hex(dcid),
     scid_hex: @bin.to_hex(scid),
     token_len,
+    decrypted,
     offset,
     length: len,
   }
