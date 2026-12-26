@@ -259,10 +259,6 @@ pub fn analyze_flows(
   let ip_frags : Array[@l3.IpFragmentInput] = []
 
   for pkt in packets {
-    // Protocol histogram
-    let cur_cnt = proto_map.get(pkt.protocol).unwrap_or(0)
-    proto_map[pkt.protocol] = cur_cnt + 1
-
     // Checksum anomaly & IPv4 fragmentation collection
     match pkt.ipv4 {
       Some(ip) => {
@@ -930,6 +926,12 @@ pub fn analyze_flows(
       }
       None => ()
     }
+  }
+
+  // Build final protocol histogram after flow-level TLS 1.3 decryption upgrades (e.g. TLS -> HTTPS)
+  for pkt in packets {
+    let cur_cnt = proto_map.get(pkt.protocol).unwrap_or(0)
+    proto_map[pkt.protocol] = cur_cnt + 1
   }
 
   // Build final TcpFlow records & per-flow diagnostics

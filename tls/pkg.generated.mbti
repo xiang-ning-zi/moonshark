@@ -8,7 +8,7 @@ import {
 }
 
 // Values
-pub fn build_encrypted_quic_initial(Bytes, Bytes, UInt64, Bytes, min_udp_bytes? : Int32) -> Bytes
+pub fn build_encrypted_quic_initial(Bytes, Bytes, UInt64, Bytes, min_udp_bytes? : Int32, version? : UInt32, dir_label? : String) -> Bytes
 
 pub fn build_tls_alert(Int32, Int32) -> Bytes
 

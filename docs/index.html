@@ -589,7 +589,7 @@
     <div class="brand">
       <h1>🦈 MoonShark Studio</h1>
       <span class="pill">v0.8</span>
-      <span class="pill pill-green">Pure MoonBit · Zero-Upload Local Engine · 254 Tests</span>
+      <span class="pill pill-green">Pure MoonBit · Zero-Upload Local Engine · 256 Tests</span>
     </div>
     <div class="row">
       <button class="action-btn btn-ok" id="exportFilteredBtn" title="按当前过滤表达式切包导出为新 .pcapng">✂ 切包 .pcapng</button>
@@ -1292,6 +1292,10 @@
           renderPacketDetail();
         };
       });
+      const activeLayerEl = layerTree.querySelector(".active-layer");
+      if (activeLayerEl) {
+        layerTree.scrollTop = Math.max(0, activeLayerEl.offsetTop - layerTree.offsetTop - 4);
+      }
 
       const hlLayer = pkt.layers[selectedLayerIdx] || { offset: 0, length: 0 };
       const hlStart = hlLayer.offset;

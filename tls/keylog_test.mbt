@@ -37,4 +37,40 @@ test "RFC 8446 TLS 1.3 SSLKEYLOGFILE parsing & AES-128-GCM Application Data decr
   let srec0 = @tls.encrypt_tls13_record(ssec, 0UL, 23, resp_pt)
   let sdec0 = @tls.decrypt_tls13_record(srec0, 0, srec0.length(), ssec, 0UL).unwrap()
   assert_eq(sdec0.plaintext, resp_pt)
+
+  // Malformed SSLKEYLOGFILE resilience + handshake secrets + tampered/truncated record rejection
+  let messy = "\n   \n# comment\nBAD_LINE_ONLY_TWO aabb\nCLIENT_TRAFFIC_SECRET_0 zzz nothex\nCLIENT_TRAFFIC_SECRET_0 0102 0304\nCLIENT_HANDSHAKE_TRAFFIC_SECRET \{crand} \{csec_hex}\nSERVER_HANDSHAKE_TRAFFIC_SECRET \{crand} \{ssec_hex}\n"
+  let kl2 = @tls.parse_sslkeylog(messy)
+  assert_eq(kl2.is_empty(), false)
+  assert_true(kl2.client_handshake_secrets.contains(crand))
+  assert_true(kl2.server_handshake_secrets.contains(crand))
+  assert_eq(@tls.parse_sslkeylog("# empty only\n").is_empty(), true)
+
+  // Truncated / non-application-data / wrong-secret-length / tampered tag rejected
+  assert_eq(
+    @tls.decrypt_tls13_record(b"\x17\x03\x03\x00\x02\x00\x00", 0, 7, csec, 0UL),
+    None,
+  )
+  assert_eq(
+    @tls.decrypt_tls13_record(
+      b"\x16\x03\x03\x00\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",
+      0, 25, csec, 0UL,
+    ),
+    None,
+  )
+  assert_eq(
+    @tls.decrypt_tls13_record(rec0, 0, rec0.length(), b"\x01\x02", 0UL),
+    None,
+  )
+  let tampered = Bytes::makei(rec0.length(), fn(i) {
+    if i == rec0.length() - 1 {
+      (rec0[i].to_int() ^ 0xFF).to_byte()
+    } else {
+      rec0[i]
+    }
+  })
+  assert_eq(
+    @tls.decrypt_tls13_record(tampered, 0, tampered.length(), csec, 0UL),
+    None,
+  )
 }

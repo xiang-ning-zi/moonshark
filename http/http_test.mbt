@@ -58,4 +58,59 @@ test "RFC 9113 HTTP/2 connection preface, SETTINGS, and GOAWAY frames" {
   assert_eq(f2.frame_type_name, "GOAWAY")
   assert_eq(f2.error_code, Some(11U))
   assert_eq(f2.error_name, Some("ENHANCE_YOUR_CALM"))
+  assert_eq(f2.to_curl("10.0.0.1", 443U), None)
+}
+
+///|
+test "Copy as cURL: HTTP/1.1 & HTTP/2 HPACK shell-safe escaping, ports, and responses" {
+  // HTTP/1.1 POST with single quote in body & custom port 8443 over HTTPS
+  let w = @bin.ByteWriter::new()
+  w.write_ascii(
+    "POST /v1/pay?user=o'neil HTTP/1.1\r\nHost: api.pay.io\r\nAuthorization: Bearer tok'123\r\nContent-Length: 14\r\n\r\n{\"name\":\"a'b\"}",
+  )
+  let b = w.to_bytes()
+  let req = @http.parse_http(b, 0, b.length())
+  let curl_https = req.to_curl("10.1.1.2", 8443U, is_https=true).unwrap()
+  assert_true(
+    curl_https.contains(
+      "curl -X POST 'https://api.pay.io:8443/v1/pay?user=o'\\''neil'",
+    ),
+  )
+  assert_true(curl_https.contains("-H 'Authorization: Bearer tok'\\''123'"))
+  assert_true(curl_https.contains("--data-raw '{\"name\":\"a'\\''b\"}'"))
+
+  // HTTP/1.1 GET without Host header falls back to dst_ip + default port 80 omitted
+  let w2 = @bin.ByteWriter::new()
+  w2.write_ascii("GET /health HTTP/1.1\r\nAccept: */*\r\n\r\n")
+  let b2 = w2.to_bytes()
+  let req2 = @http.parse_http(b2, 0, b2.length())
+  let curl_http = req2.to_curl("10.2.3.4", 80U).unwrap()
+  assert_true(curl_http.contains("curl -X GET 'http://10.2.3.4/health'"))
+  assert_true(curl_http.contains("-H 'Accept: */*'"))
+  // Non-default port without Host header appends :8080
+  let curl_8080 = req2.to_curl("10.2.3.4", 8080U).unwrap()
+  assert_true(curl_8080.contains("curl -X GET 'http://10.2.3.4:8080/health'"))
+
+  // HTTP/1.1 response returns None for to_curl
+  let w3 = @bin.ByteWriter::new()
+  w3.write_ascii("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok")
+  let b3 = w3.to_bytes()
+  let resp = @http.parse_http(b3, 0, b3.length())
+  assert_eq(resp.to_curl("10.2.3.4", 80U), None)
+
+  // HTTP/2 HPACK HEADERS -> Copy as cURL with --http2
+  let hpack_blk = @http.encode_hpack_headers([
+    (":method", "POST"),
+    (":scheme", "https"),
+    (":authority", "grpc.moonshark.io"),
+    (":path", "/v2/orders"),
+    ("content-type", "application/json"),
+  ])
+  let h2_bytes = @http.build_http2_frame(1, 0x04, 1U, hpack_blk)
+  let h2 = @http.parse_http2_frame(h2_bytes, 0, h2_bytes.length())
+  let c2 = h2.to_curl("10.9.0.1", 443U).unwrap()
+  assert_true(
+    c2.contains("curl --http2 -X POST 'https://grpc.moonshark.io/v2/orders'"),
+  )
+  assert_true(c2.contains("-H 'content-type: application/json'"))
 }

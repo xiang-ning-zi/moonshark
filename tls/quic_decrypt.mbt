@@ -282,14 +282,16 @@ pub fn decrypt_quic_initial(
 }
 
 ///|
-/// Construct a genuine RFC 9001 AES-128-GCM encrypted & Header-Protected QUIC v1 Client Initial packet
-/// carrying a TLS 1.3 ClientHello inside a QUIC CRYPTO frame (decryptable by Wireshark & MoonShark!).
+/// Construct a genuine RFC 9001/9369 AES-128-GCM encrypted & Header-Protected QUIC v1/v2 Initial packet
+/// carrying a TLS 1.3 handshake message inside a QUIC CRYPTO frame (decryptable by Wireshark & MoonShark!).
 pub fn build_encrypted_quic_initial(
   dcid : Bytes,
   scid : Bytes,
   packet_number : UInt64,
   tls_client_hello_record : Bytes,
   min_udp_bytes~ : Int32 = 256,
+  version~ : UInt32 = 0x00000001U,
+  dir_label~ : String = "client in",
 ) -> Bytes {
   // Strip 5-byte TLS record header so CRYPTO frame carries raw TLS 1.3 handshake message
   let hs_off = if tls_client_hello_record.length() > 5 &&
@@ -318,11 +320,12 @@ pub fn build_encrypted_quic_initial(
   }
   let plaintext = plain_w.to_bytes()
 
-  // Unprotected header with 4-byte packet number (0xC3 = Long | Fixed | Initial | PNLen=4)
+  // Unprotected header with 4-byte packet number (v1 Initial=0xC3, RFC 9369 v2 Initial=0xD3)
+  let first_byte = if version == 0x6b3343cfU { 0xD3 } else { 0xC3 }
   let rem_len = (4 + plaintext.length() + 16).to_uint64()
   let hdr_w = @bin.ByteWriter::new(capacity=base_hdr_len)
-  hdr_w.write_u8(0xC3)
-  hdr_w.write_u32_be(0x00000001U) // QUIC v1
+  hdr_w.write_u8(first_byte)
+  hdr_w.write_u32_be(version)
   hdr_w.write_u8(dcid.length())
   hdr_w.write_bytes(dcid)
   hdr_w.write_u8(scid.length())
@@ -333,8 +336,8 @@ pub fn build_encrypted_quic_initial(
   hdr_w.write_u32_be(packet_number.to_uint())
   let aad = hdr_w.to_bytes()
 
-  // Derive RFC 9001 keys, encrypt with AES-128-GCM, and apply AES-128-ECB Header Protection
-  let (key, iv, hp) = quic_initial_keys(0x00000001U, dcid, "client in")
+  // Derive RFC 9001/9369 keys, encrypt with AES-128-GCM, and apply AES-128-ECB Header Protection
+  let (key, iv, hp) = quic_initial_keys(version, dcid, dir_label)
   let nonce = xor_iv_pn(iv, packet_number)
   let (ct, tag) = @bin.aes128_gcm_encrypt(key, nonce, aad, plaintext)
 

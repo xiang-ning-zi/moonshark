@@ -89,3 +89,41 @@ test "RFC 9001 QUIC v1 HTTP/3 Initial round-trip extracts hidden SNI/ALPN/JA4 & 
   let tampered = bad_w.to_bytes()
   assert_eq(@tls.decrypt_quic_initial(tampered, 0, tampered.length()), None)
 }
+
+///|
+test "RFC 9369 QUIC v2 & Server Initial ('server in') AES-128-GCM decryption" {
+  let ch = @tls.build_tls_client_hello("v2.moonshark.io", ["h3"], [0x1301U], [
+    29U,
+  ])
+  let dcid = @bin.from_hex("deadbeef01020304")
+  let scid = @bin.from_hex("cafebabe")
+  // QUIC v2 (0x6b3343cf) Client Initial
+  let v2_pkt = @tls.build_encrypted_quic_initial(
+    dcid,
+    scid,
+    7UL,
+    ch,
+    version=0x6b3343cfU,
+    dir_label="client in",
+  )
+  let q2 = @tls.parse_quic_long_header(v2_pkt, 0, v2_pkt.length())
+  assert_eq(q2.version_name, "QUIC v2")
+  let dec2 = q2.decrypted.unwrap()
+  assert_eq(dec2.direction, "client in")
+  assert_eq(dec2.packet_number, 7UL)
+  assert_eq(dec2.inner_tls.unwrap().sni, Some("v2.moonshark.io"))
+
+  // QUIC v1 Server Initial ('server in' fallback direction)
+  let srv_pkt = @tls.build_encrypted_quic_initial(
+    dcid,
+    scid,
+    1UL,
+    ch,
+    version=0x00000001U,
+    dir_label="server in",
+  )
+  let dec_srv = @tls.decrypt_quic_initial(srv_pkt, 0, srv_pkt.length()).unwrap()
+  assert_eq(dec_srv.direction, "server in")
+  assert_eq(dec_srv.packet_number, 1UL)
+  assert_true(dec_srv.crypto_len > 0)
+}

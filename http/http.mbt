@@ -398,15 +398,16 @@ pub fn HttpMessage::to_curl(
     return None
   }
   let scheme = if is_https || dst_port == 443U { "https" } else { "http" }
+  let is_default_port = (scheme == "http" && dst_port == 80U) ||
+    (scheme == "https" && dst_port == 443U)
   let host_str = match self.host {
-    Some(h) => h
-    None =>
-      if (scheme == "http" && dst_port == 80U) ||
-        (scheme == "https" && dst_port == 443U) {
-        dst_ip
+    Some(h) =>
+      if is_default_port || h.contains(":") {
+        h
       } else {
-        "\{dst_ip}:\{dst_port}"
+        "\{h}:\{dst_port}"
       }
+    None => if is_default_port { dst_ip } else { "\{dst_ip}:\{dst_port}" }
   }
   let sb = StringBuilder()
   sb.write_string(

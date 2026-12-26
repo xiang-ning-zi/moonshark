@@ -106,4 +106,23 @@ test "web_api: diff_samples_json returns valid REGRESSION diff & handles unknown
     @json.Json::Object(o) => assert_true(o.get("ok") is Some(@json.Json::False))
     _ => abort("expected error JSON object")
   }
+
+  // Verify analyze_hex_with_keylog_json & error JSON branches
+  let https_hex = @web_api.get_sample_hex("https_tls13_keylog_demo")
+  let hex_dec = @web_api.analyze_hex_with_keylog_json(https_hex, "http", kl)
+  assert_true(hex_dec.contains("\"ok\":true"))
+  assert_true(hex_dec.contains("[DECRYPTED] HTTP/1.1 502 Bad Gateway"))
+  assert_true(
+    @web_api.analyze_hex_with_keylog_json("bad_zz", "", kl).contains(
+      "\"ok\":false",
+    ),
+  )
+  assert_true(
+    @web_api.analyze_sample_with_keylog_json("missing", "", kl).contains(
+      "\"ok\":false",
+    ),
+  )
+  assert_true(
+    @web_api.diff_hex_json("bad_zz", h_b, "a", "b").contains("\"ok\":false"),
+  )
 }
